@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-palette="ink-gold">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · Ledgerly · {{BRAND_NAME}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../components.css">
+<link rel="stylesheet" href="portal.css">
+</head>
+<body>
+<div class="sample-banner">Mockup · sample data for a fictional client (Ledgerly). No real figures.</div>
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="brand-mark"></span>{{BRAND_NAME}}</a>
+    <div class="client"><span class="kpi-label">Client</span><b>Ledgerly</b></div>
+    <nav aria-label="Portal">
+      <a href="index.html" aria-current="page">Overview</a>
+      <a href="visibility.html">AI visibility</a>
+      <a href="competitors.html">Competitors</a>
+      <a href="fact-check.html">Fact-Check</a>
+      <a href="revenue.html">AI revenue</a>
+      <a href="reports.html">Reports</a>
+    </nav>
+    <div class="foot">
+      <div class="consultant"><b>Your consultant</b>{{CONSULTANT_NAME}} · replies within 1 business day</div>
+      <a href="#">Account</a><a href="login.html">Sign out</a>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="page-head">
+      <div><p class="eyebrow">November 2026 · updated 28 Nov</p><h1 style="margin:0">Overview</h1></div>
+      <div class="row"><a class="btn btn--ghost btn--sm" href="reports.html">Download PDF</a><a class="btn btn--sm" href="#">Ask your consultant</a></div>
+    </div>
+
+    <p class="lead">AI assistants recommended Ledgerly in <b>46%</b> of buyer questions this month, up 9 points. Two wrong facts were fixed, and AI sent you 21 enquiries.</p>
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-label">AI visibility</div><div class="kpi-value num">46%</div><div class="kpi-delta up">▲ 9 pts</div></div>
+      <div class="kpi"><div class="kpi-label">Share of voice</div><div class="kpi-value num">22%</div><div class="kpi-delta up">▲ 4 pts</div></div>
+      <div class="kpi"><div class="kpi-label">AI accuracy</div><div class="kpi-value num">91%</div><div class="kpi-delta up">▲ 13 pts</div></div>
+      <div class="kpi"><div class="kpi-label">Leads from AI</div><div class="kpi-value num">21</div><div class="kpi-delta up">▲ 6 vs October</div></div>
+    </div>
+    <div class="two">
+      <section class="card">
+        <h3>AI visibility, last 6 months</h3>
+        <p class="takeaway">Steady growth since the FAQ and comparison pages went live in August.</p>
+        <svg class="chart" viewBox="0 0 640 220" role="img" aria-label="Trend: Jun 18%, Jul 21%, Aug 27%, Sep 31%, Oct 37%, Nov 46%"><g class="grid"><line x1="36" x2="624" y1="20.0" y2="20.0"/><line x1="36" x2="624" y1="62.5" y2="62.5"/><line x1="36" x2="624" y1="105.0" y2="105.0"/><line x1="36" x2="624" y1="147.5" y2="147.5"/><line x1="36" x2="624" y1="190.0" y2="190.0"/></g><path class="area" d="M36.0 136.8 L153.6 127.9 L271.2 110.2 L388.8 98.3 L506.4 80.6 L624.0 54.0 L624.0 190 L36.0 190 Z"/><path class="line" d="M36.0 136.8 L153.6 127.9 L271.2 110.2 L388.8 98.3 L506.4 80.6 L624.0 54.0"/><circle class="dot" cx="36.0" cy="136.8" r="4"/><text class="value" x="36.0" y="126.8" text-anchor="middle">18%</text><circle class="dot" cx="153.6" cy="127.9" r="4"/><text class="value" x="153.6" y="117.9" text-anchor="middle">21%</text><circle class="dot" cx="271.2" cy="110.2" r="4"/><text class="value" x="271.2" y="100.2" text-anchor="middle">27%</text><circle class="dot" cx="388.8" cy="98.3" r="4"/><text class="value" x="388.8" y="88.3" text-anchor="middle">31%</text><circle class="dot" cx="506.4" cy="80.6" r="4"/><text class="value" x="506.4" y="70.6" text-anchor="middle">37%</text><circle class="dot" cx="624.0" cy="54.0" r="4"/><text class="value" x="624.0" y="44.0" text-anchor="middle">46%</text><g class="axis"><text x="36.0" y="212" text-anchor="middle">Jun</text><text x="153.6" y="212" text-anchor="middle">Jul</text><text x="271.2" y="212" text-anchor="middle">Aug</text><text x="388.8" y="212" text-anchor="middle">Sep</text><text x="506.4" y="212" text-anchor="middle">Oct</text><text x="624.0" y="212" text-anchor="middle">Nov</text></g></svg>
+      </section>
+      <section class="card">
+        <h3>What changed this month</h3>
+        <p class="takeaway">From weekly checks across 4 AI assistants.</p>
+        <ul class="feed">
+          <li><span class="badge badge--good">New</span><div>Perplexity now ranks you <b>#1</b> for "best accounting software for a small agency".<span class="when">24 Nov</span></div></li>
+          <li><span class="badge badge--good">Fixed</span><div>ChatGPT now states your current price ($19/month), not the old $29.<span class="when">18 Nov</span></div></li>
+          <li><span class="badge badge--warn">Watch</span><div>Gemini started recommending Tallyhq for multi-currency invoicing.<span class="when">12 Nov</span></div></li>
+          <li><span class="badge badge--bad">Open</span><div>Claude still says you don't integrate with Shopify.<span class="when">since 3 Nov</span></div></li>
+        </ul>
+      </section>
+    </div>
+    <section class="card">
+      <h3>What we're working on</h3>
+      <p class="takeaway">Your plan for November and December.</p>
+      <ul class="work">
+        <li><span>Published "Ledgerly vs Booksmith" comparison page</span><span class="badge badge--good">Done</span></li>
+        <li><span>Corrected pricing on 3 review sites that AI cites</span><span class="badge badge--good">Done</span></li>
+        <li><span>Shopify integration page + help article, so AI learns the integration exists</span><span class="badge badge--warn">In progress</span></li>
+        <li><span>Multi-currency invoicing guide to win back Gemini</span><span class="badge">Next</span></li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>

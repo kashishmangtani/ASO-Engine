@@ -18,6 +18,7 @@ All business, product and go-to-market documents for the platform. Keep them upd
 | 12 | [System architecture](12-system-architecture.md) | Framework, database, auth, integrations, compliance, hosting recommendation, roadmap | Current + target |
 | 13 | [Technical architecture & tech stack](13-technical-architecture-and-stack.md) | Every technology layer, runtime processes, code structure, data model, environments, CI, security, observability | Current + planned |
 | 14 | [Design system](14-design-system.md) | Brand guide: 4 palette options, typography, components, surface rules; files in `design/` and `.claude/skills/brand-design/` | **Palette & name to be decided** |
+| 15 | [Names, market & USPs](15-names-market-and-usps.md) | 10 name ideas, who buys AI search services today, 8 new USPs, recommended lead-generation audience | **Name & audience to be decided** |
 
 ## Conventions
 - Anything marked **TBD** is waiting on a decision. Once it's decided, update the document and add a row to the decisions log.
