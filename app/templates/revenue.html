@@ -6,7 +6,7 @@
   <div><h1>AI Revenue Report</h1>
     <div class="muted">Visits, leads and sales that AI assistants send to <b>{{ c.brand }}</b>.</div></div>
   <form method="get" class="row">
-    <select name="month" onchange="this.form.submit()" style="width:auto">
+    <select name="month" data-autosubmit style="width:auto">
       {% for m in month_options|reverse %}<option value="{{ m }}" {{ 'selected' if m == month }}>{{ m }}</option>{% endfor %}
     </select>
   </form>
@@ -67,7 +67,7 @@
 <div class="card"><h2>Install the tracking script</h2>
   <p class="small">Add this one line to every page of {{ c.domain }}, just before <code>&lt;/head&gt;</code>. In WordPress use a header plugin; in Shopify, Webflow or Wix use the custom code setting.</p>
   <pre id="snippet">{{ snippet }}</pre>
-  <button class="btn ghost" type="button" onclick="navigator.clipboard.writeText(document.getElementById('snippet').innerText);this.textContent='Copied ✓'">Copy code</button>
+  <button class="btn ghost" type="button" data-copy="snippet">Copy code</button>
   <p class="small" style="margin-top:12px"><b>Status:</b>
     {% if last %}<span class="pill good">receiving data</span> last event {{ last.created_at }} ({{ last.type }}, {{ last.source }})
     {% else %}<span class="pill warn">no data yet</span> Once installed, visit the site from a ChatGPT link to test it.{% endif %}</p>

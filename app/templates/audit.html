@@ -24,7 +24,7 @@
 </div>
 <div class="card plan" id="plan"><h2>AI strategy & action plan</h2>
   {% if a.ai_plan %}{{ a.ai_plan|markdown|safe }}
-  {% elif ai_enabled %}<form method="post" action="/audits/{{ a.id }}/plan" onsubmit="this.querySelector('button').textContent='Writing plan… (≈1 min)'"><button class="btn">✨ Generate action plan with Claude</button></form>
+  {% elif ai_enabled %}<form method="post" action="/audits/{{ a.id }}/plan" data-busy="Writing plan… (≈1 min)"><button class="btn">✨ Generate action plan with Claude</button></form>
   {% else %}<p class="muted">Add ANTHROPIC_API_KEY to .env to generate a tailored plan, content ideas and a ready-to-paste JSON-LD schema.</p>{% endif %}
 </div>
 {% endblock %}

@@ -4,31 +4,36 @@ import json
 import re
 import secrets
 import time
-from collections import defaultdict, deque
 from pathlib import Path
 from urllib.parse import urlparse
 
 from markdown_it import MarkdownIt
 from fastapi import BackgroundTasks, Depends, FastAPI, Form, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import advisor, config, factcheck, revenue
+from . import advisor, config, factcheck, revenue, security
 from .auditor import audit as run_audit, generate_llms_txt
 from .db import get_db, init_db, loads, split_list
 from .engines import available_engines
 from .tracker import safe_execute, start_run
 
 BASE = Path(__file__).resolve().parent
-app = FastAPI(title="GEO Platform")
+# API docs are a debugging aid: never exposed in production.
+_docs = {} if not config.IS_PRODUCTION else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+app = FastAPI(title="GEO Platform", **_docs)
+app.middleware("http")(security.security_middleware)
 templates = Jinja2Templates(directory=str(BASE / "templates"))
 templates.env.filters["fromjson"] = lambda s: loads(s, {})
 templates.env.filters["markdown"] = MarkdownIt("commonmark", {"html": False}).enable("table").render
 templates.env.globals.update(agency=config.AGENCY_NAME, color=config.AGENCY_COLOR, agency_site=config.AGENCY_WEBSITE,
                              agency_email=config.AGENCY_EMAIL, booking_url=config.BOOKING_URL,
-                             currency=config.CURRENCY, pricing=config.PRICING)
-security = HTTPBasic(auto_error=False)
+                             currency=config.CURRENCY, pricing=config.PRICING,
+                             turnstile_site_key=config.TURNSTILE_SITE_KEY)
+basic_auth = HTTPBasic(auto_error=False)
 
 STARTER_PROMPTS = [
     "What is the best {industry}?",
@@ -42,9 +47,11 @@ STARTER_PROMPTS = [
 ]
 
 
-def auth(creds: HTTPBasicCredentials | None = Depends(security)):
+def auth(creds: HTTPBasicCredentials | None = Depends(basic_auth)):
     if not config.ADMIN_PASSWORD:
-        return
+        if config.IS_PRODUCTION:  # fail closed: never serve admin pages without a password
+            raise HTTPException(503, "Admin login is not configured")
+        return  # development only
     if not creds or not (secrets.compare_digest(creds.username, config.ADMIN_USER)
                          and secrets.compare_digest(creds.password, config.ADMIN_PASSWORD)):
         raise HTTPException(401, headers={"WWW-Authenticate": "Basic"})
@@ -52,7 +59,23 @@ def auth(creds: HTTPBasicCredentials | None = Depends(security)):
 
 @app.on_event("startup")
 def _startup():
+    problems = security.validate_config()
+    if problems:
+        raise RuntimeError("Unsafe production configuration: " + "; ".join(problems))
     init_db()
+
+
+app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
+
+
+@app.get("/robots.txt", response_class=PlainTextResponse)
+def robots():
+    return security.ROBOTS_TXT
+
+
+@app.get("/healthz", response_class=PlainTextResponse)
+def healthz():
+    return "ok"
 
 
 def _client(db, cid: int) -> dict:
@@ -84,8 +107,8 @@ def dashboard(request: Request):
 
 
 @app.post("/clients", dependencies=[Depends(auth)])
-def create_client(name: str = Form(...), brand: str = Form(...), domain: str = Form(...),
-                  industry: str = Form(""), competitors: str = Form(""), aliases: str = Form("")):
+def create_client(name: str = Form(..., max_length=200), brand: str = Form(..., max_length=200), domain: str = Form(..., max_length=253),
+                  industry: str = Form("", max_length=200), competitors: str = Form("", max_length=1000), aliases: str = Form("", max_length=500)):
     domain = domain.strip().removeprefix("https://").removeprefix("http://").strip("/")
     with get_db() as db:
         cid = db.execute(
@@ -123,8 +146,8 @@ def client_page(request: Request, cid: int):
 
 
 @app.post("/clients/{cid}/edit", dependencies=[Depends(auth)])
-def edit_client(cid: int, name: str = Form(...), brand: str = Form(...), domain: str = Form(...),
-                industry: str = Form(""), competitors: str = Form(""), aliases: str = Form("")):
+def edit_client(cid: int, name: str = Form(..., max_length=200), brand: str = Form(..., max_length=200), domain: str = Form(..., max_length=253),
+                industry: str = Form("", max_length=200), competitors: str = Form("", max_length=1000), aliases: str = Form("", max_length=500)):
     with get_db() as db:
         db.execute("UPDATE clients SET name=?, brand=?, domain=?, industry=?, competitors=?, aliases=? WHERE id=?",
                    (name, brand, domain, industry, competitors, aliases, cid))
@@ -139,7 +162,7 @@ def delete_client(cid: int):
 
 
 @app.post("/clients/{cid}/prompts", dependencies=[Depends(auth)])
-def add_prompts(cid: int, text: str = Form(...)):
+def add_prompts(cid: int, text: str = Form(..., max_length=10000)):
     with get_db() as db:
         for line in text.splitlines():
             if line.strip():
@@ -190,10 +213,10 @@ def run_page(request: Request, rid: int):
 
 # ---------------------------------------------------------------- audits
 @app.post("/clients/{cid}/audit", dependencies=[Depends(auth)])
-def audit_site(cid: int, url: str = Form("")):
+def audit_site(cid: int, url: str = Form("", max_length=300)):
     with get_db() as db:
         c = _client(db, cid)
-    data = run_audit(url or c["domain"])
+    data = run_audit(url or c["domain"], public=True)  # SSRF guard on every fetch
     with get_db() as db:
         aid = db.execute("INSERT INTO audits (client_id, url, score, data) VALUES (?,?,?,?)",
                          (cid, data["url"], data["score"], json.dumps(data))).lastrowid
@@ -282,7 +305,7 @@ def facts_page(request: Request, cid: int, msg: str = ""):
 
 
 @app.post("/clients/{cid}/facts", dependencies=[Depends(auth)])
-def add_fact(cid: int, question: str = Form(...), answer: str = Form("")):
+def add_fact(cid: int, question: str = Form(..., max_length=500), answer: str = Form("", max_length=2000)):
     with get_db() as db:
         _client(db, cid)
         db.execute("INSERT INTO facts (client_id, question, answer) VALUES (?,?,?)",
@@ -308,7 +331,7 @@ def draft_facts(cid: int):
         c = _client(db, cid)
     if not factcheck.claude_enabled():
         return RedirectResponse(f"/clients/{cid}/facts?msg=Add+ANTHROPIC_API_KEY+to+draft+facts+from+the+website.", 303)
-    page = run_audit(c["domain"])
+    page = run_audit(c["domain"], public=True)
     if page.get("error") or not page.get("page_text"):
         return RedirectResponse(f"/clients/{cid}/facts?msg=Couldn%27t+read+the+website.+Add+facts+manually.", 303)
     try:
@@ -324,7 +347,7 @@ def draft_facts(cid: int):
 
 
 @app.post("/facts/{fid}/update", dependencies=[Depends(auth)])
-def update_fact(fid: int, question: str = Form(...), answer: str = Form("")):
+def update_fact(fid: int, question: str = Form(..., max_length=500), answer: str = Form("", max_length=2000)):
     with get_db() as db:
         row = db.execute("SELECT client_id FROM facts WHERE id=?", (fid,)).fetchone()
         if not row:
@@ -374,35 +397,42 @@ def factcheck_page(request: Request, rid: int):
 
 
 # ================================================================ public website
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-_hits: dict[tuple[str, str], deque] = defaultdict(deque)
+EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,63}$")
+WEBSITE_RE = re.compile(r"^(https?://)?[a-z0-9.-]+\.[a-z]{2,63}(:\d{2,5})?(/[^\s<>\"']*)?$", re.I)
+# Only these messages can be shown: the URL carries a code, never free text.
+PUBLIC_ERRORS = {
+    "invalid": "Please enter a valid website and email.",
+    "email": "Please enter a valid email.",
+    "rate": "Too many requests. Please try again later.",
+    "captcha": "Please complete the verification and try again.",
+}
 
 
-def _rate_limited(request: Request, limit: int = 5, window: int = 3600, bucket: str = "check") -> bool:
-    ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "?").split(",")[0].strip()
-    q, now = _hits[(bucket, ip)], time.time()
-    while q and now - q[0] > window:
-        q.popleft()
-    if len(q) >= limit:
-        return True
-    q.append(now)
-    return False
+async def _human_check(request: Request, form) -> bool:
+    """CAPTCHA + honeypot. Bots fill the hidden 'company_url' field; people never see it."""
+    if (form.get("company_url") or "").strip():
+        return False
+    return await security.verify_turnstile(form.get("cf-turnstile-response", ""), security.client_ip(request))
 
 
 @app.get("/", response_class=HTMLResponse)
 def landing(request: Request, sent: int = 0, error: str = "", where: str = ""):
     return templates.TemplateResponse(request, "landing.html", {
-        "sent": sent, "error": error[:200], "where": where, "year": time.strftime("%Y")})
+        "sent": sent, "error": PUBLIC_ERRORS.get(error, ""), "where": "contact" if where == "contact" else "check",
+        "year": time.strftime("%Y")})
 
 
 @app.post("/check")
-def free_check(request: Request, website: str = Form(...), email: str = Form(...), name: str = Form("")):
+async def free_check(request: Request, website: str = Form(..., max_length=300), email: str = Form(..., max_length=254),
+                     name: str = Form("", max_length=200)):
     email, website = email.strip(), website.strip()
-    if not EMAIL_RE.match(email) or not website or len(website) > 300:
-        return RedirectResponse("/?error=Please+enter+a+valid+website+and+email#check", 303)
-    if _rate_limited(request):
-        return RedirectResponse("/?error=Too+many+checks+-+please+try+again+later#check", 303)
-    data = run_audit(website, public=True)
+    if not EMAIL_RE.match(email) or not WEBSITE_RE.match(website):
+        return RedirectResponse("/?error=invalid#check", 303)
+    if security.rate_limited(request, limit=5, bucket="check"):
+        return RedirectResponse("/?error=rate#check", 303)
+    if not await _human_check(request, await request.form()):
+        return RedirectResponse("/?error=captcha#check", 303)
+    data = await run_in_threadpool(run_audit, website, True)
     data.pop("page_text", None)
     token = secrets.token_urlsafe(12)
     with get_db() as db:
@@ -413,6 +443,8 @@ def free_check(request: Request, website: str = Form(...), email: str = Form(...
 
 @app.get("/check/{token}", response_class=HTMLResponse)
 def free_check_result(request: Request, token: str):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token):
+        raise HTTPException(404)
     with get_db() as db:
         lead = db.execute("SELECT * FROM leads WHERE token=?", (token,)).fetchone()
     if not lead:
@@ -425,12 +457,16 @@ def free_check_result(request: Request, token: str):
 
 
 @app.post("/contact")
-def contact(request: Request, email: str = Form(...), name: str = Form(""), website: str = Form(""),
-            message: str = Form(""), plan: str = Form("")):
+async def contact(request: Request, email: str = Form(..., max_length=254), name: str = Form("", max_length=200),
+                  website: str = Form("", max_length=300), message: str = Form("", max_length=5000),
+                  plan: str = Form("", max_length=60)):
     if not EMAIL_RE.match(email.strip()):
-        return RedirectResponse("/?error=Please+enter+a+valid+email&where=contact#contact", 303)
-    if _rate_limited(request, limit=10, bucket="contact"):
-        return RedirectResponse("/?error=Too+many+messages+-+please+try+again+later&where=contact#contact", 303)
+        return RedirectResponse("/?error=email&where=contact#contact", 303)
+    if security.rate_limited(request, limit=10, bucket="contact"):
+        return RedirectResponse("/?error=rate&where=contact#contact", 303)
+    if not await _human_check(request, await request.form()):
+        return RedirectResponse("/?error=captcha&where=contact#contact", 303)
+    plan = plan if plan in {p["name"] for p in config.PRICING} else ""
     with get_db() as db:
         db.execute("INSERT INTO leads (token, name, email, website, message, source) VALUES (?,?,?,?,?,?)",
                    (secrets.token_urlsafe(12), name.strip()[:200], email.strip(), website.strip()[:300],
@@ -438,7 +474,18 @@ def contact(request: Request, email: str = Form(...), name: str = Form(""), webs
     return RedirectResponse("/?sent=1#contact", 303)
 
 
+# ---------------------------------------------------------------- admin: audit log
+@app.get("/app/audit-log", response_class=HTMLResponse, dependencies=[Depends(auth)])
+def audit_log_page(request: Request):
+    with get_db() as db:
+        entries = [dict(r) for r in db.execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT 500")]
+    return templates.TemplateResponse(request, "audit_log.html", {"entries": entries})
+
+
 # ---------------------------------------------------------------- admin: leads
+LEAD_STATUSES = {"new", "contacted", "proposal", "client", "lost"}
+
+
 @app.get("/app/leads", response_class=HTMLResponse, dependencies=[Depends(auth)])
 def leads_page(request: Request):
     with get_db() as db:
@@ -447,7 +494,9 @@ def leads_page(request: Request):
 
 
 @app.post("/app/leads/{lid}/status", dependencies=[Depends(auth)])
-def lead_status(lid: int, status: str = Form(...)):
+def lead_status(lid: int, status: str = Form(..., max_length=30)):
+    if status not in LEAD_STATUSES:
+        raise HTTPException(400, "Unknown status")
     with get_db() as db:
         db.execute("UPDATE leads SET status=? WHERE id=?", (status[:30], lid))
     return RedirectResponse("/app/leads", 303)
@@ -485,22 +534,39 @@ def _num(v: str, cast):
 
 @app.get("/t.js")
 def tracking_script():
+    # A <script src> needs no CORS headers; Cross-Origin-Resource-Policy lets client sites load it.
     return Response((STATIC / "t.js").read_text(), media_type="application/javascript",
-                    headers={"Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*"})
+                    headers={"Cache-Control": "public, max-age=3600", "Cross-Origin-Resource-Policy": "cross-origin"})
+
+
+def _origin_allowed(origin: str, domain: str) -> bool:
+    host = (urlparse(origin).hostname or "").removeprefix("www.")
+    dom = domain.split("/")[0].split(":")[0].removeprefix("www.")
+    return bool(host) and (host == dom or host.endswith("." + dom))
+
+
+def _cors(origin: str) -> dict:
+    """CORS locked to the client's own website: echo the origin only after it has been verified."""
+    return {"Access-Control-Allow-Origin": origin, "Vary": "Origin"} if origin else {}
 
 
 @app.options("/t/{key}")
-def tracking_preflight(key: str):
-    return Response(status_code=204, headers={"Access-Control-Allow-Origin": "*",
-                                              "Access-Control-Allow-Methods": "POST",
-                                              "Access-Control-Allow-Headers": "Content-Type"})
+def tracking_preflight(request: Request, key: str):
+    origin = request.headers.get("origin", "")
+    with get_db() as db:
+        c = revenue.client_for_key(db, key[:64])
+    if not c or not origin or not _origin_allowed(origin, c["domain"]):
+        return Response(status_code=403)
+    return Response(status_code=204, headers=_cors(origin) | {"Access-Control-Allow-Methods": "POST",
+                                                               "Access-Control-Allow-Headers": "Content-Type",
+                                                               "Access-Control-Max-Age": "86400"})
 
 
 @app.post("/t/{key}")
 async def tracking_event(request: Request, key: str):
-    headers = {"Access-Control-Allow-Origin": "*"}
-    if _rate_limited(request, limit=600, bucket="track"):
-        return Response(status_code=429, headers=headers)
+    headers: dict = {}
+    if security.rate_limited(request, limit=600, bucket="track"):
+        return Response(status_code=429)
     body = (await request.body())[:2048]
     try:
         payload = json.loads(body or b"{}")
@@ -513,11 +579,12 @@ async def tracking_event(request: Request, key: str):
         if not c:
             return Response(status_code=404, headers=headers)
         origin = request.headers.get("origin", "")
+        if config.IS_PRODUCTION and (not origin or origin == "null"):
+            return Response(status_code=403)  # beacons from real browsers always carry an Origin
         if origin and origin != "null":
-            host = (urlparse(origin).hostname or "").removeprefix("www.")
-            dom = c["domain"].split("/")[0].split(":")[0].removeprefix("www.")
-            if host != dom and not host.endswith("." + dom):
-                return Response(status_code=403, headers=headers)
+            if not _origin_allowed(origin, c["domain"]):
+                return Response(status_code=403)
+            headers = _cors(origin)
         revenue.record_event(db, c["id"], payload)
     return Response(status_code=204, headers=headers)
 
@@ -541,8 +608,8 @@ def revenue_page(request: Request, cid: int, month: str = "", msg: str = ""):
 
 
 @app.post("/clients/{cid}/revenue", dependencies=[Depends(auth)])
-def save_revenue(cid: int, month: str = Form(...), customers: str = Form(""), revenue_amount: str = Form(""),
-                 self_reported: str = Form(""), notes: str = Form("")):
+def save_revenue(cid: int, month: str = Form(..., max_length=7), customers: str = Form("", max_length=20), revenue_amount: str = Form("", max_length=30),
+                 self_reported: str = Form("", max_length=20), notes: str = Form("", max_length=1000)):
     if not MONTH_RE.match(month):
         raise HTTPException(400, "Invalid month")
     with get_db() as db:

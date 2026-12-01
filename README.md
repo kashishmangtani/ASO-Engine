@@ -22,6 +22,12 @@ It shows clients whether ChatGPT, Claude, Perplexity and Gemini mention and reco
 - To change **packages and prices**, edit `PRICING` in `app/config.py`. To change the wording, edit `app/templates/landing.html`.
 - The free check refuses private or internal addresses and is rate-limited to 5 checks per visitor per hour.
 
+## Security
+The owner's 19 security rules are mandatory (`CLAUDE.md`); status and design are in `docs/16-security.md`.
+- Production is the default (`APP_ENV`): it needs `ADMIN_PASSWORD` (12+ chars), Turnstile CAPTCHA keys and `ALLOWED_HOSTS`, or the app refuses to start. On your own computer, set `APP_ENV=development` (already in `.env.example`).
+- Before every commit: `pip install -r requirements-dev.txt`, then `python -m pytest -q tests/` and `pip-audit -r requirements.txt`.
+- After every deploy: `python scripts/post_deploy_check.py https://your-live-site`.
+
 ## Quick start
 
 ```bash

@@ -16,7 +16,7 @@
     <h2 style="margin:0">Fact sheet ({{ facts|length }})</h2>
     <div class="row">
       <form method="post" action="/clients/{{ c.id }}/facts/starter"><button class="btn ghost">+ Starter questions</button></form>
-      {% if claude %}<form method="post" action="/clients/{{ c.id }}/facts/draft" onsubmit="this.querySelector('button').textContent='Reading website…'"><button class="btn ghost">✨ Draft from website</button></form>{% endif %}
+      {% if claude %}<form method="post" action="/clients/{{ c.id }}/facts/draft" data-busy="Reading website…"><button class="btn ghost">✨ Draft from website</button></form>{% endif %}
     </div>
   </div>
   <p class="small muted">The fact sheet is the source of truth for grading, so get the client to confirm every answer. Questions without an answer are skipped.</p>

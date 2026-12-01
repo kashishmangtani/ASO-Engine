@@ -105,6 +105,6 @@
     <label>Aliases</label><input name="aliases" value="{{ c.aliases }}">
     <div class="row" style="margin-top:12px"><button class="btn">Save</button></div>
   </form>
-  <form method="post" action="/clients/{{ c.id }}/delete" onsubmit="return confirm('Delete this client and all data?')" style="margin-top:12px"><button class="btn danger">Delete client</button></form>
+  <form method="post" action="/clients/{{ c.id }}/delete" data-confirm="Delete this client and all data?" style="margin-top:12px"><button class="btn danger">Delete client</button></form>
 </details>
 {% endblock %}
