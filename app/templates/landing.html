@@ -12,6 +12,8 @@
 <style>
 {% include "_site.css" %}
 </style>
+<script src="/static/app.js" defer></script>
+{% if turnstile_site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
 </head>
 <body>
 
@@ -155,7 +157,7 @@
         <li>No credit card, no obligation</li>
       </ul>
     </div>
-    <form class="check-form" method="post" action="/check" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Analysing your website…'">
+    <form class="check-form" method="post" action="/check" data-busy="Analysing your website…">
       {% if error and where != 'contact' %}<div class="err">{{ error }}</div>{% endif %}
       <label>Your website</label>
       <input name="website" required placeholder="yourbusiness.com" autocomplete="url">
@@ -163,6 +165,8 @@
       <input name="name" placeholder="Your Business Ltd" autocomplete="organization">
       <label>Email for your results</label>
       <input name="email" type="email" required placeholder="you@yourbusiness.com" autocomplete="email">
+      {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" style="margin-top:14px"></div>{% endif %}
+      <input type="text" name="company_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button class="btn lg block">Run my free check →</button>
       <p class="fine">We'll only use your email to send your results and follow up about them.</p>
     </form>
@@ -185,7 +189,7 @@
         <p class="muted small">{{ p.tagline }}</p>
         <div class="price">{{ currency }}{{ p.price }}<span>{{ p.period }}</span></div>
         <ul>{% for f in p.features %}<li>{{ f }}</li>{% endfor %}</ul>
-        <a class="btn block {{ '' if p.featured else 'ghost' }}" href="{{ booking_url or '#contact' }}" {% if booking_url %}target="_blank" rel="noopener"{% else %}onclick="document.getElementById('plan').value='{{ p.name }}'"{% endif %}>{{ p.cta }}</a>
+        <a class="btn block {{ '' if p.featured else 'ghost' }}" href="{{ booking_url or '#contact' }}" {% if booking_url %}target="_blank" rel="noopener"{% else %}data-plan="{{ p.name }}"{% endif %}>{{ p.cta }}</a>
       </div>
       {% endfor %}
     </div>
@@ -229,6 +233,8 @@
       <label>Website</label><input name="website" placeholder="yourbusiness.com">
       <input type="hidden" name="plan" id="plan">
       <label>What would you like help with?</label><textarea name="message" rows="4" placeholder="e.g. We're a dental clinic in Austin and want to show up when people ask ChatGPT for a dentist."></textarea>
+      {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" style="margin-top:14px"></div>{% endif %}
+      <input type="text" name="company_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button class="btn block">Send message</button>
     </form>
   </div>

@@ -84,3 +84,14 @@ PRICING = [
 # Public address of this platform, used in the tracking snippet (e.g. https://app.youragency.com).
 # If blank, the address the dashboard is opened on is used.
 PUBLIC_URL = os.getenv("PUBLIC_URL", "").rstrip("/")
+
+# --- Security ---
+# "production" (the safe default) enforces HTTPS, hides API docs, requires an admin password
+# and CAPTCHA keys. Set APP_ENV=development only on your own computer.
+APP_ENV = os.getenv("APP_ENV", "production").strip().lower()
+IS_PRODUCTION = APP_ENV != "development"
+# Comma-separated host names this app may be served on, e.g. "app.youragency.com". Blank = any (development only).
+ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "").split(",") if h.strip()]
+# Cloudflare Turnstile CAPTCHA for the public free check and contact form.
+TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "")
+TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "")

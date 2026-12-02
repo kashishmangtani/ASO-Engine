@@ -103,6 +103,16 @@ CREATE TABLE IF NOT EXISTS ai_revenue (
     notes TEXT DEFAULT '',
     PRIMARY KEY (client_id, month)
 );
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT DEFAULT CURRENT_TIMESTAMP,
+    actor TEXT,
+    ip TEXT,
+    method TEXT,
+    path TEXT,
+    action TEXT,
+    status INTEGER
+);
 CREATE TABLE IF NOT EXISTS leads (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     token TEXT UNIQUE,

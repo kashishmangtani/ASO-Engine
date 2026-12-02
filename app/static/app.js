@@ -1,0 +1,35 @@
+/* Shared page behaviour. Replaces inline event handlers so the Content-Security-Policy
+   can forbid inline scripts (script-src 'self'). Uses data attributes only. */
+(function () {
+  document.addEventListener("submit", function (e) {
+    var f = e.target;
+    if (!(f instanceof HTMLFormElement)) return;
+    var msg = f.getAttribute("data-confirm");
+    if (msg && !window.confirm(msg)) { e.preventDefault(); return; }
+    var busy = f.getAttribute("data-busy");
+    if (busy) {
+      var b = f.querySelector("button[type=submit], button:not([type])");
+      if (b) { b.disabled = true; b.textContent = busy; }
+    }
+  });
+  document.addEventListener("change", function (e) {
+    var el = e.target;
+    if (el && el.hasAttribute && el.hasAttribute("data-autosubmit") && el.form) el.form.submit();
+  });
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest && e.target.closest("[data-print],[data-copy],[data-plan]");
+    if (!el) return;
+    if (el.hasAttribute("data-print")) { window.print(); return; }
+    if (el.hasAttribute("data-plan")) {
+      var plan = document.getElementById("plan");
+      if (plan) plan.value = el.getAttribute("data-plan");
+      return;
+    }
+    var src = document.getElementById(el.getAttribute("data-copy"));
+    if (!src) return;
+    var done = function () { el.textContent = "Copied ✓"; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(src.innerText).then(done, function () { window.getSelection().selectAllChildren(src); });
+    } else { window.getSelection().selectAllChildren(src); }
+  });
+})();

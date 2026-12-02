@@ -99,3 +99,6 @@ details p{color:var(--muted);margin:12px 0 0}
   .hero{padding:48px 0 64px}.section{padding:64px 0}
 }
 @media (max-width:520px){.two{grid-template-columns:1fr}.mock-kpis b{font-size:18px}}
+
+/* honeypot field: hidden from people, filled by bots */
+.hp{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}

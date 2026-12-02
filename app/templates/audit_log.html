@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Audit log</h1>
+<p class="muted">Every admin change, failed sign-in and blocked cross-site request. Newest first; last 500 entries.</p>
+<div class="card" style="overflow-x:auto">
+<table>
+  <tr><th>When (UTC)</th><th>Who</th><th>IP</th><th>Action</th><th>Request</th><th>Status</th></tr>
+  {% for e in entries %}
+  <tr>
+    <td class="small">{{ e.at }}</td><td>{{ e.actor }}</td><td class="small">{{ e.ip }}</td>
+    <td><span class="pill {{ 'bad' if e.action != 'admin_action' else '' }}">{{ e.action }}</span></td>
+    <td class="small"><code>{{ e.method }} {{ e.path }}</code></td><td>{{ e.status }}</td>
+  </tr>
+  {% else %}<tr><td colspan="6" class="muted">Nothing logged yet.</td></tr>{% endfor %}
+</table>
+</div>
+{% endblock %}
