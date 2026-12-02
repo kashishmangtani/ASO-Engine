@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-palette="ink-gold">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reports · Ledgerly · {{BRAND_NAME}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../components.css">
+<link rel="stylesheet" href="portal.css">
+</head>
+<body>
+<div class="sample-banner">Mockup · sample data for a fictional client (Ledgerly). No real figures.</div>
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="brand-mark"></span>{{BRAND_NAME}}</a>
+    <div class="client"><span class="kpi-label">Client</span><b>Ledgerly</b></div>
+    <nav aria-label="Portal">
+      <a href="index.html">Overview</a>
+      <a href="visibility.html">AI visibility</a>
+      <a href="competitors.html">Competitors</a>
+      <a href="fact-check.html">Fact-Check</a>
+      <a href="revenue.html">AI revenue</a>
+      <a href="reports.html" aria-current="page">Reports</a>
+    </nav>
+    <div class="foot">
+      <div class="consultant"><b>Your consultant</b>{{CONSULTANT_NAME}} · replies within 1 business day</div>
+      <a href="#">Account</a><a href="login.html">Sign out</a>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="page-head">
+      <div><p class="eyebrow">Monthly reports, emailed on the 1st</p><h1 style="margin:0">Reports</h1></div>
+      <div class="row"><a class="btn btn--sm" href="#">Ask your consultant</a></div>
+    </div>
+
+    <div class="two">
+      <section class="card">
+        <h3>Monthly reports</h3>
+        <p class="takeaway">Each report covers visibility, accuracy, competitors, AI revenue and next steps.</p>
+        <div class="report-row"><div><h4>November 2026 <span class="badge badge--accent">Latest</span></h4><p>Visibility 46% (▲9) · accuracy 91% · 21 AI leads</p></div><div class="row"><a class="btn btn--ghost btn--sm" href="#">View</a><a class="btn btn--sm" href="#">Download PDF</a></div></div>
+        <div class="report-row"><div><h4>October 2026</h4><p>Visibility 37% (▲6) · accuracy 78% · 15 AI leads</p></div><div class="row"><a class="btn btn--ghost btn--sm" href="#">View</a><a class="btn btn--sm" href="#">Download PDF</a></div></div>
+        <div class="report-row"><div><h4>September 2026</h4><p>Visibility 31% (▲4) · accuracy 74% · 11 AI leads</p></div><div class="row"><a class="btn btn--ghost btn--sm" href="#">View</a><a class="btn btn--sm" href="#">Download PDF</a></div></div>
+        <div class="report-row"><div><h4>August 2026 · baseline audit</h4><p>Starting point and 90-day plan</p></div><div class="row"><a class="btn btn--ghost btn--sm" href="#">View</a><a class="btn btn--sm" href="#">Download PDF</a></div></div>
+      </section>
+      <section class="card">
+        <h3>Alerts</h3>
+        <p class="takeaway">Choose how we tell you about important changes.</p>
+        <ul class="work">
+          <li><span>A new wrong fact about you</span><span class="badge badge--accent">Email + Slack</span></li>
+          <li><span>You drop out of an AI answer</span><span class="badge badge--accent">Email</span></li>
+          <li><span>A new competitor appears</span><span class="badge badge--accent">Email</span></li>
+          <li><span>Monthly report ready</span><span class="badge badge--accent">Email</span></li>
+        </ul>
+        <div class="callout" style="margin-top:var(--space-5)">Questions about a report? <a href="#">Book 20 minutes</a> with your consultant.</div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

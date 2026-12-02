@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-palette="ink-gold">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fact-Check · Ledgerly · {{BRAND_NAME}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../components.css">
+<link rel="stylesheet" href="portal.css">
+</head>
+<body>
+<div class="sample-banner">Mockup · sample data for a fictional client (Ledgerly). No real figures.</div>
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="brand-mark"></span>{{BRAND_NAME}}</a>
+    <div class="client"><span class="kpi-label">Client</span><b>Ledgerly</b></div>
+    <nav aria-label="Portal">
+      <a href="index.html">Overview</a>
+      <a href="visibility.html">AI visibility</a>
+      <a href="competitors.html">Competitors</a>
+      <a href="fact-check.html" aria-current="page">Fact-Check</a>
+      <a href="revenue.html">AI revenue</a>
+      <a href="reports.html">Reports</a>
+    </nav>
+    <div class="foot">
+      <div class="consultant"><b>Your consultant</b>{{CONSULTANT_NAME}} · replies within 1 business day</div>
+      <a href="#">Account</a><a href="login.html">Sign out</a>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="page-head">
+      <div><p class="eyebrow">November 2026 · 12 brand questions × 4 assistants</p><h1 style="margin:0">Fact-Check</h1></div>
+      <div class="row"><a class="btn btn--ghost btn--sm" href="reports.html">Download PDF</a></div>
+    </div>
+
+    <div class="two">
+      <section class="card">
+        <span class="kpi-label">AI Accuracy Score</span>
+        <div class="score-big num">91<small>%</small></div>
+        <p class="kpi-delta up">▲ 13 pts vs October</p>
+        <p class="takeaway" style="margin:var(--space-4) 0 0">Of the answers that stated facts about Ledgerly, 91% were correct. AI didn't know the answer in 4 of 48 cases.</p>
+      </section>
+      <section class="card">
+        <h3>Where wrong facts come from</h3>
+        <p class="takeaway">Sources AI cited alongside wrong answers.</p>
+        <table class="table"><thead><tr><th>Source</th><th>Problem</th><th>Status</th></tr></thead><tbody>
+          <tr><td>Capterra listing</td><td>Old price ($29)</td><td><span class="badge badge--good">Fixed</span></td></tr>
+          <tr><td>2023 blog review</td><td>"No Shopify integration"</td><td><span class="badge badge--warn">Contacted author</span></td></tr>
+          <tr><td>Crunchbase profile</td><td>Old head office address</td><td><span class="badge badge--warn">Update submitted</span></td></tr>
+        </tbody></table>
+      </section>
+    </div>
+    <section class="card">
+      <h3>What AI gets wrong</h3>
+      <p class="takeaway">Each wrong claim next to your approved fact.</p>
+      <div class="claim-row"><div><p class="q">Does Ledgerly integrate with Shopify? <span class="badge">Claude</span></p><div class="claim"><div class="said">✗ "Ledgerly does not integrate with Shopify."</div><div class="truth">✓ Yes, a native Shopify integration since March 2026.</div></div></div><span class="badge badge--warn">In progress</span></div>
+      <div class="claim-row"><div><p class="q">Where is Ledgerly based? <span class="badge">Gemini</span></p><div class="claim"><div class="said">✗ "Based in Austin, Texas."</div><div class="truth">✓ Head office in Denver, Colorado.</div></div></div><span class="badge badge--warn">In progress</span></div>
+      <div class="claim-row"><div><p class="q">How much does Ledgerly cost? <span class="badge">ChatGPT</span></p><div class="claim"><div class="said">✗ "Plans start at $29/month."</div><div class="truth">✓ Plans start at $19/month.</div></div></div><span class="badge badge--good">Fixed</span></div>
+      <div class="claim-row"><div><p class="q">Does Ledgerly offer a free trial? <span class="badge">Perplexity</span></p><div class="claim"><div class="said">✗ "No free trial is available."</div><div class="truth">✓ Yes, a 30-day free trial, no card needed.</div></div></div><span class="badge badge--good">Fixed</span></div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
