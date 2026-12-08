@@ -13,6 +13,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -27,6 +28,8 @@ BASE = Path(__file__).resolve().parent
 _docs = {} if not config.IS_PRODUCTION else {"docs_url": None, "redoc_url": None, "openapi_url": None}
 app = FastAPI(title="GEO Platform", **_docs)
 app.middleware("http")(security.security_middleware)
+# Compress text responses (the 3D landing page ships ~800 KB of JS that gzips to ~220 KB).
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 templates = Jinja2Templates(directory=str(BASE / "templates"))
 templates.env.filters["fromjson"] = lambda s: loads(s, {})
 templates.env.filters["markdown"] = MarkdownIt("commonmark", {"html": False}).enable("table").render
