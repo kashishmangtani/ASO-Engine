@@ -40,7 +40,7 @@
    - audits their website for AI-readiness (score /100, top fixes, blocked AI crawlers), with the SSRF guard on every fetch;
    - asks every configured AI assistant 3 questions their customers would ask (built from the segment, their specialty and city), and records whether they're named and who's named instead.
 3. **Score (0–100):** fit (segment, website, matching job title, target country; up to 40) + gap (weak AI-readiness, missing from AI answers, competitors named; up to 60). **Hot** 70+, **warm** 45–69, **cool** under 45.
-4. **Draft messages:** a connection note (max 300 characters), a first message leading with one real finding, a practical-tip follow-up, and a polite last note. Claude personalises them when `ANTHROPIC_API_KEY` is set; otherwise clear templates are used. Doctors are greeted as "Dr. Surname".
+4. **Draft messages:** a connection note (max 300 characters), a first message leading with one real finding, a practical-tip follow-up, and a polite last note. Claude Haiku 5.5 (`CLAUDE_FAST_MODEL`) personalises them when `ANTHROPIC_API_KEY` is set; otherwise clear templates are used. Doctors are greeted as "Dr. Surname".
 5. **Send yourself:** copy, send on LinkedIn or email, click **Mark as sent**. The next follow-up date is set automatically (+3, +4, +7 days). Sent messages are never overwritten.
 6. **Track:** paste replies, change status, add notes, and **Convert to client** when they sign. That creates the client in the platform.
 

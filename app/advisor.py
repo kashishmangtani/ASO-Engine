@@ -6,7 +6,7 @@ import os
 
 import anthropic
 
-from . import config
+from . import config, llm
 
 SYSTEM = (
     "You are a senior Generative Engine Optimization (GEO) consultant. You help businesses get "
@@ -21,14 +21,14 @@ def enabled() -> bool:
 
 def _ask(prompt: str) -> str:
     client = anthropic.Anthropic()
-    with client.beta.messages.stream(
+    api, extra = llm.messages_api(client, config.CLAUDE_MODEL)
+    with api.stream(
         model=config.CLAUDE_MODEL,
         max_tokens=64000,
         output_config={"effort": "medium"},
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
         system=SYSTEM,
         messages=[{"role": "user", "content": prompt}],
+        **extra,
     ) as stream:
         msg = stream.get_final_message()
     if msg.stop_reason == "refusal":

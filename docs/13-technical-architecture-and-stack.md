@@ -163,7 +163,8 @@ tests/                 # unit/, routes/, e2e/
 ## 6. AI provider usage
 | Use | Provider / model | Settings |
 |---|---|---|
-| Visibility tracking (Claude engine) | Claude Opus 5.5 (`CLAUDE_MODEL`); Haiku 5.5 to cut cost | Web search tool (max 5 uses), effort `low`, `pause_turn` resume loop, server-side fallbacks |
+| Visibility tracking (Claude engine), fact-check grading, lead-gen drafts | Claude Haiku 5.5 (`CLAUDE_FAST_MODEL`, default) | Web search tool `web_search_20250305` (max 3 uses), effort `medium`, today's date in the system prompt, `pause_turn` resume loop. Haiku has no server-side fallbacks, so none are sent. Set `CLAUDE_FAST_MODEL=claude-sonnet-5-5` or `claude-opus-5-5` for closer-to-consumer answers (fallbacks are then switched on automatically) |
+| Strategy and monthly plans | Claude Opus 5.5 (`CLAUDE_MODEL`) | Effort `medium`, streaming, server-side fallbacks |
 | Fact-check grading | Claude, structured outputs (JSON schema) | Effort `low`; refusal and `max_tokens` checks before parsing |
 | Action plans, prompt ideas, fact-sheet drafts | Claude, streaming | Effort `medium` |
 | Other engines | OpenAI Responses API + web search; Gemini + Google Search grounding; Perplexity Sonar | Timeouts 120 s; errors captured per answer, never crash a run |

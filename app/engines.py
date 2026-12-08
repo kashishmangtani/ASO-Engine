@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 import anthropic
 import httpx2 as httpx
 
-from . import config
+from . import config, llm
 
 TIMEOUT = httpx.Timeout(120.0, connect=15.0)
 
@@ -37,19 +37,23 @@ def _dedupe(urls):
 
 # --------------------------------------------------------------------------- Claude
 def ask_claude(prompt: str) -> EngineAnswer:
+    model = config.CLAUDE_FAST_MODEL
     client = anthropic.Anthropic()
+    api, extra = llm.messages_api(client, model)
+    # Haiku at "low" effort sometimes skips the search; "medium" keeps answers grounded like a real user's.
+    effort = "medium" if llm.is_haiku(model) else "low"
     messages = [{"role": "user", "content": prompt}]
     texts, urls = [], []
     try:
         for _ in range(4):  # web-search turns can pause; resume a few times
-            response = client.beta.messages.create(
-                model=config.CLAUDE_MODEL,
+            response = api.create(
+                model=model,
                 max_tokens=16000,
-                output_config={"effort": "low"},
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
-                tools=[{"type": "web_search_20260209", "name": "web_search", "max_uses": 5}],
+                output_config={"effort": effort},
+                system=llm.search_system_prompt(),
+                tools=[llm.search_tool(model, max_uses=3)],  # cap searches to cap cost
                 messages=messages,
+                **extra,
             )
             for block in response.content:
                 if block.type == "text":

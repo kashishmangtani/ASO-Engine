@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from urllib.parse import urlparse
 
-from . import llm
+from . import config, llm
 from .analyzer import analyze
 from .auditor import audit as run_audit
 from .db import get_db, loads
@@ -395,7 +395,7 @@ Write four messages:
 - follow_up_2: short, polite last note offering a 15-minute walkthrough.
 Here are plain drafts to improve on (keep the facts, improve the wording): {json.dumps(base)}"""
     try:
-        out = llm.structured(prompt, MSG_SCHEMA, MSG_SYSTEM)
+        out = llm.structured(prompt, MSG_SCHEMA, MSG_SYSTEM, model=config.CLAUDE_FAST_MODEL)
         out = {k: str(out.get(k) or base[k]).strip() for k in STEPS}
         out["connection_note"] = out["connection_note"][:300]
         return out, "claude"
