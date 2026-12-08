@@ -114,7 +114,7 @@ Grade the AI answer:
 
 List every claim in the AI answer that contradicts the fact sheet in wrong_claims, each with the correct fact. Leave it empty if there are none.
 Write the explanation as one or two plain-English sentences a business owner would understand."""
-    result = _structured(prompt, GRADE_SCHEMA, GRADER_SYSTEM)
+    result = _structured(prompt, GRADE_SCHEMA, GRADER_SYSTEM, model=config.CLAUDE_FAST_MODEL)
     if result.get("verdict") not in VERDICTS:
         result["verdict"] = "partially_correct"
     return result
@@ -131,7 +131,8 @@ state. Keep answers short and factual.
 <website>
 {page_text[:15000]}
 </website>"""
-    data = _structured(prompt, DRAFT_SCHEMA, "You extract accurate business facts from website text.")
+    data = _structured(prompt, DRAFT_SCHEMA, "You extract accurate business facts from website text.",
+                       model=config.CLAUDE_FAST_MODEL)
     return [f for f in data.get("facts", []) if f.get("question") and f.get("answer")]
 
 
