@@ -27,9 +27,11 @@
     }
     var src = document.getElementById(el.getAttribute("data-copy"));
     if (!src) return;
+    var text = ("value" in src) ? src.value : src.innerText;
+    var select = function () { if ("select" in src) { src.select(); } else { window.getSelection().selectAllChildren(src); } };
     var done = function () { el.textContent = "Copied ✓"; };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(src.innerText).then(done, function () { window.getSelection().selectAllChildren(src); });
-    } else { window.getSelection().selectAllChildren(src); }
+      navigator.clipboard.writeText(text).then(done, select);
+    } else { select(); }
   });
 })();

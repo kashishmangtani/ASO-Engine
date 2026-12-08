@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 
 import anthropic
 
-from . import config
+from . import config, llm
 from .db import get_db, loads
 from .engines import EngineAnswer, available_engines
 
@@ -77,27 +77,8 @@ DRAFT_SCHEMA = {
 }
 
 
-def claude_enabled() -> bool:
-    return bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"))
-
-
-def _structured(prompt: str, schema: dict, system: str) -> dict:
-    client = anthropic.Anthropic()
-    response = client.beta.messages.create(
-        model=config.CLAUDE_MODEL,
-        max_tokens=16000,
-        output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
-        system=system,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    if response.stop_reason == "refusal":
-        raise RuntimeError("Claude declined to grade this answer")
-    if response.stop_reason == "max_tokens":
-        raise RuntimeError("Grading response was cut off")
-    text = next(b.text for b in response.content if b.type == "text")
-    return json.loads(text)
+claude_enabled = llm.claude_enabled
+_structured = llm.structured
 
 
 # --------------------------------------------------------------------------- grading

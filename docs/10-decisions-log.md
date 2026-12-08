@@ -31,11 +31,12 @@
 | 12 | Hosting | Recommended: Render, Frankfurt (EU) region; web + worker + cron + managed Postgres (doc 12 §9) | Open |
 | 13 | Payment provider | Recommended: Razorpay with international payments; Stripe if your account is approved (doc 12 §7) | Open |
 | 14 | Migrate existing app pages to the design system | Landing → free-check result → report → admin (doc 14 §9) | Open |
-| 15 | Platform name | Shortlist in doc 15; recommended **Citeable**, then Northcite or Cited & Co. | Open |
-| 16 | Lead-generator target audience | Recommended: B2B SaaS, Series A–B, US/UK/EU (doc 15 §4) | Open |
+| 15 | Platform name | **Decided: TopNotchListing** (kept secret until the Day 15 LinkedIn reveal; check domain and trademark first) | Decided |
+| 16 | Lead-generator target audience | **Decided:** SaaS, doctors (all specialties), investment banks, travel agencies, accountants; locations include India, US, UK, EU (doc 17) | Decided |
 | 17 | Client portal design | Mockups in `design/mockups/client-portal/` | Review |
 
 ## Change log
 | Date | Change |
 |---|---|
+| 2026-12-08 | Built the lead generator (doc 17); name and audience decided |
 | 2026-11-22 | Created platform MVP, public landing page with free check, leads inbox, and this knowledge base |
