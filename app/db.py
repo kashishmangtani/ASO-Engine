@@ -113,6 +113,46 @@ CREATE TABLE IF NOT EXISTS audit_log (
     action TEXT,
     status INTEGER
 );
+CREATE TABLE IF NOT EXISTS prospects (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    segment TEXT NOT NULL,
+    name TEXT NOT NULL,
+    title TEXT DEFAULT '',
+    company TEXT NOT NULL,
+    website TEXT DEFAULT '',
+    linkedin_url TEXT DEFAULT '',
+    email TEXT DEFAULT '',
+    city TEXT DEFAULT '',
+    country TEXT DEFAULT '',
+    specialty TEXT DEFAULT '',
+    status TEXT DEFAULT 'new',
+    score INTEGER,
+    notes TEXT DEFAULT '',
+    source TEXT DEFAULT 'manual',
+    next_action_at TEXT,
+    client_id INTEGER REFERENCES clients(id) ON DELETE SET NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_prospects_status ON prospects (status, next_action_at);
+CREATE TABLE IF NOT EXISTS prospect_snapshots (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    prospect_id INTEGER NOT NULL REFERENCES prospects(id) ON DELETE CASCADE,
+    status TEXT DEFAULT 'running',
+    audit_data TEXT,
+    visibility_data TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS prospect_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    prospect_id INTEGER NOT NULL REFERENCES prospects(id) ON DELETE CASCADE,
+    step TEXT NOT NULL,
+    draft TEXT DEFAULT '',
+    sent_at TEXT,
+    reply_text TEXT DEFAULT '',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (prospect_id, step)
+);
 CREATE TABLE IF NOT EXISTS leads (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     token TEXT UNIQUE,

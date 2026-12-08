@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Lead generator · {{ agency }}{% endblock %}
+{% block body %}
+<div class="row" style="justify-content:space-between;margin-bottom:12px">
+  <div><h1>Lead generator</h1>
+    <div class="muted">Add prospects, let the platform research their AI visibility, then send the drafted messages yourself.</div></div>
+  <form method="post" action="/app/leadgen/research-new" class="row">
+    <select name="segment" style="width:auto"><option value="">All segments</option>{% for k, s in segments.items() %}<option value="{{ k }}" {{ 'selected' if k == segment }}>{{ s.label }}</option>{% endfor %}</select>
+    <button class="btn">Research next 10 new</button>
+  </form>
+</div>
+{% if msg %}<div class="card small" style="border-color:var(--brand)">{{ msg }}</div>{% endif %}
+{% if import_result %}<div class="card small"><b>Import:</b> {{ import_result.added }} added, {{ import_result.dupes }} duplicates skipped{% if import_result.errors %}, {{ import_result.errors|length }} problem rows:
+  <ul>{% for e in import_result.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div>{% endif %}
+
+<div class="card"><h2>Pipeline by segment</h2>
+  <div style="overflow-x:auto"><table>
+    <tr><th>Segment</th><th>Prospects</th><th>Contacted</th><th>Replied</th><th>Reply rate</th><th>Calls</th><th>Clients</th></tr>
+    {% for k, s in segments.items() %}{% set f = funnel.get(k) %}{% if f %}
+    <tr><td><a href="/app/leadgen?segment={{ k }}">{{ s.label }}</a></td><td>{{ f.total }}</td><td>{{ f.contacted }}</td><td>{{ f.replied }}</td>
+      <td>{{ f.reply_rate if f.reply_rate is not none else '–' }}{% if f.reply_rate is not none %}%{% endif %}</td><td>{{ f.calls }}</td><td><b>{{ f.clients }}</b></td></tr>
+    {% endif %}{% else %}{% endfor %}
+    {% if not funnel %}<tr><td colspan="7" class="muted">No prospects yet. Add one below or import a CSV.</td></tr>{% endif %}
+  </table></div>
+</div>
+
+<div class="card"><h2>Today's queue ({{ due|length }})</h2>
+  <p class="small muted">Researched prospects ready for a first message, and follow-ups that are due. Highest score first.</p>
+  <table>{% for p in due %}
+    <tr><td><a href="/app/leadgen/prospects/{{ p.id }}"><b>{{ p.name }}</b></a> · {{ p.company }}<div class="small muted">{{ segments[p.segment].label }} · {{ p.city }} {{ p.country }}</div></td>
+      <td><span class="pill">{{ p.status }}</span></td>
+      <td>{% if p.score is not none %}<span class="pill {{ {'hot':'bad','warm':'warn'}.get(tier(p.score), '') }}">{{ tier(p.score) }} · {{ p.score }}</span>{% endif %}</td></tr>
+  {% else %}<tr><td class="muted">Nothing due today.</td></tr>{% endfor %}</table>
+</div>
+
+<div class="card"><h2>Prospects</h2>
+  <form method="get" class="row" style="margin-bottom:10px">
+    <select name="segment" style="width:auto" data-autosubmit><option value="">All segments</option>{% for k, s in segments.items() %}<option value="{{ k }}" {{ 'selected' if k == segment }}>{{ s.label }}</option>{% endfor %}</select>
+    <select name="status" style="width:auto" data-autosubmit><option value="">All statuses</option>{% for st in statuses %}<option {{ 'selected' if st == status }}>{{ st }}</option>{% endfor %}</select>
+  </form>
+  <div style="overflow-x:auto"><table>
+    <tr><th>Prospect</th><th>Segment</th><th>Location</th><th>Status</th><th>Score</th></tr>
+    {% for p in prospects %}
+    <tr><td><a href="/app/leadgen/prospects/{{ p.id }}"><b>{{ p.name }}</b></a><div class="small muted">{{ p.title }}{% if p.title %} · {% endif %}{{ p.company }}</div></td>
+      <td class="small">{{ segments[p.segment].label }}</td><td class="small">{{ p.city }} {{ p.country }}</td>
+      <td><span class="pill">{{ p.status }}</span></td>
+      <td>{% if p.score is not none %}<span class="pill {{ {'hot':'bad','warm':'warn'}.get(tier(p.score), '') }}">{{ tier(p.score) }} · {{ p.score }}</span>{% else %}<span class="small muted">not researched</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">No prospects match.</td></tr>{% endfor %}
+  </table></div>
+</div>
+
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr))">
+<div class="card"><h2>Add a prospect</h2>
+  <form method="post" action="/app/leadgen/prospects">
+    <label>Segment</label><select name="segment" required>{% for k, s in segments.items() %}<option value="{{ k }}">{{ s.label }}</option>{% endfor %}</select>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div><label>Name</label><input name="name" required maxlength="200"></div>
+      <div><label>Title</label><input name="title" maxlength="200" placeholder="Head of Marketing / Dentist"></div>
+      <div><label>Company or practice</label><input name="company" required maxlength="200"></div>
+      <div><label>Website</label><input name="website" maxlength="300" placeholder="example.com"></div>
+      <div><label>City</label><input name="city" maxlength="100"></div>
+      <div><label>Country</label><select name="country"><option value="">–</option>{% for c in countries %}<option>{{ c }}</option>{% endfor %}</select></div>
+    </div>
+    <label>What they do (used in the AI questions)</label><input name="specialty" maxlength="200" placeholder="e.g. dermatologist, accounting software for agencies, M&A advisory">
+    <label>LinkedIn profile URL</label><input name="linkedin_url" maxlength="300" placeholder="https://www.linkedin.com/in/…">
+    <label>Email (optional)</label><input name="email" type="email" maxlength="254">
+    <div class="row" style="margin-top:10px"><button class="btn">Add prospect</button></div>
+  </form>
+</div>
+<div class="card"><h2>Import a CSV</h2>
+  <p class="small">Export from your own tools (e.g. a Sales Navigator list you saved, a spreadsheet). Columns:
+    <code>name, company</code> (required) and optionally <code>title, website, linkedin_url, email, city, country, specialty</code>. Max 1 MB / 500 rows.</p>
+  <form method="post" action="/app/leadgen/import" enctype="multipart/form-data">
+    <label>Segment for these rows</label><select name="segment" required>{% for k, s in segments.items() %}<option value="{{ k }}">{{ s.label }}</option>{% endfor %}</select>
+    <label>CSV file</label><input type="file" name="file" accept=".csv,text/csv" required>
+    <div class="row" style="margin-top:10px"><button class="btn">Import</button></div>
+  </form>
+  <p class="small muted" style="margin-top:12px">This tool never logs in to or scrapes LinkedIn, and never sends messages for you. LinkedIn's terms forbid that, and it protects your account.</p>
+</div>
+</div>
+{% endblock %}

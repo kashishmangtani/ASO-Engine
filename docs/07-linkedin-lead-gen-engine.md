@@ -1,6 +1,6 @@
 # 07 · LinkedIn Lead-Generation Engine (Specification)
 
-**Status: spec only, to be built later.** This defines what the engine should do, how it fits with the existing platform, and what it must not do.
+**Status: built (v1). How to use it, segments and scoring: `docs/17-lead-generator.md`.** This defines what the engine should do, how it fits with the existing platform, and what it must not do.
 
 ## Goal
 Consistently turn the right LinkedIn decision-makers into booked discovery calls. Personalise every touch with **their own AI visibility data**, which is our unfair advantage: "I checked what ChatGPT says when someone asks for a [service] in [city]. Here's what I found about [Company]."

@@ -4,18 +4,19 @@ import json
 import re
 import secrets
 import time
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlparse
 
 from markdown_it import MarkdownIt
-from fastapi import BackgroundTasks, Depends, FastAPI, Form, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import advisor, config, factcheck, revenue, security
+from . import advisor, config, factcheck, leadgen, revenue, security
 from .auditor import audit as run_audit, generate_llms_txt
 from .db import get_db, init_db, loads, split_list
 from .engines import available_engines
@@ -629,3 +630,201 @@ def revenue_demo(cid: int, action: str = Form("add")):
         if action == "add":
             revenue.seed_demo(db, cid)
     return RedirectResponse(f"/clients/{cid}/revenue", 303)
+
+
+# ================================================================ Lead generator (admin only)
+# Human-in-the-loop: research + drafts here; the operator sends every message on LinkedIn/email.
+LEADGEN_MSGS = {
+    "added": "Prospect added.", "duplicate": "That prospect is already in your list.",
+    "snapshot": "Research started. Refresh in a minute.", "batch": "Research started for the selected prospects.",
+    "drafts": "Messages drafted. Review and edit before sending.", "sent": "Marked as sent. Next follow-up scheduled.",
+    "reply": "Reply logged.", "saved": "Saved.", "limit": "Hourly limit reached for this action. Try again later.",
+    "deleted": "Prospect deleted.", "none": "No new prospects to research in this segment.",
+}
+
+
+def _prospect(db, pid: int) -> dict:
+    row = db.execute("SELECT * FROM prospects WHERE id=?", (pid,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Prospect not found")
+    return dict(row)
+
+
+def _seg(segment: str) -> str:
+    if segment not in leadgen.SEGMENTS:
+        raise HTTPException(400, "Unknown segment")
+    return segment
+
+
+def _run_snapshot_safe(pid: int) -> None:
+    try:
+        leadgen.run_snapshot(pid)
+    except Exception:
+        pass  # failure is recorded on the snapshot row
+
+
+@app.get("/app/leadgen", response_class=HTMLResponse, dependencies=[Depends(auth)])
+def leadgen_page(request: Request, segment: str = "", status: str = "", msg: str = ""):
+    segment = segment if segment in leadgen.SEGMENTS else ""
+    status = status if status in leadgen.STATUSES else ""
+    sql, args = "SELECT * FROM prospects WHERE 1=1", []
+    if segment:
+        sql += " AND segment=?"; args.append(segment)
+    if status:
+        sql += " AND status=?"; args.append(status)
+    sql += " ORDER BY COALESCE(score,-1) DESC, id DESC LIMIT 300"
+    with get_db() as db:
+        prospects = [dict(r) for r in db.execute(sql, args)]
+        due = leadgen.due_today(db)
+        funnel = leadgen.funnel(db)
+    return templates.TemplateResponse(request, "leadgen.html", {
+        "prospects": prospects, "due": due, "funnel": funnel, "segments": leadgen.SEGMENTS,
+        "statuses": leadgen.STATUSES, "countries": leadgen.TARGET_COUNTRIES, "segment": segment, "status": status,
+        "msg": LEADGEN_MSGS.get(msg, ""), "tier": leadgen.tier, "import_result": None})
+
+
+@app.post("/app/leadgen/prospects", dependencies=[Depends(auth)])
+def leadgen_add(segment: str = Form(..., max_length=40), name: str = Form(..., max_length=200),
+                company: str = Form(..., max_length=200), title: str = Form("", max_length=200),
+                website: str = Form("", max_length=300), linkedin_url: str = Form("", max_length=300),
+                email: str = Form("", max_length=254), city: str = Form("", max_length=100),
+                country: str = Form("", max_length=60), specialty: str = Form("", max_length=200)):
+    rec, err = leadgen.clean_prospect(locals(), _seg(segment))
+    if err:
+        raise HTTPException(400, err)
+    with get_db() as db:
+        if leadgen.is_duplicate(db, rec):
+            return RedirectResponse("/app/leadgen?msg=duplicate", 303)
+        pid = leadgen.insert_prospect(db, rec, "manual")
+    return RedirectResponse(f"/app/leadgen/prospects/{pid}?msg=added", 303)
+
+
+@app.post("/app/leadgen/import", response_class=HTMLResponse, dependencies=[Depends(auth)])
+async def leadgen_import(request: Request, segment: str = Form(..., max_length=40), file: UploadFile = File(...)):
+    _seg(segment)
+    raw = await file.read(leadgen.CSV_MAX_BYTES + 1)
+    rows, errors = leadgen.parse_csv(raw, file.filename or "", file.content_type or "", segment)
+    added = dupes = 0
+    with get_db() as db:
+        for rec in rows:
+            if leadgen.is_duplicate(db, rec):
+                dupes += 1
+            else:
+                leadgen.insert_prospect(db, rec, "csv")
+                added += 1
+        prospects = [dict(r) for r in db.execute("SELECT * FROM prospects ORDER BY COALESCE(score,-1) DESC, id DESC LIMIT 300")]
+        due, funnel = leadgen.due_today(db), leadgen.funnel(db)
+    security.audit(request, f"csv_import:{added}", 200)
+    return templates.TemplateResponse(request, "leadgen.html", {
+        "prospects": prospects, "due": due, "funnel": funnel, "segments": leadgen.SEGMENTS,
+        "statuses": leadgen.STATUSES, "countries": leadgen.TARGET_COUNTRIES, "segment": "", "status": "", "msg": "",
+        "tier": leadgen.tier, "import_result": {"added": added, "dupes": dupes, "errors": errors[:20]}})
+
+
+@app.post("/app/leadgen/research-new", dependencies=[Depends(auth)])
+def leadgen_research_new(request: Request, background: BackgroundTasks, segment: str = Form("", max_length=40)):
+    with get_db() as db:
+        sql, args = "SELECT id FROM prospects WHERE status='new'", []
+        if segment in leadgen.SEGMENTS:
+            sql += " AND segment=?"; args.append(segment)
+        ids = [r["id"] for r in db.execute(sql + " ORDER BY id LIMIT 10", args)]
+    if not ids:
+        return RedirectResponse("/app/leadgen?msg=none", 303)
+    for pid in ids:
+        if security.rate_limited(request, limit=100, bucket="leadgen-research"):
+            return RedirectResponse("/app/leadgen?msg=limit", 303)
+        background.add_task(_run_snapshot_safe, pid)
+    return RedirectResponse("/app/leadgen?msg=batch", 303)
+
+
+@app.get("/app/leadgen/prospects/{pid}", response_class=HTMLResponse, dependencies=[Depends(auth)])
+def leadgen_prospect(request: Request, pid: int, msg: str = ""):
+    with get_db() as db:
+        p = _prospect(db, pid)
+        snap = leadgen.latest_snapshot(db, pid)
+        msgs = {r["step"]: dict(r) for r in db.execute("SELECT * FROM prospect_messages WHERE prospect_id=?", (pid,))}
+    return templates.TemplateResponse(request, "prospect.html", {
+        "p": p, "seg": leadgen.SEGMENTS[p["segment"]], "snap": snap, "msgs": msgs, "steps": leadgen.STEPS,
+        "step_labels": leadgen.STEP_LABELS, "statuses": leadgen.STATUSES, "tier": leadgen.tier,
+        "msg": LEADGEN_MSGS.get(msg, ""), "running": bool(snap and snap["status"] == "running"),
+        "claude": factcheck.claude_enabled()})
+
+
+@app.post("/app/leadgen/prospects/{pid}/research", dependencies=[Depends(auth)])
+def leadgen_research(request: Request, pid: int, background: BackgroundTasks):
+    with get_db() as db:
+        _prospect(db, pid)
+    if security.rate_limited(request, limit=100, bucket="leadgen-research"):
+        return RedirectResponse(f"/app/leadgen/prospects/{pid}?msg=limit", 303)
+    background.add_task(_run_snapshot_safe, pid)
+    return RedirectResponse(f"/app/leadgen/prospects/{pid}?msg=snapshot", 303)
+
+
+@app.post("/app/leadgen/prospects/{pid}/drafts", dependencies=[Depends(auth)])
+async def leadgen_drafts(request: Request, pid: int):
+    if security.rate_limited(request, limit=60, bucket="leadgen-drafts"):
+        return RedirectResponse(f"/app/leadgen/prospects/{pid}?msg=limit", 303)
+    with get_db() as db:
+        p = _prospect(db, pid)
+        snap = leadgen.latest_snapshot(db, pid) or {}
+    drafts, _source = await run_in_threadpool(leadgen.draft_messages, p, snap.get("vis") or {}, snap.get("audit") or {})
+    with get_db() as db:
+        leadgen.save_drafts(db, pid, drafts)
+        db.execute("UPDATE prospects SET status=CASE WHEN status IN ('new','researched') THEN 'to_contact' ELSE status END,"
+                   " next_action_at=COALESCE(next_action_at, date('now')) WHERE id=?", (pid,))
+    return RedirectResponse(f"/app/leadgen/prospects/{pid}?msg=drafts#messages", 303)
+
+
+@app.post("/app/leadgen/prospects/{pid}/messages/{step}", dependencies=[Depends(auth)])
+def leadgen_message(pid: int, step: str, draft: str = Form("", max_length=3000), action: str = Form("save", max_length=10)):
+    if step not in leadgen.STEPS or action not in ("save", "sent"):
+        raise HTTPException(400, "Unknown step")
+    with get_db() as db:
+        _prospect(db, pid)
+        db.execute("""INSERT INTO prospect_messages (prospect_id, step, draft) VALUES (?,?,?)
+                      ON CONFLICT(prospect_id, step) DO UPDATE SET draft=excluded.draft""", (pid, step, draft.strip()))
+        if action == "sent":
+            leadgen.mark_sent(db, pid, step)
+    return RedirectResponse(f"/app/leadgen/prospects/{pid}?msg={'sent' if action == 'sent' else 'saved'}#messages", 303)
+
+
+@app.post("/app/leadgen/prospects/{pid}/update", dependencies=[Depends(auth)])
+def leadgen_update(pid: int, status: str = Form(..., max_length=30), notes: str = Form("", max_length=5000),
+                   reply_text: str = Form("", max_length=5000), next_action_at: str = Form("", max_length=10)):
+    if status not in leadgen.STATUSES:
+        raise HTTPException(400, "Unknown status")
+    if next_action_at:
+        try:
+            next_action_at = date.fromisoformat(next_action_at).isoformat()
+        except ValueError:
+            raise HTTPException(400, "Invalid date")
+    with get_db() as db:
+        _prospect(db, pid)
+        if reply_text.strip():
+            status = status if status not in ("to_contact", "connected", "messaged") else "replied"
+            db.execute("""INSERT INTO prospect_messages (prospect_id, step, draft, reply_text) VALUES (?,?,?,?)
+                          ON CONFLICT(prospect_id, step) DO UPDATE SET reply_text=excluded.reply_text""",
+                       (pid, "message_1", "", reply_text.strip()))
+        db.execute("UPDATE prospects SET status=?, notes=?, next_action_at=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                   (status, notes.strip(), next_action_at or None, pid))
+    return RedirectResponse(f"/app/leadgen/prospects/{pid}?msg=saved", 303)
+
+
+@app.post("/app/leadgen/prospects/{pid}/convert", dependencies=[Depends(auth)])
+def leadgen_convert(pid: int):
+    with get_db() as db:
+        p = _prospect(db, pid)
+        domain = (urlparse(p["website"]).hostname or "").removeprefix("www.") if p["website"] else "example.com"
+        industry = p["specialty"] or leadgen.SEGMENTS[p["segment"]]["label"]
+        cid = db.execute("INSERT INTO clients (name, brand, domain, industry) VALUES (?,?,?,?)",
+                         (p["company"], p["company"], domain, industry)).lastrowid
+        db.execute("UPDATE prospects SET status='client', client_id=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", (cid, pid))
+    return RedirectResponse(f"/clients/{cid}", 303)
+
+
+@app.post("/app/leadgen/prospects/{pid}/delete", dependencies=[Depends(auth)])
+def leadgen_delete(pid: int):
+    with get_db() as db:
+        _prospect(db, pid)
+        db.execute("DELETE FROM prospects WHERE id=?", (pid,))
+    return RedirectResponse("/app/leadgen?msg=deleted", 303)
