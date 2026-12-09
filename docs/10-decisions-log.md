@@ -24,7 +24,7 @@
 | 5 | Target geography | Affects prompts ("in [city]"), pricing and compliance | Open |
 | 6 | GitHub repository | Owner will provide | Open |
 | 7 | Hosting provider and domain | doc 03 options | Open |
-| 8 | Booking tool (Calendly / Cal.com) | Set `BOOKING_URL` | Open |
+| 8 | Booking tool | **Cal.com** (owner's choice, 2026-12-09): `CAL_BOOKING_URL` + signed webhook `CAL_WEBHOOK_SECRET` | Decided |
 | 9 | Minimum contract term | 3 or 6 months | Open |
 | 10 | Confirm USP | Recommended: "Cited, Correct & Converting": AI Fact-Check + real-customer journeys + AI Revenue Report (doc 11) | Open |
 | 11 | Brand palette | 4 options in doc 14; recommended **Ink & Gold** (provisional default) | Open |

@@ -53,7 +53,7 @@
     <div class="over"><div class="card center">
       <h3>+{{ failed|length - 3 }} more issues found</h3>
       <p class="muted">Get the full report, plus a test of what ChatGPT, Gemini and Perplexity actually say about you versus your competitors.</p>
-      <a class="btn block" style="margin-top:14px" href="{{ booking_url or '/#contact' }}">Get my full AI visibility report</a>
+      <a class="btn block" style="margin-top:14px" href="{{ lead_booking_url or '/#contact' }}">Get my full AI visibility report</a>
     </div></div>
   </div>
   {% endif %}
@@ -61,7 +61,7 @@
   <div class="card" style="margin-top:36px;background:var(--alt)">
     <h3>This was the technical check. What does AI actually say about you?</h3>
     <p class="muted">A website can be technically perfect and still never get mentioned. Our AI Search Audit asks ChatGPT, Claude, Gemini and Perplexity the questions your customers ask, and shows who they recommend instead of you.</p>
-    <a class="btn" href="{{ booking_url or '/#contact' }}" style="margin-top:12px">Book my AI Search Audit</a>
+    <a class="btn" href="{{ lead_booking_url or '/#contact' }}" style="margin-top:12px">Book my AI Search Audit</a>
     <a class="btn ghost" href="/#pricing" style="margin-top:12px">See pricing</a>
   </div>
   {% endif %}

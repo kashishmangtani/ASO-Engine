@@ -24,7 +24,7 @@
 | 16 | Check file upload types | ⏳ when uploads arrive | No uploads exist. Rule: allow-list (e.g. `.csv` and `.pdf` only), check magic bytes, 5 MB cap, random file names, store in a private bucket, never execute or render | Design below |
 | 17 | Security review every step and after deploy | ✅ | Every PR: `pytest -q tests/` + `pip-audit` (CI) + a review of the diff against these rules in the PR description. Every deploy: `python scripts/post_deploy_check.py https://<site>` | CI workflow, post-deploy script |
 | 18 | Security headers | ✅ | CSP (no inline scripts, `frame-ancestors 'none'`), HSTS, `nosniff`, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, COOP | `test_security_headers`, `test_templates_have_no_inline_handlers` |
-| 19 | Verify webhook signatures | ✅ helper / applies to Razorpay | `security.verify_webhook_signature()` (HMAC-SHA256, constant time). Every webhook route goes under `/webhooks/`, verifies first, then processes idempotently | `test_webhook_signature_verification` |
+| 19 | Verify webhook signatures | ✅ Cal.com live; Razorpay later | `security.verify_webhook_signature()` (HMAC-SHA256, constant time). Every webhook route goes under `/webhooks/`, verifies first, then processes idempotently. `/webhooks/cal` checks `X-Cal-Signature-256`, refuses when no secret is set, caps the body at 64 KB, and de-duplicates retries via `booking_events`. Booking links carry a signed lead reference, never the private result-page token | `test_webhook_signature_verification`, `tests/test_booking.py` |
 
 ---
 
