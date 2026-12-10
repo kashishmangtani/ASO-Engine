@@ -153,6 +153,28 @@ CREATE TABLE IF NOT EXISTS prospect_messages (
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (prospect_id, step)
 );
+CREATE TABLE IF NOT EXISTS bookings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uid TEXT NOT NULL UNIQUE,
+    status TEXT NOT NULL DEFAULT 'booked',
+    title TEXT DEFAULT '',
+    start_at TEXT DEFAULT '',
+    end_at TEXT DEFAULT '',
+    name TEXT DEFAULT '',
+    email TEXT DEFAULT '',
+    plan TEXT DEFAULT '',
+    source TEXT DEFAULT '',
+    lead_id INTEGER,
+    prospect_id INTEGER,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS booking_events (
+    event_key TEXT PRIMARY KEY,
+    event TEXT NOT NULL,
+    uid TEXT NOT NULL,
+    received_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS leads (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     token TEXT UNIQUE,

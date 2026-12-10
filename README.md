@@ -37,6 +37,10 @@ uvicorn app.main:app --port 8000
 ```
 Open http://localhost:8000 for the public site and http://localhost:8000/app for the dashboard. With no API keys and `DEMO_MODE=1`, the platform uses **simulated** answers so you can demo it to prospects. Demo engines are labelled "(demo)".
 
+### Meetings (Cal.com)
+Set `CAL_BOOKING_URL` to your Cal.com event (e.g. `https://cal.com/yourname/ai-audit`). Every "book a call" button goes through `/book`, which opens Cal.com with the plan, where the visitor came from and (for free-check leads) their name and email already filled in.
+In Cal.com → Settings → Developer → Webhooks, add `https://<your-site>/webhooks/cal` for **Booking created, rescheduled and cancelled**, with a random secret of 24+ characters, and put the same secret in `CAL_WEBHOOK_SECRET`. Booked calls then appear under **Calls** in the dashboard, and the matching lead or prospect moves to "call booked".
+
 ### API keys (add whichever engines you want to track)
 - `ANTHROPIC_API_KEY`: Claude with live web search. It also powers the AI strategist and prompt suggestions.
 - `OPENAI_API_KEY`: ChatGPT (Responses API + web search)

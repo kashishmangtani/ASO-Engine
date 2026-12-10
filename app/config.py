@@ -36,7 +36,11 @@ DB_PATH = os.getenv("DB_PATH", str(Path(__file__).resolve().parent.parent / "geo
 
 # --- Public landing page ---
 AGENCY_EMAIL = os.getenv("AGENCY_EMAIL", "hello@youragency.com")
-BOOKING_URL = os.getenv("BOOKING_URL", "")  # e.g. your Calendly link; falls back to the contact form
+BOOKING_URL = os.getenv("BOOKING_URL", "")  # legacy name; CAL_BOOKING_URL is preferred
+# Cal.com: your event's public link (e.g. https://cal.com/yourname/ai-audit) and the webhook secret you set in
+# Cal.com → Settings → Developer → Webhooks (subscriber URL: https://<your-site>/webhooks/cal).
+CAL_BOOKING_URL = os.getenv("CAL_BOOKING_URL", BOOKING_URL).strip().rstrip("/")
+CAL_WEBHOOK_SECRET = os.getenv("CAL_WEBHOOK_SECRET", "")
 CURRENCY = os.getenv("CURRENCY", "$")
 
 # Edit these packages to match what you sell. "period" is shown after the price.

@@ -9,14 +9,14 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from markdown_it import MarkdownIt
-from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import advisor, config, factcheck, leadgen, revenue, security
+from . import advisor, booking, config, factcheck, leadgen, revenue, security
 from .auditor import audit as run_audit, generate_llms_txt
 from .db import get_db, init_db, loads, split_list
 from .engines import available_engines
@@ -31,7 +31,7 @@ templates = Jinja2Templates(directory=str(BASE / "templates"))
 templates.env.filters["fromjson"] = lambda s: loads(s, {})
 templates.env.filters["markdown"] = MarkdownIt("commonmark", {"html": False}).enable("table").render
 templates.env.globals.update(agency=config.AGENCY_NAME, color=config.AGENCY_COLOR, agency_site=config.AGENCY_WEBSITE,
-                             agency_email=config.AGENCY_EMAIL, booking_url=config.BOOKING_URL,
+                             agency_email=config.AGENCY_EMAIL, booking_url="/book" if booking.enabled() else "",
                              currency=config.CURRENCY, pricing=config.PRICING,
                              turnstile_site_key=config.TURNSTILE_SITE_KEY)
 basic_auth = HTTPBasic(auto_error=False)
@@ -453,8 +453,10 @@ def free_check_result(request: Request, token: str):
     d = loads(lead["audit_data"], {})
     failed = [c for c in d.get("checks", []) if not c["passed"]]
     failed.sort(key=lambda c: -c["weight"])
+    book = f"/book?from=free-check&r={booking.make_ref(lead['id'])}" if booking.enabled() else ""
     return templates.TemplateResponse(request, "check_result.html", {
-        "lead": dict(lead), "d": d, "failed": failed, "passed": len(d.get("checks", [])) - len(failed)})
+        "lead": dict(lead), "d": d, "failed": failed, "passed": len(d.get("checks", [])) - len(failed),
+        "lead_booking_url": book})
 
 
 @app.post("/contact")
@@ -475,6 +477,40 @@ async def contact(request: Request, email: str = Form(..., max_length=254), name
     return RedirectResponse("/?sent=1#contact", 303)
 
 
+# ---------------------------------------------------------------- meetings (Cal.com)
+@app.get("/book")
+def book(request: Request, plan: str = Query("", max_length=60), source: str = Query("", alias="from", max_length=20),
+         r: str = Query("", max_length=40)):
+    """Send visitors to the Cal.com event with whitelisted context; falls back to the contact form."""
+    if not booking.enabled():
+        return RedirectResponse("/#contact", 303)
+    if security.rate_limited(request, limit=60, bucket="book"):
+        return RedirectResponse("/#contact", 303)
+    name, email = booking.prefill_for_ref(r)
+    return RedirectResponse(booking.booking_link(plan=plan, source=source if source in booking.SOURCES else "landing", ref=r, name=name, email=email), 303)
+
+
+@app.post("/webhooks/cal")
+async def cal_webhook(request: Request):
+    if security.rate_limited(request, limit=120, bucket="cal-webhook"):
+        return Response(status_code=429)
+    raw = await request.body()
+    if len(raw) > 64_000:
+        return Response(status_code=413)
+    status, reason = await run_in_threadpool(booking.handle_webhook, raw, request.headers.get("x-cal-signature-256", ""))
+    if status != 200 or reason in ("booked", "cancelled"):
+        security.audit(request, f"cal webhook: {reason}", status)
+    return Response(content=reason, status_code=status, media_type="text/plain")
+
+
+@app.get("/app/bookings", response_class=HTMLResponse, dependencies=[Depends(auth)])
+def bookings_page(request: Request):
+    with get_db() as db:
+        rows = booking.upcoming(db)
+    return templates.TemplateResponse(request, "bookings.html", {
+        "bookings": rows, "cal_enabled": booking.enabled(), "webhook_ready": bool(config.CAL_WEBHOOK_SECRET)})
+
+
 # ---------------------------------------------------------------- admin: audit log
 @app.get("/app/audit-log", response_class=HTMLResponse, dependencies=[Depends(auth)])
 def audit_log_page(request: Request):
@@ -484,7 +520,7 @@ def audit_log_page(request: Request):
 
 
 # ---------------------------------------------------------------- admin: leads
-LEAD_STATUSES = {"new", "contacted", "proposal", "client", "lost"}
+LEAD_STATUSES = {"new", "contacted", "call_booked", "proposal", "client", "lost"}
 
 
 @app.get("/app/leads", response_class=HTMLResponse, dependencies=[Depends(auth)])

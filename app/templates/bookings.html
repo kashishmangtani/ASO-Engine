@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Calls</h1>
+<p class="muted">Meetings booked through your Cal.com page. They arrive here automatically and move the matching lead or prospect to "call booked".</p>
+{% if not cal_enabled or not webhook_ready %}
+<div class="card" style="margin-bottom:18px">
+  <h3>Finish the Cal.com setup</h3>
+  <ol class="small">
+    {% if not cal_enabled %}<li>Set <code>CAL_BOOKING_URL</code> to your event link, e.g. <code>https://cal.com/yourname/ai-audit</code>.</li>{% endif %}
+    {% if not webhook_ready %}<li>In Cal.com → Settings → Developer → Webhooks, add <code>https://&lt;your-site&gt;/webhooks/cal</code> for Booking created, rescheduled and cancelled, with a secret of 24+ characters. Put the same secret in <code>CAL_WEBHOOK_SECRET</code>.</li>{% endif %}
+  </ol>
+</div>
+{% endif %}
+<div class="card">
+<table>
+  <tr><th>When</th><th>Who</th><th>Plan</th><th>From</th><th>Linked to</th><th>Status</th></tr>
+  {% for b in bookings %}
+  <tr>
+    <td class="small">{{ b.start_at.replace('T', ' ')[:16] if b.start_at else '–' }}</td>
+    <td><b>{{ b.name or '–' }}</b>{% if b.email %}<div class="small"><a href="mailto:{{ b.email }}">{{ b.email }}</a></div>{% endif %}</td>
+    <td class="small">{{ b.plan or '–' }}</td>
+    <td>{% if b.source %}<span class="pill">{{ b.source }}</span>{% else %}–{% endif %}</td>
+    <td class="small">{% if b.lead_id %}<a href="/app/leads">Lead · {{ b.lead_website or b.email }}</a>{% elif b.prospect_id %}<a href="/app/leadgen/prospects/{{ b.prospect_id }}">Prospect · {{ b.prospect_company }}</a>{% else %}–{% endif %}</td>
+    <td><span class="pill {{ 'good' if b.status == 'booked' else 'bad' if b.status == 'cancelled' else '' }}">{{ b.status }}</span></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="muted">No calls booked yet.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

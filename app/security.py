@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import re
 import logging
 import time
 from collections import defaultdict, deque
@@ -30,7 +31,7 @@ log = logging.getLogger("aso.security")
 ADMIN_PREFIXES = ("/app", "/clients", "/runs", "/audits", "/facts", "/factchecks", "/prompts")
 # Public routes that are allowed to have no auth. Anything else must use Depends(auth).
 PUBLIC_ROUTES = {"/", "/check", "/check/{token}", "/contact", "/t.js", "/t/{key}", "/robots.txt",
-                 "/healthz", "/static"}
+                 "/healthz", "/static", "/book", "/webhooks/cal"}
 # Cross-site POSTs are expected here (tracking beacons from client websites, signed webhooks).
 CSRF_EXEMPT_PREFIXES = ("/t/", "/webhooks/")
 
@@ -64,6 +65,10 @@ def validate_config() -> list[str]:
             problems.append("PUBLIC_URL must start with https://")
         if config.DEMO_MODE:
             problems.append("DEMO_MODE must be 0 in production")
+        if config.CAL_BOOKING_URL and not re.match(r"^https://[a-z0-9.-]+\.[a-z]{2,}/[A-Za-z0-9_\-/]{1,200}$", config.CAL_BOOKING_URL):
+            problems.append("CAL_BOOKING_URL must be an https link to your Cal.com event, e.g. https://cal.com/you/ai-audit")
+        if config.CAL_BOOKING_URL and len(config.CAL_WEBHOOK_SECRET) < 24:
+            problems.append("CAL_WEBHOOK_SECRET (24+ characters) is required so booked calls are verified (rule 19)")
     return problems
 
 
