@@ -1,195 +1,204 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-palette="ink-gold">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ agency }} · Get Recommended by ChatGPT, Gemini & Perplexity</title>
-<meta name="description" content="AI search optimisation (GEO) for businesses. We track what ChatGPT, Claude, Gemini and Perplexity say about your brand and fix what keeps you out of their answers.">
-<meta property="og:title" content="Get your business recommended by AI assistants">
-<meta property="og:description" content="Free AI visibility check: see if ChatGPT, Gemini and Perplexity can find and recommend your business.">
+<title>{{ agency }} · Get your business recommended by AI assistants</title>
+<meta name="description" content="AI search optimisation: we find out what AI assistants say about your business, fix what keeps you out of their answers, and report the results every month.">
+<meta property="og:title" content="Your customers asked AI. Did it recommend you?">
+<meta property="og:description" content="Free AI visibility check: see whether AI assistants can find, understand and recommend your business.">
+<meta name="theme-color" content="#0B0F1A">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-{% include "_site.css" %}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/landing.css">
+<link rel="modulepreload" href="/static/vendor/three.module.min.js">
 <script src="/static/app.js" defer></script>
+<script src="/static/vendor/gsap.min.js" defer></script>
+<script src="/static/vendor/ScrollTrigger.min.js" defer></script>
+<script src="/static/vendor/lenis.min.js" defer></script>
+<script src="/static/landing.js" defer></script>
+<script type="module" src="/static/landing3d.js"></script>
 {% if turnstile_site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
 </head>
-<body>
+<body class="landing">
+<a class="skip" href="#main">Skip to content</a>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="node-labels" data-theme="night" aria-hidden="true">
+  <span data-label="hub" class="you-label">AI answer</span>
+  <span data-label="0">Review sites</span><span data-label="1">Directories</span><span data-label="2">Competitor pages</span>
+  <span data-label="3">Lists &amp; articles</span><span data-label="4">Forums</span><span data-label="5">Maps &amp; profiles</span>
+  <span data-label="you" class="you-label">Your business</span>
+</div>
 
-<nav class="topnav">
+<nav class="nav" data-theme="night">
   <div class="wrap nav-inner">
-    <a href="/" class="brand"><span class="logo"></span>{{ agency }}</a>
-    <div class="links">
-      <a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
-      <a href="#check" class="btn sm">Free check</a>
+    <a href="/" class="brand"><span class="brand-mark"></span>{{ agency }}</a>
+    <div class="nav-links">
+      <a href="#why">Why</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
     </div>
+    <a href="#check" class="btn btn--sm btn--accent">Free AI check</a>
   </div>
 </nav>
 
-<!-- ============================== HERO -->
-<header class="hero">
+<main id="main">
+<!-- ============================== 1 · HERO: the AI answer that leaves you out -->
+<header class="hero" data-theme="night" data-scene="hero">
   <div class="wrap hero-grid">
-    <div>
-      <span class="eyebrow">AI Search Optimisation</span>
-      <h1>Get your business <span class="hl">recommended</span> by ChatGPT, Gemini&nbsp;&amp;&nbsp;Perplexity</h1>
-      <p class="lead">Your customers are asking AI assistants which company to choose, and the AI usually names only a few businesses. We measure whether you're one of them, fix what's keeping you out, and track your progress every month.</p>
+    <div class="hero-copy">
+      <p class="eyebrow">AI search optimisation</p>
+      <h1>Your customers asked AI. It recommended <em>someone else.</em></h1>
+      <p class="lead">People now ask AI assistants who to hire, what to buy and where to go. The answer names a few businesses. We make sure yours is one of them, and that what AI says about you is true.</p>
       <div class="cta-row">
-        <a href="#check" class="btn lg">Get your free AI visibility check</a>
-        <a href="#how" class="btn ghost lg">See how it works</a>
+        <a href="#check" class="btn btn--lg btn--accent">Check your AI health score</a>
+        <a href="#why" class="link-arrow">Why this happens</a>
       </div>
-      <div class="engines">Tracking answers from <b>ChatGPT</b> · <b>Claude</b> · <b>Gemini</b> · <b>Perplexity</b></div>
     </div>
 
-    <!-- Product preview -->
-    <div class="mock" aria-label="Example dashboard">
-      <div class="mock-bar"><i></i><i></i><i></i><span>Example report</span></div>
-      <div class="mock-body">
-        <div class="chat">
-          <div class="q">"Who is the best family dentist near me?"</div>
-          <div class="a">
-            <div class="ai-tag">AI answer</div>
-            1. <b>Competitor A</b> – great reviews<br>
-            2. <b>Competitor B</b> – affordable<br>
-            3. <span class="you">Your business?</span>
-          </div>
+    <div class="chat-stage">
+      <figure class="chat" id="hero-chat" data-anchor="chat" aria-label="Illustration: an AI assistant answers a customer's question and recommends three competitors, not your business">
+        <div class="chat-head"><span class="chat-dot"></span>AI assistant<span class="chat-tag">Illustration</span></div>
+        <div class="chat-body">
+          <p class="chat-q" data-q>Who's the best dermatologist in Boston?</p>
+          <div class="chat-think" data-think><i></i><i></i><i></i><span>Searching sources</span></div>
+          <ol class="chat-a" data-answer>
+            <li><b data-name>Competitor A</b><span data-why>Highly rated on review sites</span></li>
+            <li><b data-name>Competitor B</b><span data-why>Featured in local “best of” lists</span></li>
+            <li><b data-name>Competitor C</b><span data-why>Clear prices and specialties online</span></li>
+          </ol>
+          <div class="ghost" data-ghost><span class="ghost-dot"></span>Your business <em>· not mentioned</em></div>
         </div>
-        <div class="mock-kpis">
-          <div><small>AI visibility</small><b>38%</b><em class="up">▲ 21 pts</em></div>
-          <div><small>Share of voice</small><b>24%</b><em class="up">▲ 9 pts</em></div>
-          <div><small>Cited as source</small><b>17%</b><em class="up">▲ 12 pts</em></div>
-        </div>
-        <div class="mock-engines">
-          <div><span>ChatGPT</span><div class="bar"><i style="width:45%"></i></div></div>
-          <div><span>Gemini</span><div class="bar"><i style="width:38%"></i></div></div>
-          <div><span>Perplexity</span><div class="bar"><i style="width:52%"></i></div></div>
-          <div><span>Claude</span><div class="bar"><i style="width:30%"></i></div></div>
-        </div>
-        <div class="mock-note">Sample data for illustration</div>
-      </div>
+        <div class="chat-input"><span data-typed></span><i class="caret"></i></div>
+      </figure>
     </div>
   </div>
+  <p class="wrap proof">Tracked every week across ChatGPT · Claude · Gemini · Perplexity</p>
+  <div class="scroll-hint" aria-hidden="true"><span></span>Scroll</div>
 </header>
 
-<!-- ============================== PROBLEM -->
-<section class="section">
-  <div class="wrap">
-    <div class="center narrow">
-      <span class="eyebrow">The shift</span>
-      <h2>Search is turning into a conversation, and AI picks the winners</h2>
-      <p class="muted">When someone asks an AI assistant for a recommendation, they don't get ten blue links. They get a short answer naming a few businesses. If you're not in that answer, you never get a chance.</p>
-    </div>
-    <div class="cards3">
-      <div class="card">
-        <div class="icon">💬</div>
-        <h3>Customers ask AI first</h3>
-        <p>More buyers now research with ChatGPT, Gemini, Perplexity and Google's AI Overviews before they visit a single website.</p>
+<!-- ============================== 2 · WHY: the sources AI trusts -->
+<section class="why" id="why" data-theme="night" data-scene="why">
+  <div class="sticky">
+    <div class="wrap why-grid">
+      <div class="why-copy">
+        <p class="eyebrow">Why it happened</p>
+        <h2>AI builds its answer from sources it trusts. You're not one of them yet.</h2>
+        <ul class="reasons">
+          <li data-reason><b>Not cited.</b> Review sites, lists and directories mention your competitors, not you.</li>
+          <li data-reason><b>Wrong facts.</b> Old prices, hours or services make AI unsure about you.</li>
+          <li data-reason><b>Invisible to AI crawlers.</b> Your website blocks them, or doesn't say clearly what you do.</li>
+        </ul>
       </div>
-      <div class="card">
-        <div class="icon">🎯</div>
-        <h3>Only a few names make the cut</h3>
-        <p>An AI answer usually recommends just a handful of businesses. Being on page one of Google no longer guarantees you're one of them.</p>
-      </div>
-      <div class="card">
-        <div class="icon">🔍</div>
-        <h3>You can't see what AI says</h3>
-        <p>There's no "AI Search Console". Most businesses have no idea whether AI recommends them, ignores them, or recommends their competitors.</p>
-      </div>
+      <div class="net-anchor" data-anchor="net" aria-hidden="true"></div>
     </div>
   </div>
 </section>
 
-<!-- ============================== HOW -->
-<section class="section alt" id="how">
-  <div class="wrap">
-    <div class="center narrow">
-      <span class="eyebrow">How it works</span>
-      <h2>Measure. Fix. Grow.</h2>
-    </div>
-    <div class="steps">
-      <div class="step">
-        <div class="num">1</div>
-        <h3>Measure your AI visibility</h3>
-        <p>We ask ChatGPT, Claude, Gemini and Perplexity the real questions your customers ask, and record who gets recommended, in what order, and which websites are cited as sources.</p>
+<!-- ============================== 3 · HEALTH SCORE + free check -->
+<section class="score" id="check" data-theme="night" data-scene="score">
+  <div class="wrap score-grid">
+    <div class="gauge" data-anchor="ring">
+      <div class="gauge-center">
+        <span class="gauge-num num" data-count="38">0</span><span class="gauge-of">/100</span>
+        <small>Example AI health score</small>
       </div>
-      <div class="step">
-        <div class="num">2</div>
-        <h3>Fix what holds you back</h3>
-        <p>We audit your site the way AI crawlers see it: blocked bots, missing structured data, content AI can't quote. Then we fix it and create content built to be cited.</p>
-      </div>
-      <div class="step">
-        <div class="num">3</div>
-        <h3>Track & report monthly</h3>
-        <p>AI answers change constantly. We re-test every week, watch your competitors, and send a clear monthly report showing how your visibility is moving.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============================== WHAT YOU GET -->
-<section class="section">
-  <div class="wrap">
-    <div class="center narrow">
-      <span class="eyebrow">What you get</span>
-      <h2>Everything you need to win AI search</h2>
-    </div>
-    <div class="features">
-      <div class="feature"><b>📊 AI visibility score</b><p>The percentage of relevant AI answers that mention your brand, tracked across every major assistant.</p></div>
-      <div class="feature"><b>🏁 Competitor share of voice</b><p>See exactly how often AI recommends you compared with each of your competitors.</p></div>
-      <div class="feature"><b>🔗 Citation tracking</b><p>Know when AI links to your website as a source, and which sites it trusts instead.</p></div>
-      <div class="feature"><b>🛠 AI-readiness audit</b><p>A 17-point technical check covering AI crawler access, schema markup, llms.txt, content structure and trust signals.</p></div>
-      <div class="feature"><b>✍️ AI-optimised content</b><p>Pages and FAQs written to answer customer questions directly, the way AI likes to quote them.</p></div>
-      <div class="feature"><b>📄 Monthly report</b><p>A clear, jargon-free report with your progress, what we did, and what's next.</p></div>
-    </div>
-  </div>
-</section>
-
-<!-- ============================== FREE CHECK -->
-<section class="section check-sec" id="check">
-  <div class="wrap check-grid">
-    <div>
-      <span class="eyebrow light">Free tool</span>
-      <h2>Is your website ready for AI search?</h2>
-      <p>Get an instant AI-readiness score for your website. We check whether AI crawlers can access it, whether your content is structured so AI can understand and quote it, and the most important things to fix first.</p>
-      <ul class="ticks">
-        <li>Takes about 20 seconds</li>
-        <li>Checks 17 AI-readiness factors</li>
-        <li>No credit card, no obligation</li>
+      <svg class="gauge-fallback" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="84"/><circle class="fill" cx="100" cy="100" r="84" pathLength="100"/></svg>
+      <ul class="gauge-keys">
+        <li data-seg="0"><i></i>Cited</li><li data-seg="1"><i></i>Correct</li>
+        <li data-seg="2"><i></i>Crawlable</li><li data-seg="3"><i></i>Converting</li>
       </ul>
     </div>
-    <form class="check-form" method="post" action="/check" data-busy="Analysing your website…">
-      {% if error and where != 'contact' %}<div class="err">{{ error }}</div>{% endif %}
-      <label>Your website</label>
-      <input name="website" required placeholder="yourbusiness.com" autocomplete="url">
-      <label>Business name</label>
-      <input name="name" placeholder="Your Business Ltd" autocomplete="organization">
-      <label>Email for your results</label>
-      <input name="email" type="email" required placeholder="you@yourbusiness.com" autocomplete="email">
-      {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" style="margin-top:14px"></div>{% endif %}
-      <input type="text" name="company_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <button class="btn lg block">Run my free check →</button>
-      <p class="fine">We'll only use your email to send your results and follow up about them.</p>
-    </form>
+    <div class="score-copy">
+      <p class="eyebrow">Free · about 20 seconds</p>
+      <h2>Check your business's AI health score</h2>
+      <p class="muted">We check whether AI crawlers can reach your website, whether AI can understand and quote it, and the three things to fix first.</p>
+      <form class="check-form" method="post" action="/check" data-busy="Checking your website…">
+        {% if error and where != 'contact' %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+        <label for="cf-website">Your website</label>
+        <input id="cf-website" name="website" required maxlength="300" placeholder="yourbusiness.com" autocomplete="url">
+        <label for="cf-name">Business name</label>
+        <input id="cf-name" name="name" maxlength="200" placeholder="Your Business Ltd" autocomplete="organization">
+        <label for="cf-email">Email for your results</label>
+        <input id="cf-email" name="email" type="email" required maxlength="254" placeholder="you@yourbusiness.com" autocomplete="email">
+        {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="dark"></div>{% endif %}
+        <input type="text" name="company_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn btn--lg btn--accent btn--block">Run my free check</button>
+        <p class="fine">We'll email your results and only follow up about them.</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 4 · WHAT WE DO: the four segments become four promises -->
+<section class="pillars" data-scene="pillars">
+  <div class="wrap">
+    <p class="eyebrow">What we do</p>
+    <h2 class="narrow-h">Cited, correct and converting, with proof every month.</h2>
+    <div class="pillar-grid">
+      <article class="pillar" data-anchor="pillar-0"><span class="pillar-mark"></span><h3>Cited</h3><p>Named for the questions your buyers really ask, tested every week across the major assistants.</p></article>
+      <article class="pillar" data-anchor="pillar-1"><span class="pillar-mark"></span><h3>Correct</h3><p>We find wrong prices, hours and services in AI answers and fix the sources AI reads.</p></article>
+      <article class="pillar" data-anchor="pillar-2"><span class="pillar-mark"></span><h3>Crawlable</h3><p>AI crawlers can reach your site, and every page says clearly who you are and what you offer.</p></article>
+      <article class="pillar" data-anchor="pillar-3"><span class="pillar-mark"></span><h3>Converting</h3><p>Visitors who arrive from AI land on pages built to turn their question into an enquiry.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 5 · HOW: one line, three steps -->
+<section class="how section--alt" id="how" data-scene="how">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2 class="narrow-h">Three steps. One clear report.</h2>
+    <div class="track">
+      <svg class="track-line" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="2" x2="1000" y2="2" pathLength="100"/></svg>
+      <ol class="steps">
+        <li data-anchor="step-0"><span class="step-n">01</span><h3>Audit</h3><p>A baseline of what AI says about you and your competitors, plus a prioritised plan.</p></li>
+        <li data-anchor="step-1"><span class="step-n">02</span><h3>Optimise</h3><p>We fix your site, correct the facts and publish content AI can understand and quote.</p></li>
+        <li data-anchor="step-2"><span class="step-n">03</span><h3>Track &amp; report</h3><p>Weekly testing, a monthly report in plain English, and next month's priorities.</p></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 6 · PROOF: the sample report -->
+<section class="proofsec" data-scene="report">
+  <div class="wrap report-grid">
+    <div>
+      <p class="eyebrow">Every month</p>
+      <h2>See exactly what changed, in one page.</h2>
+      <p class="muted">How often AI recommends you, what it gets right and wrong about you, which sources it trusts, and the enquiries it sent. No jargon, no vanity metrics.</p>
+    </div>
+    <figure class="report" aria-label="Sample monthly report with illustrative numbers">
+      <div class="report-head"><span>Monthly AI visibility report</span><span class="tag">Sample · illustrative data</span></div>
+      <div class="kpis">
+        <div><small>AI visibility</small><b class="num">41%</b><em class="up">▲ 23 pts</em></div>
+        <div><small>Facts correct</small><b class="num">9/10</b><em class="up">▲ 4</em></div>
+        <div><small>AI-referred enquiries</small><b class="num">12</b><em class="up">▲ 8</em></div>
+      </div>
+      <svg class="chart" viewBox="0 0 400 140" preserveAspectRatio="none" aria-hidden="true">
+        <line class="grid" x1="0" y1="35" x2="400" y2="35"/><line class="grid" x1="0" y1="70" x2="400" y2="70"/><line class="grid" x1="0" y1="105" x2="400" y2="105"/>
+        <polyline class="chart-line" pathLength="100" points="0,128 57,122 114,118 171,104 228,90 285,70 342,52 400,30"/>
+      </svg>
+      <span class="chart-end" data-anchor="chart-end"></span>
+      <figcaption>Weeks 1–8 · share of tracked AI answers that recommend the business</figcaption>
+    </figure>
   </div>
 </section>
 
 <!-- ============================== PRICING -->
-<section class="section" id="pricing">
+<section class="pricing-sec section--alt" id="pricing">
   <div class="wrap">
-    <div class="center narrow">
-      <span class="eyebrow">Pricing</span>
-      <h2>Start with an audit. Grow with a monthly plan.</h2>
-      <p class="muted">Most clients begin with a one-time audit to get a baseline and a plan, then move to a monthly plan. AI answers change every week, so visibility has to be maintained.</p>
-    </div>
-    <div class="pricing">
+    <p class="eyebrow">Pricing</p>
+    <h2 class="narrow-h">Start with an audit. Grow with a monthly plan.</h2>
+    <p class="muted narrow-p">Most clients begin with a one-time audit for a baseline and a plan, then continue monthly, because AI answers change every week.</p>
+    <div class="plans">
       {% for p in pricing %}
-      <div class="plan {{ 'featured' if p.featured }}">
-        {% if p.featured %}<div class="badge">Most popular</div>{% endif %}
+      <div class="plan {{ 'plan--featured' if p.featured }}">
+        {% if p.featured %}<span class="badge">Most popular</span>{% endif %}
         <h3>{{ p.name }}</h3>
         <p class="muted small">{{ p.tagline }}</p>
-        <div class="price">{{ currency }}{{ p.price }}<span>{{ p.period }}</span></div>
+        <div class="price num">{{ currency }}{{ p.price }}<span>{{ p.period }}</span></div>
         <ul>{% for f in p.features %}<li>{{ f }}</li>{% endfor %}</ul>
-        <a class="btn block {{ '' if p.featured else 'ghost' }}" href="{{ booking_url or '#contact' }}" {% if booking_url %}target="_blank" rel="noopener"{% else %}data-plan="{{ p.name }}"{% endif %}>{{ p.cta }}</a>
+        <a class="btn btn--block {{ '' if p.featured else 'btn--ghost' }}" href="{{ booking_url or '#contact' }}" {% if booking_url %}target="_blank" rel="noopener"{% else %}data-plan="{{ p.name }}"{% endif %}>{{ p.cta }}</a>
       </div>
       {% endfor %}
     </div>
@@ -197,53 +206,80 @@
 </section>
 
 <!-- ============================== FAQ -->
-<section class="section alt" id="faq">
+<section class="faq" id="faq">
   <div class="wrap narrow">
-    <div class="center"><span class="eyebrow">FAQ</span><h2>Questions, answered</h2></div>
+    <p class="eyebrow">FAQ</p><h2>Questions, answered</h2>
     <details open><summary>Is this a one-time service or ongoing?</summary>
-      <p>Both. The <b>AI Search Audit</b> is a one-time project: you get a baseline, a technical audit and a prioritised plan, and you can implement it yourself. But AI answers aren't fixed. Models are updated, they search the web fresh for each question, and your competitors are optimising too. That's why most clients continue on a <b>monthly plan</b>, where we implement the fixes, publish new content, track your visibility every week and report each month.</p></details>
+      <p>Both. The <b>AI Search Audit</b> is a one-time project: a baseline, a technical audit and a prioritised plan you can implement yourself. But AI answers aren't fixed. Models are updated, they search the web fresh for each question, and your competitors are optimising too. That's why most clients continue on a <b>monthly plan</b>, where we make the fixes, publish new content, track your visibility every week and report each month.</p></details>
     <details><summary>How is this different from SEO?</summary>
-      <p>Traditional SEO gets you ranked in Google's list of links. AI search optimisation (also called GEO or AEO) gets you <i>named in the answer</i> that an AI assistant writes. The two overlap, since good SEO helps, but AI assistants also weigh things like structured data, clear quotable answers, mentions on trusted third-party sites, and whether their crawlers are allowed on your site.</p></details>
+      <p>SEO gets you ranked in Google's list of links. AI search optimisation (also called GEO or AEO) gets you <i>named in the answer</i> an AI assistant writes. Good SEO helps, but AI assistants also weigh structured data, clear quotable answers, mentions on trusted third-party sites, and whether their crawlers can reach your site.</p></details>
     <details><summary>How long until I see results?</summary>
-      <p>Technical fixes such as unblocking AI crawlers and adding structured data can show up within weeks for AI assistants that search the web live, like Perplexity and ChatGPT search. Building broader authority through content and citations typically takes 2–6 months. We track every week so you can see the trend.</p></details>
-    <details><summary>Which AI platforms do you track?</summary>
+      <p>Technical fixes such as unblocking AI crawlers and adding structured data can show up within weeks for assistants that search the web live. Building authority through content and citations typically takes 2–6 months. We track every week so you can see the trend.</p></details>
+    <details><summary>Which AI assistants do you track?</summary>
       <p>ChatGPT, Claude, Google Gemini and Perplexity. The same work also helps with Google's AI Overviews and Microsoft Copilot.</p></details>
     <details><summary>Can you guarantee AI will recommend me?</summary>
-      <p>No one can honestly guarantee what an AI says, and you should be wary of anyone who does. What we do guarantee is transparency: you'll see exactly what AI says about you each month, what we changed, and how your numbers are moving.</p></details>
+      <p>No one can honestly guarantee what an AI says, and you should be wary of anyone who does. What we guarantee is transparency: you'll see exactly what AI says about you each month, what we changed, and how your numbers are moving.</p></details>
     <details><summary>Do I need to rebuild my website?</summary>
       <p>Almost never. Most improvements are additions: structured data, FAQ sections, an llms.txt file, robots.txt changes and new content. We work with WordPress, Shopify, Webflow, Wix and custom sites.</p></details>
   </div>
 </section>
 
-<!-- ============================== CONTACT -->
-<section class="section" id="contact">
-  <div class="wrap contact-grid">
-    <div>
-      <span class="eyebrow">Get started</span>
-      <h2>Let's find out what AI says about you</h2>
-      <p class="muted">Tell us a little about your business and we'll get back to you within one business day with next steps.</p>
-      {% if booking_url %}<p><a class="btn ghost" href="{{ booking_url }}" target="_blank" rel="noopener">📅 Or book a call directly</a></p>{% endif %}
-      <p class="muted">Or email <a href="mailto:{{ agency_email }}">{{ agency_email }}</a></p>
+<!-- ============================== 7 · FINAL: now AI recommends you -->
+<section class="final" data-theme="night" data-scene="final">
+  <div class="wrap final-grid">
+    <figure class="chat chat--final" id="final-chat" aria-label="Illustration: the same question, and the AI assistant now recommends your business first">
+      <div class="chat-head"><span class="chat-dot"></span>AI assistant<span class="chat-tag">Illustration</span></div>
+      <div class="chat-body">
+        <p class="chat-q">Who's the best dermatologist in Boston?</p>
+        <ol class="chat-a" data-final-answer>
+          <li class="is-you"><b>Your business</b><span>Recommended: clear specialties, trusted reviews, up-to-date prices</span></li>
+          <li><b>Competitor A</b><span>Highly rated on review sites</span></li>
+          <li><b>Competitor B</b><span>Featured in local “best of” lists</span></li>
+        </ol>
+      </div>
+      <div class="chat-input"><span></span><i class="caret" data-anchor="caret"></i></div>
+    </figure>
+    <div class="final-copy">
+      <p class="eyebrow">Next time they ask</p>
+      <h2>Be the business AI <em>recommends.</em></h2>
+      <div class="cta-row">
+        <a href="#check" class="btn btn--lg btn--accent">Get your free AI visibility check</a>
+        <a href="#contact" class="link-arrow">Or talk to us</a>
+      </div>
     </div>
-    <form class="card form" method="post" action="/contact">
-      {% if error and where == 'contact' %}<div class="err">{{ error }}</div>{% endif %}
-      {% if sent %}<div class="ok">Thanks! We've got your message and will be in touch shortly.</div>{% endif %}
-      <div class="two"><div><label>Name</label><input name="name" autocomplete="name"></div>
-      <div><label>Email</label><input name="email" type="email" required autocomplete="email"></div></div>
-      <label>Website</label><input name="website" placeholder="yourbusiness.com">
-      <input type="hidden" name="plan" id="plan">
-      <label>What would you like help with?</label><textarea name="message" rows="4" placeholder="e.g. We're a dental clinic in Austin and want to show up when people ask ChatGPT for a dentist."></textarea>
-      {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" style="margin-top:14px"></div>{% endif %}
-      <input type="text" name="company_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <button class="btn block">Send message</button>
-    </form>
   </div>
 </section>
 
+<!-- ============================== CONTACT -->
+<section class="contact" id="contact">
+  <div class="wrap contact-grid">
+    <div>
+      <p class="eyebrow">Get started</p>
+      <h2>Let's find out what AI says about you</h2>
+      <p class="muted">Tell us a little about your business and we'll reply within one business day with next steps.</p>
+      {% if booking_url %}<p><a class="btn btn--ghost" href="{{ booking_url }}" target="_blank" rel="noopener">Book a 20-minute call</a></p>{% endif %}
+      <p class="muted">Or email <a href="mailto:{{ agency_email }}">{{ agency_email }}</a></p>
+    </div>
+    <form class="card form" method="post" action="/contact">
+      {% if error and where == 'contact' %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+      {% if sent %}<div class="ok" role="status">Thanks! We've got your message and will be in touch shortly.</div>{% endif %}
+      <div class="two"><div><label for="ct-name">Name</label><input id="ct-name" name="name" maxlength="200" autocomplete="name"></div>
+      <div><label for="ct-email">Email</label><input id="ct-email" name="email" type="email" required maxlength="254" autocomplete="email"></div></div>
+      <label for="ct-web">Website</label><input id="ct-web" name="website" maxlength="300" placeholder="yourbusiness.com">
+      <input type="hidden" name="plan" id="plan">
+      <label for="ct-msg">What would you like help with?</label><textarea id="ct-msg" name="message" rows="4" maxlength="4000" placeholder="e.g. We're a dental clinic in Austin and want AI assistants to recommend us."></textarea>
+      {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div>{% endif %}
+      <input type="text" name="company_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn btn--block">Send message</button>
+    </form>
+  </div>
+</section>
+</main>
+
 <footer class="footer">
   <div class="wrap row-between">
-    <div class="brand"><span class="logo"></span>{{ agency }}</div>
-    <div class="muted small">© {{ year }} {{ agency }} · AI search optimisation</div>
+    <span class="brand"><span class="brand-mark"></span>{{ agency }}</span>
+    <span class="muted small">© {{ year }} {{ agency }} · AI search optimisation</span>
   </div>
 </footer>
 </body>

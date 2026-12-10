@@ -60,7 +60,24 @@
   --color-accent-tint: #EDEDFC;
 }
 
+/* ---------- Night theme: dark bands for the 3D landing page (ink-gold).
+   Set data-theme="night" on a section. Text colours pass 4.5:1 on --color-bg. */
+[data-theme="night"] {
+  --color-bg: #0B0F1A;          /* deep ink */
+  --color-surface: #121826;     /* panels, chat window */
+  --color-surface-alt: #182030; /* inputs, quiet bands */
+  --color-ink: #F3EFE6;         /* primary text (16.7:1) */
+  --color-muted: #A7ACB8;       /* secondary text (8.4:1) */
+  --color-line: #252C3B;        /* hairlines */
+  --color-accent: #D4B47A;      /* gold: CTA, key number, one italic word (9.7:1; ink text on it 9.0:1) */
+  --color-accent-soft: #8C6A2F; /* decoration only */
+  --color-accent-tint: #2A2418; /* highlight backgrounds */
+  --color-on-accent: #121826;   /* text on accent buttons */
+  color-scheme: dark;
+}
+
 :root {
+  --color-on-accent: #FFFFFF; /* text on accent buttons (night theme overrides) */
   /* Status colours: same in every palette, muted to stay premium */
   --color-good: #2F6B4F;   --color-good-tint: #E6F0EA;
   --color-warn: #8A6100;   --color-warn-tint: #F8EFD9;

@@ -74,4 +74,13 @@ Text contrast ≥ 4.5:1 (all palettes pass), visible focus outlines, 44px tap ta
 No gradients, glows, emoji, exclamation marks, robot or brain imagery, stock photos of people at laptops, more than one accent focal point, bold serif headlines, or invented statistics.
 
 ## 9. Migration of the current app
-The existing app pages (`app/templates/*`) still use the earlier Inter-and-indigo style. Move them to this system page by page: landing and free-check result first (customer-facing), then the client report, then the admin pages. This is listed in the decisions log.
+The existing app pages (`app/templates/*`) still use the earlier Inter-and-indigo style (the landing page has been moved, see §10). Move the rest page by page: the free-check result first (customer-facing), then the client report, then the admin pages. This is listed in the decisions log.
+
+## 10. The 3D landing page (owner's decision, 2026-12-08)
+The public home page (`app/templates/landing.html`) is the one place the system allows depth and motion, because the owner asked for a 3D, scroll-driven site. It stays premium by keeping the same palette, type and spacing, and by limiting the motion:
+- **Night theme:** `data-theme="night"` (in `design/tokens.css`) gives deep-ink bands with gold accents for the 3D scenes. Light bands (pillars, steps, report, pricing, FAQ) use the normal palette.
+- **One story, carried by the scroll:** the hero AI answer leaves the visitor out → it breaks into the sources AI trusts → the dim "your business" node becomes the health-score ring → the ring's 4 segments become the 4 pillar icons → they merge into one point that travels the 3 steps → the point draws the report chart → it becomes the cursor in the final chat, where AI now names the business first.
+- **Allowed effects (landing page only):** soft particles and halos on night bands, a gentle pointer tilt. Still no gradients on text or buttons, no stock imagery, no real AI product's look or logo in the hero.
+- **How:** HTML/CSS with GSAP ScrollTrigger (`app/static/landing.js`) and one fixed Three.js canvas (`app/static/landing3d.js`) whose objects follow DOM anchors (`data-anchor`). Libraries are self-hosted in `app/static/vendor/` (CSP `script-src 'self'`).
+- **Fallbacks:** `prefers-reduced-motion`, no WebGL or no JavaScript → `html.no3d`, a static, fully readable page with SVG stand-ins.
+- `app/static/tokens.css` is a copy of `design/tokens.css`; a test keeps them identical.
