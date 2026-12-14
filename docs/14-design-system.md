@@ -75,3 +75,11 @@ No gradients, glows, emoji, exclamation marks, robot or brain imagery, stock pho
 
 ## 9. Migration of the current app
 The existing app pages (`app/templates/*`) still use the earlier Inter-and-indigo style. Move them to this system page by page: landing and free-check result first (customer-facing), then the client report, then the admin pages. This is listed in the decisions log.
+
+## 10. The "Missing" poster hero (owner choice, Dec 2026)
+The landing page hero is a missing-person poster for the visitor's business on a dark wall (UI option 3). It is an illustration, so it is the one place that uses its own colours and type: the `--poster-*` tokens in `tokens.css` (wall, paper, stamp) with Archivo for "MISSING" and Special Elite for the typewriter lines. The H1 and copy beside it follow the normal rules (Newsreader, one italic accent word).
+
+- Files: `app/static/poster-hero.css` (mirrors the poster tokens; `tests/test_landing.py` fails if they drift), `app/static/poster-hero.js`, self-hosted fonts in `app/static/fonts/`.
+- Behaviour: a 5-second intro (poster stapled on, "MISSING" rises, name and details type in, gold stamp); the business-name field fills the poster live; the tear-off tabs and the main button jump to the free check with the name pre-filled; "Download your poster" saves a 1080×1350 PNG for LinkedIn; on desktop the poster falls off the wall as you scroll into "How it works".
+- `prefers-reduced-motion`: the poster is shown settled, with no intro, gusts or fall. Phones: the poster sits above the headline and does not fall.
+- The poster is labelled "Illustration" and names no AI product. The video and shareable-poster sources are in `design/video/missing-poster/`.

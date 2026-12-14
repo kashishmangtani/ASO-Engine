@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missing poster maker</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="make.css">
+</head>
+<body>
+<main>
+  <section class="side">
+    <p class="kicker">Prototype · shareable poster</p>
+    <h1>Is your business missing from AI answers?</h1>
+    <label for="biz">Business name</label>
+    <input id="biz" maxlength="28" autocomplete="organization" placeholder="Your Business">
+    <label for="city">City (optional)</label>
+    <input id="city" maxlength="24" placeholder="Boston">
+    <button id="dl" type="button">Download poster (PNG)</button>
+    <p class="note">Sized 1080 × 1350 for a LinkedIn post. Illustration: it does not check anything yet.</p>
+  </section>
+  <section class="preview"><canvas id="cv" width="1080" height="1350" aria-label="Missing poster preview"></canvas></section>
+</main>
+<script src="make.js"></script>
+</body>
+</html>

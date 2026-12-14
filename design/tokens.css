@@ -107,6 +107,25 @@
   --duration: 160ms;
 }
 
+/* Illustration: the "Missing" poster hero (a dark wall with a paper poster).
+   Used only by the poster hero; app/static/poster-hero.css mirrors these values
+   and tests/test_landing.py keeps the two in sync. */
+:root {
+  --poster-wall: #0B0F1A;         /* wall behind the poster */
+  --poster-wall-ink: #F3EFE6;     /* text on the wall (16.7:1) */
+  --poster-wall-muted: #A7ACB8;   /* secondary text on the wall (8.4:1) */
+  --poster-wall-accent: #D4B47A;  /* accent on the wall (9.7:1); ink text on it 9.0:1 */
+  --poster-paper: #F1ECE0;
+  --poster-paper-edge: #E2DACA;
+  --poster-ink: #121826;          /* poster type (15.0:1 on paper) */
+  --poster-muted: #5E6472;        /* poster captions (5.0:1 on paper) */
+  --poster-stamp: #8C6A2F;        /* the gold stamp: large bold text only (4.2:1) */
+  --poster-staple: #9AA0AA;
+  --poster-perforation: #B9B0A0;
+  --font-poster-head: "Archivo", "Arial Narrow", sans-serif;
+  --font-poster-type: "Special Elite", "Courier New", monospace;
+}
+
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
