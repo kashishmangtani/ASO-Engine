@@ -122,6 +122,10 @@
   --poster-stamp: #8C6A2F;        /* the gold stamp: large bold text only (4.2:1) */
   --poster-staple: #9AA0AA;
   --poster-perforation: #B9B0A0;
+  --poster-card: #FBF8F1;         /* index cards and price tags (ink 16.7:1, muted 5.6:1) */
+  --poster-tape: #E8DCC0;         /* masking tape, decoration only */
+  --poster-found: #2F6B4F;        /* "found" stamp on paper (5.3:1) */
+  --poster-alarm: #A33A2E;        /* "still missing" stamp on paper (5.6:1) */
   --font-poster-head: "Archivo", "Arial Narrow", sans-serif;
   --font-poster-type: "Special Elite", "Courier New", monospace;
 }

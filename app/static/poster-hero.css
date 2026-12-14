@@ -1,39 +1,8 @@
-/* "Missing" poster hero. Values mirror design/tokens.css (poster + type + space);
-   tests/test_landing.py fails if they drift. */
+/* "Missing" poster hero. Tokens, fonts and buttons come from wall.css. */
 .poster-hero {
-  --poster-wall: #0B0F1A;
-  --poster-wall-ink: #F3EFE6;
-  --poster-wall-muted: #A7ACB8;
-  --poster-wall-accent: #D4B47A;
-  --poster-paper: #F1ECE0;
-  --poster-paper-edge: #E2DACA;
-  --poster-ink: #121826;
-  --poster-muted: #5E6472;
-  --poster-stamp: #8C6A2F;
-  --poster-staple: #9AA0AA;
-  --poster-perforation: #B9B0A0;
-  --font-poster-head: "Archivo", "Arial Narrow", sans-serif;
-  --font-poster-type: "Special Elite", "Courier New", monospace;
-  --font-display: "Newsreader", "Iowan Old Style", Georgia, serif;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-display: clamp(2.5rem, 5.5vw, 4.25rem);
-  --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
-  --space-6: 32px; --space-7: 48px; --space-8: 64px; --space-9: 96px;
-  --radius-md: 8px;
-}
-
-@font-face { font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(fonts/Archivo-normal.woff2) format("woff2"); }
-@font-face { font-family: "Special Elite"; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/SpecialElite-normal.woff2) format("woff2"); }
-@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/Newsreader-normal.woff2) format("woff2"); }
-@font-face { font-family: "Newsreader"; font-style: italic; font-weight: 500; font-display: swap; src: url(fonts/Newsreader-italic.woff2) format("woff2"); }
-
-.poster-hero {
-  position: relative; overflow: hidden; background: var(--poster-wall); color: var(--poster-wall-ink);
+  position: relative; overflow: hidden; color: var(--poster-wall-ink);
   padding: var(--space-8) 0 var(--space-9);
 }
-.poster-hero .wall-tex { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.55; pointer-events: none; }
 .poster-hero .hero-wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--space-7); align-items: center; }
 .poster-hero .eyebrow { color: var(--poster-wall-accent); }
 .poster-hero h1 {
@@ -52,16 +21,6 @@
 }
 .poster-hero .hint { color: var(--poster-wall-muted); font-size: var(--text-sm); margin: var(--space-2) 0 0; }
 .poster-hero .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); margin-top: var(--space-6); }
-.poster-hero .btn-accent {
-  display: inline-block; background: var(--poster-wall-accent); color: var(--poster-ink); border: 0; border-radius: var(--radius-md);
-  padding: var(--space-4) var(--space-5); font: 600 var(--text-lg)/1.2 Inter, system-ui, sans-serif; min-height: 48px; cursor: pointer;
-}
-.poster-hero .btn-accent:hover { box-shadow: none; transform: translateY(-1px); }
-.poster-hero .link-arrow {
-  background: none; border: 0; padding: var(--space-3) 0; color: var(--poster-wall-ink); font: 500 var(--text-base) Inter, system-ui, sans-serif;
-  cursor: pointer; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; min-height: 44px;
-}
-.poster-hero .link-arrow::after { content: " →"; }
 .poster-hero .engines { color: var(--poster-wall-muted); font-size: var(--text-sm); margin-top: var(--space-6); }
 
 /* poster: fixed 600x860 artboard, scaled to its column by --s (set in poster-hero.js) */
