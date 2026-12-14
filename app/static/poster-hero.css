@@ -1,0 +1,117 @@
+/* "Missing" poster hero. Values mirror design/tokens.css (poster + type + space);
+   tests/test_landing.py fails if they drift. */
+.poster-hero {
+  --poster-wall: #0B0F1A;
+  --poster-wall-ink: #F3EFE6;
+  --poster-wall-muted: #A7ACB8;
+  --poster-wall-accent: #D4B47A;
+  --poster-paper: #F1ECE0;
+  --poster-paper-edge: #E2DACA;
+  --poster-ink: #121826;
+  --poster-muted: #5E6472;
+  --poster-stamp: #8C6A2F;
+  --poster-staple: #9AA0AA;
+  --poster-perforation: #B9B0A0;
+  --font-poster-head: "Archivo", "Arial Narrow", sans-serif;
+  --font-poster-type: "Special Elite", "Courier New", monospace;
+  --font-display: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-display: clamp(2.5rem, 5.5vw, 4.25rem);
+  --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
+  --space-6: 32px; --space-7: 48px; --space-8: 64px; --space-9: 96px;
+  --radius-md: 8px;
+}
+
+@font-face { font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(fonts/Archivo-normal.woff2) format("woff2"); }
+@font-face { font-family: "Special Elite"; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/SpecialElite-normal.woff2) format("woff2"); }
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/Newsreader-normal.woff2) format("woff2"); }
+@font-face { font-family: "Newsreader"; font-style: italic; font-weight: 500; font-display: swap; src: url(fonts/Newsreader-italic.woff2) format("woff2"); }
+
+.poster-hero {
+  position: relative; overflow: hidden; background: var(--poster-wall); color: var(--poster-wall-ink);
+  padding: var(--space-8) 0 var(--space-9);
+}
+.poster-hero .wall-tex { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.55; pointer-events: none; }
+.poster-hero .hero-wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--space-7); align-items: center; }
+.poster-hero .eyebrow { color: var(--poster-wall-accent); }
+.poster-hero h1 {
+  font: 500 var(--text-display)/1.05 var(--font-display); letter-spacing: -0.01em; max-width: 14ch; margin: 0 0 var(--space-5);
+}
+.poster-hero h1 em { font-style: italic; color: var(--poster-wall-accent); }
+.poster-hero .lead { color: var(--poster-wall-muted); font-size: var(--text-lg); max-width: 52ch; margin: 0 0 var(--space-6); }
+.poster-hero label { color: var(--poster-wall-ink); margin: 0 0 var(--space-2); }
+.poster-hero .name-row input {
+  width: 100%; max-width: 420px; background: transparent; color: var(--poster-wall-ink);
+  border: 1px solid var(--poster-wall-muted); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); font: inherit; min-height: 48px;
+}
+.poster-hero .name-row input::placeholder { color: var(--poster-wall-muted); }
+.poster-hero .name-row input:focus-visible, .poster-hero a:focus-visible, .poster-hero button:focus-visible {
+  outline: 2px solid var(--poster-wall-accent); outline-offset: 2px;
+}
+.poster-hero .hint { color: var(--poster-wall-muted); font-size: var(--text-sm); margin: var(--space-2) 0 0; }
+.poster-hero .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); margin-top: var(--space-6); }
+.poster-hero .btn-accent {
+  display: inline-block; background: var(--poster-wall-accent); color: var(--poster-ink); border: 0; border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5); font: 600 var(--text-lg)/1.2 Inter, system-ui, sans-serif; min-height: 48px; cursor: pointer;
+}
+.poster-hero .btn-accent:hover { box-shadow: none; transform: translateY(-1px); }
+.poster-hero .link-arrow {
+  background: none; border: 0; padding: var(--space-3) 0; color: var(--poster-wall-ink); font: 500 var(--text-base) Inter, system-ui, sans-serif;
+  cursor: pointer; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; min-height: 44px;
+}
+.poster-hero .link-arrow::after { content: " →"; }
+.poster-hero .engines { color: var(--poster-wall-muted); font-size: var(--text-sm); margin-top: var(--space-6); }
+
+/* poster: fixed 600x860 artboard, scaled to its column by --s (set in poster-hero.js) */
+.poster-stage { position: relative; width: 100%; max-width: min(100%, calc((100vh - 180px) * 600 / 860)); aspect-ratio: 600 / 860; margin: 0 auto; }
+.poster-scale { position: absolute; left: 0; top: 0; width: 600px; height: 860px; transform-origin: 0 0; transform: scale(var(--s, 1)); }
+.poster { position: absolute; inset: 0; transform-origin: 50% 0; transform: rotate(-2deg); will-change: transform; }
+.poster .shadow { position: absolute; inset: 10px -6px -14px 8px; background: rgba(0, 0, 0, 0.55); filter: blur(18px); }
+.poster .paper { position: absolute; inset: 0; background: var(--poster-paper); overflow: hidden; box-shadow: inset 0 0 0 1px var(--poster-paper-edge); color: var(--poster-ink); }
+.poster .paper-tex { position: absolute; inset: 0; mix-blend-mode: multiply; opacity: 0.5; }
+.poster .p { position: absolute; left: 0; right: 0; text-align: center; margin: 0; }
+.poster .missing { top: 34px; font: 900 168px/0.9 var(--font-poster-head); font-stretch: 72%; letter-spacing: -2px; overflow: hidden; }
+.poster .missing span { display: block; }
+.poster .photo { top: 214px; left: 70px; right: 70px; height: 250px; }
+.poster .photo svg { width: 100%; height: 100%; overflow: visible; }
+.poster .photo-cap { top: 472px; font: 400 15px/1.2 var(--font-poster-type); color: var(--poster-muted); letter-spacing: 0.5px; }
+.poster .pname { top: 504px; font: 400 50px/1.1 var(--font-poster-type); letter-spacing: 1px; white-space: nowrap; }
+.poster .caret { display: inline-block; width: 2px; height: 0.9em; background: var(--poster-ink); vertical-align: -0.1em; margin-left: 2px; opacity: 0; }
+.poster .line { left: 64px; right: 40px; text-align: left; font: 400 24px/1.45 var(--font-poster-type); }
+.poster .l1 { top: 574px; } .poster .l2 { top: 610px; } .poster .l3 { top: 646px; }
+.poster .cut { position: absolute; left: 0; right: 0; bottom: 150px; border-top: 1px dashed var(--poster-perforation); }
+.poster .tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 150px; }
+.poster .tab {
+  position: absolute; bottom: 0; width: 75px; height: 150px; background: var(--poster-paper); transform-origin: 50% 0;
+  border-left: 1px dashed var(--poster-perforation); cursor: pointer;
+}
+.poster .tab:first-child { border-left: 0; }
+.poster .tab b {
+  position: absolute; left: 50%; top: 50%; width: 132px; margin: -10px 0 0 -66px; transform: rotate(-90deg);
+  font: 400 15px/20px var(--font-poster-type); color: var(--poster-ink); text-align: center; white-space: nowrap;
+}
+.poster .stamp {
+  position: absolute; left: 50%; top: 262px; width: 500px; margin-left: -250px; white-space: nowrap; transform: rotate(-7deg);
+  color: var(--poster-stamp); border: 5px solid var(--poster-stamp); border-radius: 10px; padding: 10px 14px;
+  font: 800 46px/1 var(--font-poster-head); font-stretch: 68%; text-align: center; letter-spacing: 1px; mix-blend-mode: multiply;
+}
+.poster .stamp small { display: block; margin-top: 6px; font: 600 17px/1 Inter, system-ui, sans-serif; letter-spacing: 3px; }
+.poster .stamp::after { content: ""; position: absolute; inset: 4px; border: 2px solid var(--poster-stamp); border-radius: 6px; }
+.poster .staple { position: absolute; width: 34px; height: 5px; background: var(--poster-staple); border-radius: 2px; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.35); }
+.poster .st0 { left: 46px; top: 22px; transform: rotate(-4deg); } .poster .st1 { left: 520px; top: 24px; transform: rotate(3deg); }
+.poster .st2 { left: 46px; top: 694px; transform: rotate(2deg); } .poster .st3 { left: 520px; top: 692px; transform: rotate(-3deg); }
+.poster-label { position: absolute; right: 0; bottom: calc(-1 * var(--space-6)); color: var(--poster-wall-muted); font-size: var(--text-sm); }
+
+@media (max-width: 900px) {
+  .poster-hero { padding: var(--space-6) 0 var(--space-8); }
+  .poster-hero .hero-wrap { grid-template-columns: 1fr; gap: var(--space-7); }
+  .poster-stage { max-width: min(72vw, 300px); order: -1; }
+  .poster-label { bottom: calc(-1 * var(--space-5)); }
+}
+.poster .tab:nth-child(2) { left: 75px; } .poster .tab:nth-child(3) { left: 150px; } .poster .tab:nth-child(4) { left: 225px; }
+.poster .tab:nth-child(5) { left: 300px; } .poster .tab:nth-child(6) { left: 375px; } .poster .tab:nth-child(7) { left: 450px; }
+.poster .tab:nth-child(8) { left: 525px; }
+.poster .tab:first-child { left: 0; }
+.poster .photo { color: var(--poster-ink); }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-palette="ink-gold">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,6 +12,7 @@
 <style>
 {% include "_site.css" %}
 </style>
+<link rel="stylesheet" href="/static/poster-hero.css">
 <script src="/static/app.js" defer></script>
 {% if turnstile_site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
 </head>
@@ -27,49 +28,105 @@
   </div>
 </nav>
 
-<!-- ============================== HERO -->
-<header class="hero">
-  <div class="wrap hero-grid">
+<!-- ============================== HERO: the "Missing" poster -->
+<header class="poster-hero" data-poster-hero>
+  <svg class="wall-tex" aria-hidden="true" focusable="false">
+    <filter id="wall-concrete" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="7"/>
+      <feColorMatrix values="0 0 0 0 0.16  0 0 0 0 0.19  0 0 0 0 0.26  0 0 0 0.55 0"/></filter>
+    <filter id="wall-blotch" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="0.004" numOctaves="2" seed="3"/>
+      <feColorMatrix values="0 0 0 0 0.2  0 0 0 0 0.23  0 0 0 0 0.3  0 0 0 0.6 0"/></filter>
+    <rect width="100%" height="100%" filter="url(#wall-blotch)"/>
+    <rect width="100%" height="100%" filter="url(#wall-concrete)"/>
+  </svg>
+  <div class="wrap hero-wrap">
     <div>
-      <span class="eyebrow">AI Search Optimisation</span>
-      <h1>Get your business <span class="hl">recommended</span> by ChatGPT, Gemini&nbsp;&amp;&nbsp;Perplexity</h1>
-      <p class="lead">Your customers are asking AI assistants which company to choose, and the AI usually names only a few businesses. We measure whether you're one of them, fix what's keeping you out, and track your progress every month.</p>
-      <div class="cta-row">
-        <a href="#check" class="btn lg">Get your free AI visibility check</a>
-        <a href="#how" class="btn ghost lg">See how it works</a>
+      <span class="eyebrow">AI search optimisation</span>
+      <h1>Is your business <em>missing</em> from AI answers?</h1>
+      <p class="lead">Customers now ask AI assistants which business to choose, and the answer names only a few. If it doesn't name you, you never hear from them. We find out why and fix it.</p>
+      <div class="name-row">
+        <label for="poster-name">Your business name</label>
+        <input id="poster-name" maxlength="28" autocomplete="organization" placeholder="e.g. Back Bay Dermatology">
+        <p class="hint">Type it to see your poster. Nothing is sent until you run the check.</p>
       </div>
-      <div class="engines">Tracking answers from <b>ChatGPT</b> · <b>Claude</b> · <b>Gemini</b> · <b>Perplexity</b></div>
+      <div class="cta-row">
+        <a href="#check" class="btn-accent" data-prefill>Run your free AI check</a>
+        <button type="button" class="link-arrow" id="poster-download">Download your poster</button>
+      </div>
     </div>
 
-    <!-- Product preview -->
-    <div class="mock" aria-label="Example dashboard">
-      <div class="mock-bar"><i></i><i></i><i></i><span>Example report</span></div>
-      <div class="mock-body">
-        <div class="chat">
-          <div class="q">"Who is the best family dentist near me?"</div>
-          <div class="a">
-            <div class="ai-tag">AI answer</div>
-            1. <b>Competitor A</b> – great reviews<br>
-            2. <b>Competitor B</b> – affordable<br>
-            3. <span class="you">Your business?</span>
+    <div class="poster-stage">
+      <div class="poster-scale">
+        <div class="poster">
+          <div class="shadow"></div>
+          <div class="paper" role="img" aria-label="Illustration: a missing poster for your business. Last seen on page 1 of Google, not seen in any AI answer.">
+            <svg class="paper-tex" width="600" height="860" aria-hidden="true" focusable="false">
+              <filter id="paper-fibre" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="11"/>
+                <feColorMatrix values="0 0 0 0 0.55  0 0 0 0 0.5  0 0 0 0 0.42  0 0 0 0.35 0"/></filter>
+              <filter id="paper-stain" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="5"/>
+                <feColorMatrix values="0 0 0 0 0.75  0 0 0 0 0.68  0 0 0 0 0.52  0 0 0 0.5 0"/></filter>
+              <rect width="600" height="860" filter="url(#paper-stain)"/>
+              <rect width="600" height="860" filter="url(#paper-fibre)"/>
+            </svg>
+            <div aria-hidden="true">
+              <p class="p missing"><span>MISSING</span></p>
+              <div class="p photo">
+                <svg viewBox="0 0 460 250" focusable="false">
+                  <rect class="frame" x="2" y="2" width="456" height="246" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="10 8" pathLength="1000"/>
+                  <g class="shop" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+                    <path pathLength="100" stroke-dasharray="100 100" d="M90 210 H370"/>
+                    <path pathLength="100" stroke-dasharray="100 100" d="M120 210 V110 H340 V210"/>
+                    <path pathLength="100" stroke-dasharray="100 100" d="M105 110 L125 70 H335 L355 110 Z"/>
+                    <path pathLength="100" stroke-dasharray="100 100" d="M125 70 L145 110 M165 70 L185 110 M205 70 L225 110 M245 70 L265 110 M285 70 L305 110"/>
+                    <path pathLength="100" stroke-dasharray="100 100" d="M150 210 V140 H200 V210 M240 140 H310 V185 H240 Z"/>
+                  </g>
+                  <text class="qmark" x="275" y="176" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="38" fill="currentColor">?</text>
+                </svg>
+              </div>
+              <p class="p photo-cap"><span data-type>NO PHOTO ON FILE</span></p>
+              <p class="p pname"><span class="pname-t" data-type>YOUR BUSINESS</span><i class="caret"></i></p>
+              <p class="p line l1"><span data-type>LAST SEEN: page 1 of Google</span></p>
+              <p class="p line l2"><span data-type>NOT SEEN: in any AI answer</span></p>
+              <p class="p line l3"><span data-type>IF FOUND: run a free AI check</span></p>
+              <div class="cut"></div>
+            </div>
+            <div class="tabs" aria-hidden="true">{% for i in range(8) %}<span class="tab"><b>Free AI check</b></span>{% endfor %}</div>
           </div>
+          <div class="stamp" aria-hidden="true">NOT IN THE AI ANSWER<small>CHECKED BY CUSTOMERS, DAILY</small></div>
+          <i class="staple st0"></i><i class="staple st1"></i><i class="staple st2"></i><i class="staple st3"></i>
         </div>
-        <div class="mock-kpis">
-          <div><small>AI visibility</small><b>38%</b><em class="up">▲ 21 pts</em></div>
-          <div><small>Share of voice</small><b>24%</b><em class="up">▲ 9 pts</em></div>
-          <div><small>Cited as source</small><b>17%</b><em class="up">▲ 12 pts</em></div>
-        </div>
-        <div class="mock-engines">
-          <div><span>ChatGPT</span><div class="bar"><i style="width:45%"></i></div></div>
-          <div><span>Gemini</span><div class="bar"><i style="width:38%"></i></div></div>
-          <div><span>Perplexity</span><div class="bar"><i style="width:52%"></i></div></div>
-          <div><span>Claude</span><div class="bar"><i style="width:30%"></i></div></div>
-        </div>
-        <div class="mock-note">Sample data for illustration</div>
       </div>
+      <span class="poster-label">Illustration</span>
     </div>
   </div>
 </header>
+<script src="/static/poster-hero.js"></script>
+
+<!-- ============================== HOW -->
+<section class="section alt" id="how">
+  <div class="wrap">
+    <div class="center narrow">
+      <span class="eyebrow">How it works</span>
+      <h2>Measure. Fix. Grow.</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>Measure your AI visibility</h3>
+        <p>We ask ChatGPT, Claude, Gemini and Perplexity the real questions your customers ask, and record who gets recommended, in what order, and which websites are cited as sources.</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>Fix what holds you back</h3>
+        <p>We audit your site the way AI crawlers see it: blocked bots, missing structured data, content AI can't quote. Then we fix it and create content built to be cited.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>Track & report monthly</h3>
+        <p>AI answers change constantly. We re-test every week, watch your competitors, and send a clear monthly report showing how your visibility is moving.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
 <!-- ============================== PROBLEM -->
 <section class="section">
@@ -94,33 +151,6 @@
         <div class="icon">🔍</div>
         <h3>You can't see what AI says</h3>
         <p>There's no "AI Search Console". Most businesses have no idea whether AI recommends them, ignores them, or recommends their competitors.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============================== HOW -->
-<section class="section alt" id="how">
-  <div class="wrap">
-    <div class="center narrow">
-      <span class="eyebrow">How it works</span>
-      <h2>Measure. Fix. Grow.</h2>
-    </div>
-    <div class="steps">
-      <div class="step">
-        <div class="num">1</div>
-        <h3>Measure your AI visibility</h3>
-        <p>We ask ChatGPT, Claude, Gemini and Perplexity the real questions your customers ask, and record who gets recommended, in what order, and which websites are cited as sources.</p>
-      </div>
-      <div class="step">
-        <div class="num">2</div>
-        <h3>Fix what holds you back</h3>
-        <p>We audit your site the way AI crawlers see it: blocked bots, missing structured data, content AI can't quote. Then we fix it and create content built to be cited.</p>
-      </div>
-      <div class="step">
-        <div class="num">3</div>
-        <h3>Track & report monthly</h3>
-        <p>AI answers change constantly. We re-test every week, watch your competitors, and send a clear monthly report showing how your visibility is moving.</p>
       </div>
     </div>
   </div>
@@ -162,7 +192,7 @@
       <label>Your website</label>
       <input name="website" required placeholder="yourbusiness.com" autocomplete="url">
       <label>Business name</label>
-      <input name="name" placeholder="Your Business Ltd" autocomplete="organization">
+      <input name="name" id="check-name" placeholder="Your Business Ltd" autocomplete="organization">
       <label>Email for your results</label>
       <input name="email" type="email" required placeholder="you@yourbusiness.com" autocomplete="email">
       {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" style="margin-top:14px"></div>{% endif %}
