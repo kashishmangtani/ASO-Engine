@@ -38,10 +38,12 @@
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
           if (!e.isIntersecting) return;
+          // tall papers (a long report on a phone) can never be 18% visible, so a quarter screen counts too
+          if (e.intersectionRatio < 0.18 && e.intersectionRect.height < window.innerHeight * 0.25) return;
           io.unobserve(e.target);
           pin(e.target);
         });
-      }, { threshold: 0.18, rootMargin: "0px 0px -6% 0px" });
+      }, { threshold: [0, 0.05, 0.1, 0.18], rootMargin: "0px 0px -6% 0px" });
       Array.prototype.forEach.call(document.querySelectorAll("[data-pin]"), function (el) { io.observe(el); });
     }
 

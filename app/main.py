@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import advisor, booking, config, factcheck, leadgen, revenue, security
-from .auditor import audit as run_audit, generate_llms_txt
+from .auditor import audit as run_audit, generate_llms_txt, summarise as summarise_checks
 from .db import get_db, init_db, loads, split_list
 from .engines import available_engines
 from .tracker import safe_execute, start_run
@@ -456,7 +456,7 @@ def free_check_result(request: Request, token: str):
     book = f"/book?from=free-check&r={booking.make_ref(lead['id'])}" if booking.enabled() else ""
     return templates.TemplateResponse(request, "check_result.html", {
         "lead": dict(lead), "d": d, "failed": failed, "passed": len(d.get("checks", [])) - len(failed),
-        "lead_booking_url": book})
+        "lead_booking_url": book, "categories": summarise_checks(d.get("checks", []))})
 
 
 @app.post("/contact")

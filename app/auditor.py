@@ -78,6 +78,41 @@ def _schema_types(soup: BeautifulSoup) -> set[str]:
     return types
 
 
+# Each check as the plain question a business owner would ask (shown on the free report).
+CHECK_QUESTIONS = {
+    "AI search bots allowed in robots.txt": "Can AI search assistants crawl your site?",
+    "AI training bots allowed": "Can AI models learn about your brand from your site?",
+    "llms.txt present": "Do you give AI a summary file (llms.txt)?",
+    "XML sitemap": "Can AI find all your pages through a sitemap?",
+    "Schema.org JSON-LD present": "Is your business described in structured data?",
+    "FAQ schema or Q&A headings": "Do you answer customer questions directly on the page?",
+    "Server-rendered text (no JS needed)": "Can AI read your content without running JavaScript?",
+    "Single clear H1": "Does the page have one clear main heading?",
+    "Logical sub-headings (H2/H3)": "Is your content split into clear sections?",
+    "Lists or tables": "Do you use lists or tables that AI can quote?",
+    "Statistics & concrete facts": "Do you back your claims with numbers and facts?",
+    "Cites external sources": "Do you cite trusted outside sources?",
+    "Author / expert attribution": "Does AI know who the expert behind the content is?",
+    "Freshness date shown": "Does AI know how recent your content is?",
+    "Title tag (30–65 chars)": "Is your page title the right length?",
+    "Meta description (70–160 chars)": "Is your page summary (meta description) the right length?",
+    "HTTPS": "Is your site served securely over HTTPS?",
+}
+
+
+def summarise(checks: list[dict]) -> list[dict]:
+    """Group checks by category (in audit order) with points earned vs available."""
+    cats: dict[str, dict] = {}
+    for c in checks:
+        cat = cats.setdefault(c["category"], {"name": c["category"], "checks": [], "got": 0, "total": 0, "passed": 0})
+        cat["checks"].append({**c, "question": CHECK_QUESTIONS.get(c["name"], c["name"])})
+        cat["total"] += c["weight"]
+        if c["passed"]:
+            cat["got"] += c["weight"]
+            cat["passed"] += 1
+    return list(cats.values())
+
+
 def audit(url: str, public: bool = False) -> dict:
     if "://" not in url:
         url = "https://" + url

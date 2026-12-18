@@ -48,6 +48,41 @@
       </div>
     </div>
 
+    <section class="breakdown" aria-labelledby="bd-title">
+      <span class="typed">WHERE THE {{ sc }} POINTS CAME FROM</span>
+      <h2 id="bd-title" class="bd-title">Score by area</h2>
+      <p class="small muted-ink">Each block is one check, sized by how much it counts. Filled blocks passed, hatched blocks did not.</p>
+      <div class="bd-rows">
+      {% for cat in categories %}
+        <div class="bd-row">
+          <div class="bd-name">{{ cat.name }}</div>
+          <div class="bd-bar" role="img" aria-label="{{ cat.name }}: {{ cat.got }} of {{ cat.total }} points, {{ cat.passed }} of {{ cat.checks|length }} checks passed">
+            {% for c in cat.checks %}<span class="seg {{ 'seg--pass' if c.passed else 'seg--fail' }}" style="flex-grow: {{ c.weight|int }}" title="{{ c.question }} {{ 'Yes' if c.passed else 'No' }} ({{ c.weight|int }} pts)"></span>{% endfor %}
+          </div>
+          <div class="bd-val num"><b>{{ cat.got }}</b>/{{ cat.total }} pts <span class="muted-ink">· {{ cat.passed }} of {{ cat.checks|length }}</span></div>
+        </div>
+      {% endfor %}
+      </div>
+      <div class="bd-key small"><span><i class="seg seg--pass"></i>Passed</span><span><i class="seg seg--fail"></i>Not yet</span></div>
+    </section>
+
+    <section class="questions" aria-labelledby="q-title">
+      <span class="typed">THE {{ d.checks|length }} QUESTIONS AI ASKS ABOUT YOUR SITE</span>
+      <h2 id="q-title" class="bd-title">You answered yes to {{ passed }} of {{ d.checks|length }}</h2>
+      <div class="q-tally" aria-hidden="true">{% for cat in categories %}{% for c in cat.checks %}<span class="pip {{ 'pip--yes' if c.passed else 'pip--no' }}"></span>{% endfor %}{% endfor %}</div>
+      {% for cat in categories %}
+        <h3 class="q-cat">{{ cat.name }}</h3>
+        <ol class="q-list">
+        {% for c in cat.checks %}
+          <li class="q-item">
+            <span class="ans {{ 'ans--yes' if c.passed else 'ans--no' }}">{{ 'Yes' if c.passed else 'No' }}</span>
+            <div><p class="q-text">{{ c.question }}</p><p class="q-detail">{{ c.detail }}</p></div>
+          </li>
+        {% endfor %}
+        </ol>
+      {% endfor %}
+    </section>
+
     <span class="typed">TOP PRIORITIES</span>
     {% for c in failed[:3] %}
       <div class="issue"><span class="typed">{{ c.category }}</span><h3>{{ c.name }}</h3><p><b>Found:</b> {{ c.detail }}</p><p><b>Fix:</b> {{ c.fix }}</p></div>
