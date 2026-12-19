@@ -8,7 +8,7 @@
 | Free AI visibility check | Free, automated | Free | Website check with a private result link |
 | Website AI-readiness audit | One-off, self-serve | $6.50 / ₹599 | All 17 checks explained and a fix plan; pay at checkout |
 | **AI Search Audit** | One-off, done for you | **$79.99 / ₹6,999** | Up to 20 questions tested in 4 AI assistants, competitor comparison, fact-check, 17-check website audit, 90-day growth plan, and a **45-minute one-to-one session** walking the client through the plan |
-| **Starter** | Monthly service | $10.99 / ₹999 a month (less half-yearly or yearly) | 10 questions tracked weekly, 1 fact-check and 1 article a month, website fixes, monthly action plan and report |
+| **Starter** | Monthly service | $12.50 / ₹1,149 a month; $10.99 / ₹999 half-yearly; $9.99 / ₹899 yearly (a month) | 10 questions tracked weekly, 1 fact-check and 1 article a month, website fixes, monthly action plan and report |
 | **Pro** | Monthly service | $29.99 / ₹2,799 a month | 30 questions weekly, 2 fact-checks and 2 articles a month, plus everything in Starter |
 | **Enterprise** | Monthly service (contact sales) | $79.99 / ₹7,499 a month | 100 questions weekly, 4 fact-checks and 5 articles a month, several locations, brands or products |
 
