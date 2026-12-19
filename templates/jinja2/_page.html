@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-palette="ink-gold">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+{% block robots %}{% endblock %}
+<title>{% block title %}{{ agency }}{% endblock %} · {{ agency }}</title>
+{% block head_extra %}{% endblock %}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/wall.css">
+<script src="/static/wall.js"></script>
+<script src="/static/app.js" defer></script>
+{% if needs_turnstile and turnstile_site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
+</head>
+<body class="wall-site">
+<nav class="wall-nav" aria-label="Main"><div class="wrap bar"><a href="/" class="brand"><span class="brand-mark"></span>{{ agency }}</a>
+  <div class="links"><a href="/#pricing">Pricing</a><a href="/contact">Contact</a><a href="/#check" class="btn-accent btn-sm">Free AI check</a></div></div></nav>
+
+<main class="wall-section"><div class="wrap">
+{% block content %}{% endblock %}
+</div></main>
+
+{% include "_footer.html" %}
+</body></html>

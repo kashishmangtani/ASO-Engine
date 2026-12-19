@@ -1,0 +1,25 @@
+{% extends "_page.html" %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block head_extra %}{% if not error and order.status != 'rejected' %}<meta http-equiv="refresh" content="6">{% endif %}{% endblock %}
+{% block title %}Your audit report{% endblock %}
+{% block content %}
+<article class="paper stapled tilt-s report-sheet narrow" data-pin="0">
+  <span class="typed">ORDER {{ order.reference }}</span>
+  {% if order.status == 'rejected' %}
+    <h1>We need to check this payment</h1>
+    <p>Your payment didn't match this order, so we haven't marked it as paid. Please <a href="/contact">contact us</a> with your order number above and we'll sort it out or refund you.</p>
+  {% elif error %}
+    <h1>Your report isn't ready yet</h1>
+    <div class="msg msg--bad" role="alert">{{ error }}</div>
+    <p>Your payment is safe. <a href="">Try again</a>, or <a href="/contact">contact us</a> with your order number above.</p>
+  {% elif order.status == 'paid' %}
+    <h1>Writing your report…</h1>
+    <p>We're running the 17 checks and writing your fix plan. This usually takes under a minute; this page refreshes by itself.</p>
+  {% else %}
+    <h1>Waiting for payment confirmation…</h1>
+    <p>As soon as Razorpay confirms your payment we'll start your report. This page refreshes by itself.</p>
+    <p class="small muted-ink">Haven't paid yet? <a href="/audit/pay/{{ order.token }}">Go to payment</a>.</p>
+  {% endif %}
+  <p class="small muted-ink">Bookmark this page: it's your private report link.</p>
+</article>
+{% endblock %}

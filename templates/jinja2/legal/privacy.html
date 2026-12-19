@@ -1,0 +1,39 @@
+{% extends "_page.html" %}
+{% block title %}Privacy policy{% endblock %}
+{% block content %}
+<article class="paper stapled tilt-s report-sheet legal" data-pin="0">
+  {% include "_draft.html" %}
+  <span class="typed">PRIVACY POLICY · LAST UPDATED {{ updated|upper }}</span>
+  <h1>Privacy policy</h1>
+  <p>This policy explains what personal data [legal business name] ("we") collects through {{ agency }}'s website, why, and your choices.</p>
+
+  <h2>What we collect</h2>
+  <ul>
+    <li><b>What you give us:</b> your name, email, website address and messages when you use the free check, buy an audit or contact us.</li>
+    <li><b>Order details:</b> what you bought, the amount, currency and payment reference. Card and bank details are collected by Razorpay, not by us.</li>
+    <li><b>Technical data:</b> your IP address (for rate limiting and spam protection) and your country as reported by our network provider, Cloudflare (to show prices in your currency).</li>
+    <li><b>Cookies:</b> a security cookie that protects our forms, and a cookie that remembers your chosen currency. We don't use advertising or tracking cookies.</li>
+  </ul>
+
+  <h2>Why we use it</h2>
+  <p>To run the checks and audits you ask for, deliver your report, reply to you, take payment, prevent abuse, and meet legal and accounting duties.</p>
+
+  <h2>Who we share it with</h2>
+  <ul>
+    <li><b>Razorpay</b>, to process payments.</li>
+    <li><b>Cloudflare</b>, for website security, spam protection (Turnstile) and hosting infrastructure.</li>
+    <li><b>Anthropic</b> (Claude), which helps write the paid audit report. We send it the results of the website checks, not your email.</li>
+    <li>[Hosting provider: Oracle Cloud, Mumbai region], where the site and its database run.</li>
+  </ul>
+  <p>We don't sell your personal data.</p>
+
+  <h2>How long we keep it</h2>
+  <p>Messages and check results: up to [24 months]. Orders and payment records: as long as Indian tax and accounting law requires [8 years].</p>
+
+  <h2>Your rights</h2>
+  <p>You can ask us to access, correct or delete your personal data, subject to records we must keep by law. Email <a href="mailto:{{ agency_email }}">{{ agency_email }}</a>.</p>
+
+  <h2>Grievance officer</h2>
+  <p>[Name], [email], [address]. We'll respond within [30 days].</p>
+</article>
+{% endblock %}
