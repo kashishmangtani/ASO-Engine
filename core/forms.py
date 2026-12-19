@@ -1,0 +1,38 @@
+"""Server-side validation for the public forms (rules 3 and 5). Every field has a max length."""
+import re
+
+from django import forms
+
+EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,63}$")
+WEBSITE_RE = re.compile(r"^(https?://)?[a-z0-9.-]+\.[a-z]{2,63}(:\d{2,5})?(/[^\s<>\"']*)?$", re.I)
+
+
+class _PublicForm(forms.Form):
+    # Honeypot: hidden from people, bots fill it in (rule 11).
+    company_url = forms.CharField(max_length=300, required=False)
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip()
+        if not EMAIL_RE.match(email):
+            raise forms.ValidationError("invalid")
+        return email
+
+
+class CheckForm(_PublicForm):
+    website = forms.CharField(max_length=300)
+    email = forms.CharField(max_length=254)
+    name = forms.CharField(max_length=200, required=False)
+
+    def clean_website(self):
+        website = self.cleaned_data["website"].strip()
+        if not WEBSITE_RE.match(website):
+            raise forms.ValidationError("invalid")
+        return website
+
+
+class ContactForm(_PublicForm):
+    email = forms.CharField(max_length=254)
+    name = forms.CharField(max_length=200, required=False)
+    website = forms.CharField(max_length=300, required=False)
+    message = forms.CharField(max_length=5000, required=False)
+    plan = forms.CharField(max_length=60, required=False)
