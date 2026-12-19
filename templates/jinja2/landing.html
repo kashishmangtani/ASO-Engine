@@ -252,7 +252,7 @@
         <span class="typed">ONE-OFF · DONE FOR YOU</span>
         <h3>{{ search_audit.name }}</h3>
         <div class="price">{{ search_audit.price_display }}<span>one-off</span></div>
-        <p class="small billed">Priced in US dollars.</p>
+        <p class="small billed">Pay once. No subscription.</p>
       </div>
       <ul>{% for item in search_audit.includes %}<li>{{ item }}</li>{% endfor %}</ul>
       <a class="btn-accent search-audit-cta" href="#contact" data-plan="{{ search_audit.name }}">Book the audit</a>

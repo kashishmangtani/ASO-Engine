@@ -42,7 +42,7 @@ def pricing_context(request) -> tuple[dict, bool]:
         "periods": pricing.PERIODS,
         "plans": pricing.plan_cards(currency),
         "audit": pricing.audit_price(currency),
-        "search_audit": pricing.search_audit_card(),
+        "search_audit": pricing.search_audit_card(currency),
     }, chosen_now
 
 

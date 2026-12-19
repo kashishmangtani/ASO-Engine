@@ -154,9 +154,10 @@ class PricingTests(Base):
             self.assertNotIn(gone, html)
 
     def test_search_audit_card_is_79_99_with_45_minute_session(self):
-        for country in ("US", "IN"):
+        for country, price in (("US", "$79.99"), ("IN", "₹6,999")):
+            self.client.cookies.clear()
             html = self.get("/", HTTP_CF_IPCOUNTRY=country).content.decode()
-            self.assertIn("$79.99", html)
+            self.assertIn(price, html)
             self.assertIn("45-minute one-to-one session", html)
             self.assertIn('data-plan="AI Search Audit"', html)
         self.assertIn("AI Search Audit", pricing.PLAN_NAMES)

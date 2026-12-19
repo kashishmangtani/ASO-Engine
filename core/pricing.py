@@ -64,11 +64,10 @@ PLANS = (
 AUDIT_PRICE = {USD: 650, INR: 59900}
 
 # The AI Search Audit: a one-off done-for-you project, ending in a 45-minute growth-plan session.
-# Priced in US dollars only until the owner sets a rupee price; booked through the contact form until
-# checkout for it is built.
+# Prices confirmed by the owner (2026-12-19). Booked through the contact form until its checkout is built.
 SEARCH_AUDIT = {
     "name": "AI Search Audit",
-    "price": {USD: 7999},
+    "price": {USD: 7999, INR: 699900},
     "questions": 20,
     "session_minutes": 45,
 }
@@ -113,11 +112,11 @@ def plan_includes(key: str) -> list[str]:
     return items
 
 
-def search_audit_card() -> dict:
-    """The AI Search Audit card: price in US dollars only (see SEARCH_AUDIT)."""
+def search_audit_card(currency: str) -> dict:
+    """The AI Search Audit card, priced in the visitor's currency."""
     return {
         **SEARCH_AUDIT,
-        "price_display": format_money(SEARCH_AUDIT["price"][USD], USD),
+        "price_display": format_money(SEARCH_AUDIT["price"][currency], currency),
         "includes": [
             f"Up to {SEARCH_AUDIT['questions']} customer questions tested in ChatGPT, Claude, Perplexity and Gemini",
             "How often AI recommends you compared with your competitors",
