@@ -24,7 +24,7 @@
 | 16 | Check file upload types | ⏳ when uploads arrive | No uploads exist. Rule: allow-list (e.g. `.csv` and `.pdf` only), check magic bytes, 5 MB cap, random file names, store in a private bucket, never execute or render | Design below |
 | 17 | Security review every step and after deploy | ✅ | Every PR: `pytest -q tests/` + `pip-audit` (CI) + a review of the diff against these rules in the PR description. Every deploy: `python scripts/post_deploy_check.py https://<site>` | CI workflow, post-deploy script |
 | 18 | Security headers | ✅ | CSP (no inline scripts, `frame-ancestors 'none'`), HSTS, `nosniff`, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, COOP | `test_security_headers`, `test_templates_have_no_inline_handlers` |
-| 19 | Verify webhook signatures | ✅ Cal.com live; Razorpay live (Django) | `security.verify_webhook_signature()` (HMAC-SHA256, constant time). Every webhook route goes under `/webhooks/`, verifies first, then processes idempotently. `/webhooks/cal` checks `X-Cal-Signature-256`, refuses when no secret is set, caps the body at 64 KB, and de-duplicates retries via `booking_events`. Booking links carry a signed lead reference, never the private result-page token. Django `/webhooks/razorpay` (`core/views_audit.py`) checks `X-Razorpay-Signature` against the raw body with `RAZORPAY_WEBHOOK_SECRET`, caps the body at 64 KB, de-duplicates on `X-Razorpay-Event-Id` (`WebhookEvent`, unique), and marks an order paid only when link id, reference, amount and currency all match; the Payment Link callback is also signature-checked but never marks payment | `test_webhook_signature_verification`, `tests/test_booking.py`, `core/tests/test_payments.py` |
+| 19 | Verify webhook signatures | ✅ Cal.com live; Razorpay live (Django) | `security.verify_webhook_signature()` (HMAC-SHA256, constant time). Every webhook route goes under `/webhooks/`, verifies first, then processes idempotently. `/webhooks/cal` checks `X-Cal-Signature-256`, refuses when no secret is set, caps the body at 64 KB, and de-duplicates retries via `booking_events`. Booking links carry a signed lead reference, never the private result-page token. Django `/webhooks/razorpay` (`core/views_audit.py`) checks `X-Razorpay-Signature` against the raw body with `RAZORPAY_WEBHOOK_SECRET`, caps the body at 64 KB, de-duplicates on `X-Razorpay-Event-Id` (`WebhookEvent`, unique), and marks an order paid only when link id, reference, amount and currency all match; the Payment Link callback is also signature-checked but never marks payment. Subscription events (`billing/webhooks.py`) go through the same signature check and event de-duplication, then change a subscription only when its id is ours and its plan id matches the one we created it with; a charge is recorded only when captured for exactly the subscription's amount and currency, unique per payment id | `test_webhook_signature_verification`, `tests/test_booking.py`, `core/tests/test_payments.py` |
 
 ---
 
@@ -89,6 +89,13 @@ CREATE POLICY tenant_isolation ON runs
 1. `python scripts/post_deploy_check.py https://app.yourbrand.com` (must report all checks passing).
 2. Glance at `/app/audit-log` for unexpected failed sign-ins.
 3. Monthly: check Dependabot/CI alerts and rotate `ADMIN_PASSWORD` if anyone else ever had it.
+
+## Subscriptions and checkout (phase 2)
+- Every checkout, billing, cancel and setup view requires sign-in; only an organisation's **owner** can buy or cancel. All queries go through the signed-in user's organisation (rule 8); another organisation's subscription is invisible.
+- The browser sends only whitelisted `plan`, `period` and `currency`; prices come from `core.pricing` and must match a stored `RazorpayPlan` at that exact amount (rule 3). No card data touches the server: payment happens on Razorpay's hosted pages.
+- Subscription status changes only in the signed webhook, never from the redirect back. Razorpay ids and checkout URLs are pattern-checked before they are stored or shown.
+- Checkout is rate limited (10 an hour per user) and cancel (5 an hour). Checkout started, cancel requested and setup saved are written to `audit_log` (rule 12).
+- Setup form: `max_length` on every field, website regex, at most 10 competitors, no markup in the business name; the team email is plain text.
 
 ## Known limits (accepted for now, with a plan)
 - Rate limits and the sign-in lockout are kept in memory: they reset on restart and don't share across instances. **Phase 1:** move them to Postgres or Cloudflare rate-limiting rules.

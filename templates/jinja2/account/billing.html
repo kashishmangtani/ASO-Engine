@@ -1,0 +1,40 @@
+{% extends "account/_manage.html" %}
+{% block title %}Billing{% endblock %}
+{% block card_label %}BILLING{% endblock %}
+{% block heading %}Billing{% endblock %}
+{% block card %}
+{% if live %}
+<dl class="order-sum">
+  <dt>Plan</dt><dd>{{ live_plan.name }} · {{ periods[live.period] }}</dd>
+  <dt>Amount</dt><dd class="num">{{ live_amount }}</dd>
+  <dt>Status</dt><dd>{% if live.status == 'pending' %}<span class="badge badge--warn">Payment retrying</span>{% elif live.cancel_at_period_end %}<span class="badge badge--warn">Ends at period end</span>{% else %}<span class="badge badge--good">Active</span>{% endif %}</dd>
+  {% if live.current_end %}<dt>{{ 'Ends on' if live.cancel_at_period_end else 'Renews on' }}</dt><dd>{{ live.current_end.strftime('%d %b %Y') }}</dd>{% endif %}
+</dl>
+{% if live.status == 'pending' %}<p class="small">Your last renewal payment didn't go through. Razorpay will try again; please check your card or UPI mandate. If it keeps failing, your service pauses until it's paid.</p>{% endif %}
+{% if is_owner and not live.cancel_at_period_end %}
+<form method="post" action="{{ url('billing_cancel') }}" data-busy="Cancelling…">
+  {{ csrf_input }}
+  <button class="btn-line">Cancel at the end of this period</button>
+</form>
+{% endif %}
+{% elif awaiting %}
+<p>You started checkout for the <b>{{ awaiting.plan_key|capitalize }}</b> plan but haven't paid yet.</p>
+<p><a class="btn-accent" href="{{ awaiting.short_url }}" rel="noreferrer">Finish payment with Razorpay</a></p>
+<p class="small muted-ink">Already paid? It can take a minute for Razorpay to confirm. Refresh this page.</p>
+{% else %}
+<p>You don't have a plan yet.</p>
+<p><a class="link-arrow" href="/#pricing">See plans and the AI Search Audit</a></p>
+{% endif %}
+
+{% if charges or audits %}
+<h2>Payments</h2>
+<table class="table">
+  <thead><tr><th>Date</th><th>What</th><th class="num">Amount</th></tr></thead>
+  <tbody>
+  {% for c in charges %}<tr><td>{{ c.date.strftime('%d %b %Y') }}</td><td>Plan payment <span class="small muted-ink">{{ c.id }}</span></td><td class="num">{{ c.amount }}</td></tr>{% endfor %}
+  {% for a in audits %}<tr><td>{{ a.date.strftime('%d %b %Y') if a.date else '' }}</td><td>AI Search Audit <span class="small muted-ink">{{ a.ref }}</span></td><td class="num">{{ a.amount }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+<p class="small muted-ink">Razorpay emails a receipt for every payment.</p>
+{% endif %}
+{% endblock %}

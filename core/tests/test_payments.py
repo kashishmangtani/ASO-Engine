@@ -159,7 +159,7 @@ class PricingTests(Base):
             html = self.get("/", HTTP_CF_IPCOUNTRY=country).content.decode()
             self.assertIn(price, html)
             self.assertIn("45-minute one-to-one session", html)
-            self.assertIn('data-plan="AI Search Audit"', html)
+            self.assertIn('href="/app/checkout/?plan=audit"', html)
         self.assertIn("AI Search Audit", pricing.PLAN_NAMES)
         self.assertNotIn("Growth", pricing.PLAN_NAMES)
 

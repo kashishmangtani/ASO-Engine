@@ -200,7 +200,13 @@ def razorpay_webhook(request):
                 record = WebhookEvent.objects.create(event_id=event_id, event=event)
         except IntegrityError:
             return HttpResponse("duplicate", content_type="text/plain")   # replay: already handled
-        outcome, order = (_apply_payment_link_paid(payload) if event == "payment_link.paid" else ("ignored", None))
+        if event == "payment_link.paid":
+            outcome, order = _apply_payment_link_paid(payload)
+        elif event.startswith("subscription."):
+            from billing import webhooks as subscription_webhooks   # billing depends on core, not the reverse
+            outcome, order = subscription_webhooks.apply(event, payload), None
+        else:
+            outcome, order = "ignored", None
         record.outcome, record.order = outcome, order
         record.save(update_fields=["outcome", "order"])
     return HttpResponse("ok", content_type="text/plain")
@@ -214,6 +220,8 @@ def audit_report(request, token: str):
     order = _order_or_404(token)
     if order.status != Order.Status.PAID:
         return render(request, "audit/waiting.html", {"order": order})
+    if order.product == Order.Product.SEARCH_AUDIT:
+        return redirect("service_setup")      # done for you: the next step is the setup form
 
     if order.report is None:
         error = ""

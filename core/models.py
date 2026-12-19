@@ -48,7 +48,14 @@ def new_reference() -> str:
 
 
 class Order(models.Model):
-    """A one-off paid website audit. The amount and currency are set by the server, never the browser."""
+    """A one-off purchase: the self-serve website audit or the done-for-you AI Search Audit.
+
+    The amount and currency are set by the server, never the browser.
+    """
+
+    class Product(models.TextChoices):
+        WEBSITE_AUDIT = "website_audit", "Website AI-readiness audit"
+        SEARCH_AUDIT = "search_audit", "AI Search Audit"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Waiting for payment"
@@ -61,8 +68,11 @@ class Order(models.Model):
 
     token = models.CharField(max_length=64, unique=True, default=new_report_token)
     reference = models.CharField(max_length=40, unique=True, default=new_reference)
+    product = models.CharField(max_length=20, choices=Product.choices, default=Product.WEBSITE_AUDIT)
+    organisation = models.ForeignKey("accounts.Organisation", on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name="orders", help_text="Set for AI Search Audit orders")
     email = models.EmailField(max_length=254)
-    website = models.CharField(max_length=300)
+    website = models.CharField(max_length=300, blank=True)
     currency = models.CharField(max_length=3, choices=Currency.choices)
     amount = models.PositiveIntegerField(help_text="Total charged, smallest currency unit, GST included")
     gst_amount = models.PositiveIntegerField(default=0)

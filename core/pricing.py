@@ -160,6 +160,29 @@ def gst_breakdown(amount: int, currency: str) -> tuple[int, int]:
     return gst, amount + gst
 
 
+# Plans customers can buy online. Contact-sales plans (Enterprise) are agreed first, then invoiced.
+CHECKOUT_PLANS = tuple(p["key"] for p in PLANS if not p["contact_sales"])
+PLANS_BY_KEY = {p["key"]: p for p in PLANS}
+
+
+def plan_cycle_price(plan_key: str, period: str, currency: str) -> dict:
+    """Server-set amount charged each billing cycle: per-month price x months, plus GST where it applies."""
+    base = PLANS_BY_KEY[plan_key]["prices"][currency][period] * PERIOD_MONTHS[period]
+    gst, total = gst_breakdown(base, currency)
+    return {"base": base, "gst": gst, "total": total, "currency": currency,
+            "total_display": format_money(total, currency),
+            "gst_display": format_money(gst, currency) if gst else ""}
+
+
+def search_audit_price(currency: str) -> dict:
+    """Server-set amount for the AI Search Audit, plus GST where it applies."""
+    base = SEARCH_AUDIT["price"][currency]
+    gst, total = gst_breakdown(base, currency)
+    return {"base": base, "gst": gst, "total": total, "currency": currency,
+            "total_display": format_money(total, currency),
+            "gst_display": format_money(gst, currency) if gst else ""}
+
+
 def audit_price(currency: str) -> dict:
     """Server-set price of the one-off audit in this currency (never read from the request)."""
     base = AUDIT_PRICE[currency]

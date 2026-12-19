@@ -17,9 +17,9 @@
     <p>We're running the 17 checks and writing your fix plan. This usually takes under a minute; this page refreshes by itself.</p>
   {% else %}
     <h1>Waiting for payment confirmation…</h1>
-    <p>As soon as Razorpay confirms your payment we'll start your report. This page refreshes by itself.</p>
+    <p>As soon as Razorpay confirms your payment we'll {% if order.product == 'search_audit' %}take you to setup{% else %}start your report{% endif %}. This page refreshes by itself.</p>
     <p class="small muted-ink">Haven't paid yet? <a href="/audit/pay/{{ order.token }}">Go to payment</a>.</p>
   {% endif %}
-  <p class="small muted-ink">Bookmark this page: it's your private report link.</p>
+  {% if order.product != 'search_audit' %}<p class="small muted-ink">Bookmark this page: it's your private report link.</p>{% endif %}
 </article>
 {% endblock %}

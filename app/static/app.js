@@ -17,7 +17,7 @@
     if (el && el.hasAttribute && el.hasAttribute("data-autosubmit") && el.form) el.form.submit();
   });
   /* Pricing: Monthly / Half-yearly / Yearly switch. Every price is rendered by the server;
-     this only shows the chosen period and updates which plan the contact form receives. */
+     this only shows the chosen period and updates which plan the contact form or checkout link receives. */
   function showPeriod(period) {
     document.querySelectorAll("[data-period]").forEach(function (b) {
       b.setAttribute("aria-pressed", b.getAttribute("data-period") === period ? "true" : "false");
@@ -27,6 +27,9 @@
     });
     document.querySelectorAll("[data-plan-" + period + "]").forEach(function (el) {
       el.setAttribute("data-plan", el.getAttribute("data-plan-" + period));
+    });
+    document.querySelectorAll("[data-href-" + period + "]").forEach(function (el) {
+      el.setAttribute("href", el.getAttribute("data-href-" + period));
     });
   }
   document.querySelectorAll("[data-period-switch]").forEach(function (s) { s.hidden = false; });

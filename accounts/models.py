@@ -83,3 +83,20 @@ class Membership(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} in {self.organisation} ({self.role})"
+
+
+class ServiceProfile(models.Model):
+    """What we track for an organisation: filled in by the customer after paying (setup form)."""
+
+    organisation = models.OneToOneField(Organisation, on_delete=models.CASCADE, related_name="service_profile")
+    brand_name = models.CharField(max_length=120)
+    other_names = models.CharField(max_length=300, blank=True, help_text="Other names customers use, comma separated")
+    website = models.CharField(max_length=300)
+    industry = models.CharField(max_length=120)
+    competitors = models.TextField(max_length=1000, blank=True, help_text="One per line")
+    locations = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def competitor_list(self) -> list[str]:
+        return [c.strip() for c in self.competitors.splitlines() if c.strip()]
