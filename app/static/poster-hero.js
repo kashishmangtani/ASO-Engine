@@ -134,7 +134,10 @@
     var f = document.getElementById("check-name");
     if (f && userName && !f.value) f.value = userName;
   };
-  $$("[data-prefill]").forEach(function (a) { a.addEventListener("click", prefill); });
+  // delegated: some [data-prefill] links (the follow tab) come after this script in the page
+  document.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("[data-prefill]")) prefill();
+  });
   tabs.forEach(function (tb) {
     tb.el.addEventListener("click", function () {
       if (tb.torn < 0) tb.torn = performance.now() / 1000;

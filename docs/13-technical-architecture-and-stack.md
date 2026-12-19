@@ -101,7 +101,7 @@ flowchart LR
 | `app/factcheck.py` | AI Fact-Check: brand questions, Claude grading with structured JSON output, accuracy score, error sources |
 | `app/revenue.py` + `app/static/t.js` | AI Revenue Report: tracking script, `/t/{key}` endpoint, monthly summaries |
 | `app/advisor.py` | Claude-written action plans and prompt suggestions |
-| `app/templates/` | Public pages (`landing.html`, `check_result.html`, `_site.css`) and admin pages |
+| `app/templates/` | Public pages (`landing.html`, `check_result.html`; styled by `app/static/wall.css` and `poster-hero.css`) and admin pages |
 | `run_all.py` | Cron entry point for weekly runs |
 
 **Target (refactor gradually, one module per pull request)**

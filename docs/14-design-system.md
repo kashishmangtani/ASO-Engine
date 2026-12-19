@@ -76,10 +76,21 @@ No gradients, glows, emoji, exclamation marks, robot or brain imagery, stock pho
 ## 9. Migration of the current app
 The existing app pages (`app/templates/*`) still use the earlier Inter-and-indigo style. Move them to this system page by page: landing and free-check result first (customer-facing), then the client report, then the admin pages. This is listed in the decisions log.
 
-## 10. The "Missing" poster hero (owner choice, Dec 2026)
-The landing page hero is a missing-person poster for the visitor's business on a dark wall (UI option 3). It is an illustration, so it is the one place that uses its own colours and type: the `--poster-*` tokens in `tokens.css` (wall, paper, stamp) with Archivo for "MISSING" and Special Elite for the typewriter lines. The H1 and copy beside it follow the normal rules (Newsreader, one italic accent word).
+## 10. The "Missing" poster world: the public site (owner choice, Dec 2026)
+Every page customers see (the landing page and the free-check result) is one dark wall that the case is pinned to. It's an illustration, so it uses its own colours and type: the `--poster-*` tokens in `tokens.css` (wall, paper, card, tape, stamp, found, alarm) with Archivo for "MISSING", stamps and Special Elite for typed labels. Headings stay in Newsreader and body text in Inter. The admin area and client reports keep the plain system: they're for working, not for selling.
 
-- Files: `app/static/poster-hero.css` (mirrors the poster tokens; `tests/test_landing.py` fails if they drift), `app/static/poster-hero.js`, self-hosted fonts in `app/static/fonts/`.
-- Behaviour: a 5-second intro (poster stapled on, "MISSING" rises, name and details type in, gold stamp); the business-name field fills the poster live; the tear-off tabs and the main button jump to the free check with the name pre-filled; "Download your poster" saves a 1080×1350 PNG for LinkedIn; on desktop the poster falls off the wall as you scroll into "How it works".
-- `prefers-reduced-motion`: the poster is shown settled, with no intro, gusts or fall. Phones: the poster sits above the headline and does not fall.
-- The poster is labelled "Illustration" and names no AI product. The video and shareable-poster sources are in `design/video/missing-poster/`.
+- **Files:** `app/static/wall.css` (tokens mirrored from `tokens.css`, checked by `tests/test_landing.py`), `wall.js`, `wall.svg` (tiled grain), `wall-blotch.svg` (one fixed layer, so no seams), `paper.svg`, `poster-hero.css`, `poster-hero.js`, fonts in `app/static/fonts/`. `_site.css` is gone.
+- **Hero:** a 5-second intro, a live business-name field, tear-off tabs, a PNG download, and (desktop) the poster falls off the wall as you scroll.
+- **Sections are paper:**
+  - "How it works": taped index cards;
+  - "The evidence": stapled exhibits;
+  - "What you get": a case file whose checklist ticks itself;
+  - the free check: a stapled form slip;
+  - pricing: price tags, with a gold "Most popular" stamp;
+  - FAQ: a typed notice;
+  - contact: a taped form.
+- **Pinning:** each paper is pinned as it scrolls into view. It drops in with a short spring, then the tape or staples appear, the typewriter label types and any stamp lands.
+- **Follow tab:** a torn "Free AI check" tab follows you down the page once the hero is gone and tucks away while a form is on screen. On phones it's a small strip.
+- **Result page:** a stapled case report. The real score is stamped "Found" (75+), "Partly visible" (50 to 74) or "Still missing" (under 50).
+- **Fallbacks:** without JavaScript or with `prefers-reduced-motion`, every paper is simply shown. Tilts are dropped below 900px, and nothing scrolls sideways at 390px.
+- **Honesty:** the poster is labelled "Illustration" and shows no invented numbers. The video and shareable-poster sources are in `design/video/missing-poster/`.
