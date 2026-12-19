@@ -233,13 +233,18 @@
         </div>
         {% endfor %}
         <ul>{% for item in plan.includes %}<li>{{ item }}</li>{% endfor %}</ul>
+        {% if plan.contact_sales %}
         <a class="{{ 'btn-accent' if plan.featured else 'btn-line' }} btn-block plan-cta" href="#contact"
            data-plan="{{ plan.options[0].plan_value }}"
-           {% for opt in plan.options %}data-plan-{{ opt.period }}="{{ opt.plan_value }}" {% endfor %}>{{ 'Contact sales' if plan.contact_sales else 'Get started' }}</a>
+           {% for opt in plan.options %}data-plan-{{ opt.period }}="{{ opt.plan_value }}" {% endfor %}>Contact sales</a>
+        {% else %}
+        <a class="{{ 'btn-accent' if plan.featured else 'btn-line' }} btn-block plan-cta" href="/app/checkout/?plan={{ plan.key }}&amp;period={{ plan.options[0].period }}"
+           {% for opt in plan.options %}data-href-{{ opt.period }}="/app/checkout/?plan={{ plan.key }}&amp;period={{ opt.period }}" {% endfor %}>Get started</a>
+        {% endif %}
       </div>
       {% endfor %}
     </div>
-    <p class="on-wall-muted small pricing-note">Prices in {{ currency }}{% if audit.gst %}, excluding {{ audit.gst_rate }}% GST{% endif %}. No free trial: you only pay once we've agreed your plan.</p>
+    <p class="on-wall-muted small pricing-note">Prices in {{ currency }}{% if audit.gst %}, excluding {{ audit.gst_rate }}% GST{% endif %}. No free trial. Plans renew automatically; cancel any time from your account.</p>
 
 
     <div class="wall-head packages-head">
@@ -252,10 +257,10 @@
         <span class="typed">ONE-OFF · DONE FOR YOU</span>
         <h3>{{ search_audit.name }}</h3>
         <div class="price">{{ search_audit.price_display }}<span>one-off</span></div>
-        <p class="small billed">Priced in US dollars.</p>
+        <p class="small billed">Pay once. No subscription.</p>
       </div>
       <ul>{% for item in search_audit.includes %}<li>{{ item }}</li>{% endfor %}</ul>
-      <a class="btn-accent search-audit-cta" href="#contact" data-plan="{{ search_audit.name }}">Book the audit</a>
+      <a class="btn-accent search-audit-cta" href="/app/checkout/?plan=audit">Book the audit</a>
     </div>
 
     <div class="paper paper--card taped tilt-r audit-strip" data-pin="0">

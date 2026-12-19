@@ -38,6 +38,7 @@
 ## Change log
 | Date | Change |
 |---|---|
+| 2026-12-19 | Redevelopment phase 2: online checkout for Starter, Pro (Razorpay subscriptions) and the AI Search Audit; setup form; billing page (doc 05) |
 | 2026-12-19 | Redevelopment phase 1: pricing page rebuilt as a done-for-you service menu (doc 05) |
 | 2026-12-08 | Built the lead generator (doc 17); name and audience decided |
 | 2026-11-22 | Created platform MVP, public landing page with free check, leads inbox, and this knowledge base |

@@ -50,8 +50,14 @@ Only the owner can do steps 1 to 3: they need your identity, card or KYC.
    [square-bracket] details and remove the draft banner first.
 2. To charge US dollars, ask Razorpay to enable **International payments** (separate approval after KYC).
 3. **API Keys → Generate** (live mode): keep the key ID and key secret.
-4. **Webhooks → Add new webhook**: URL `https://topnotchlisting.com/webhooks/razorpay`, active event
-   **payment_link.paid**, secret from `openssl rand -hex 32`. Keep the secret.
+4. **Webhooks → Add new webhook**: URL `https://topnotchlisting.com/webhooks/razorpay`, active events
+   **payment_link.paid** and the subscription events **subscription.authenticated, .activated, .charged,
+   .pending, .halted, .cancelled, .completed, .paused, .resumed, .updated**; secret from `openssl rand -hex 32`.
+   Keep the secret.
+4a. Ask Razorpay to enable **Subscriptions**, and **international recurring payments** for USD plans (separate approvals).
+4b. After the first deploy with the keys set, run once on the server:
+   `docker compose exec web python manage.py sync_razorpay_plans` (use `--dry-run` first to see the 12 plans and prices).
+   Run it again after any price change.
 5. At [console.anthropic.com](https://console.anthropic.com), create an API key for the server.
 
 ### 1c. Email: sign-up codes, sign-in codes and password resets

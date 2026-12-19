@@ -64,11 +64,10 @@ PLANS = (
 AUDIT_PRICE = {USD: 650, INR: 59900}
 
 # The AI Search Audit: a one-off done-for-you project, ending in a 45-minute growth-plan session.
-# Priced in US dollars only until the owner sets a rupee price; booked through the contact form until
-# checkout for it is built.
+# Prices confirmed by the owner (2026-12-19). Booked through the contact form until its checkout is built.
 SEARCH_AUDIT = {
     "name": "AI Search Audit",
-    "price": {USD: 7999},
+    "price": {USD: 7999, INR: 699900},
     "questions": 20,
     "session_minutes": 45,
 }
@@ -113,11 +112,11 @@ def plan_includes(key: str) -> list[str]:
     return items
 
 
-def search_audit_card() -> dict:
-    """The AI Search Audit card: price in US dollars only (see SEARCH_AUDIT)."""
+def search_audit_card(currency: str) -> dict:
+    """The AI Search Audit card, priced in the visitor's currency."""
     return {
         **SEARCH_AUDIT,
-        "price_display": format_money(SEARCH_AUDIT["price"][USD], USD),
+        "price_display": format_money(SEARCH_AUDIT["price"][currency], currency),
         "includes": [
             f"Up to {SEARCH_AUDIT['questions']} customer questions tested in ChatGPT, Claude, Perplexity and Gemini",
             "How often AI recommends you compared with your competitors",
@@ -159,6 +158,29 @@ def gst_breakdown(amount: int, currency: str) -> tuple[int, int]:
         return 0, amount
     gst = (amount * settings.GST_RATE_PERCENT + 50) // 100
     return gst, amount + gst
+
+
+# Plans customers can buy online. Contact-sales plans (Enterprise) are agreed first, then invoiced.
+CHECKOUT_PLANS = tuple(p["key"] for p in PLANS if not p["contact_sales"])
+PLANS_BY_KEY = {p["key"]: p for p in PLANS}
+
+
+def plan_cycle_price(plan_key: str, period: str, currency: str) -> dict:
+    """Server-set amount charged each billing cycle: per-month price x months, plus GST where it applies."""
+    base = PLANS_BY_KEY[plan_key]["prices"][currency][period] * PERIOD_MONTHS[period]
+    gst, total = gst_breakdown(base, currency)
+    return {"base": base, "gst": gst, "total": total, "currency": currency,
+            "total_display": format_money(total, currency),
+            "gst_display": format_money(gst, currency) if gst else ""}
+
+
+def search_audit_price(currency: str) -> dict:
+    """Server-set amount for the AI Search Audit, plus GST where it applies."""
+    base = SEARCH_AUDIT["price"][currency]
+    gst, total = gst_breakdown(base, currency)
+    return {"base": base, "gst": gst, "total": total, "currency": currency,
+            "total_display": format_money(total, currency),
+            "gst_display": format_money(gst, currency) if gst else ""}
 
 
 def audit_price(currency: str) -> dict:

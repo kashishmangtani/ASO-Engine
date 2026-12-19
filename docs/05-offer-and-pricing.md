@@ -7,14 +7,21 @@
 |---|---|---|---|
 | Free AI visibility check | Free, automated | Free | Website check with a private result link |
 | Website AI-readiness audit | One-off, self-serve | $6.50 / ₹599 | All 17 checks explained and a fix plan; pay at checkout |
-| **AI Search Audit** | One-off, done for you | **$79.99** (USD only for now) | Up to 20 questions tested in 4 AI assistants, competitor comparison, fact-check, 17-check website audit, 90-day growth plan, and a **45-minute one-to-one session** walking the client through the plan |
+| **AI Search Audit** | One-off, done for you | **$79.99 / ₹6,999** | Up to 20 questions tested in 4 AI assistants, competitor comparison, fact-check, 17-check website audit, 90-day growth plan, and a **45-minute one-to-one session** walking the client through the plan |
 | **Starter** | Monthly service | $10.99 / ₹999 a month (less half-yearly or yearly) | 10 questions tracked weekly, 1 fact-check and 1 article a month, website fixes, monthly action plan and report |
 | **Pro** | Monthly service | $29.99 / ₹2,799 a month | 30 questions weekly, 2 fact-checks and 2 articles a month, plus everything in Starter |
 | **Enterprise** | Monthly service (contact sales) | $79.99 / ₹7,499 a month | 100 questions weekly, 4 fact-checks and 5 articles a month, several locations, brands or products |
 
 Growth and Authority were removed on 2026-12-19. Plan contents are starting amounts, to be revised from measured AI costs once the service engine records them (redevelopment phase 7).
 
-Open: rupee price for the AI Search Audit; checkout for the plans and the AI Search Audit (phase 2; until then they are booked through the contact form).
+## Checkout (phase 2, 2026-12-19)
+- **Starter and Pro:** "Get started" → sign up or sign in (creates the organisation) → confirm plan, period and currency → Razorpay's hosted subscription page. The amount per billing cycle is the monthly price × months (1, 6 or 12), plus GST on INR when `GST_ENABLED` is on, all set on the server.
+- **Enterprise:** still "Contact sales"; agreed and invoiced by hand.
+- **AI Search Audit:** sign in → one-off Razorpay payment ($79.99 / ₹6,999 + GST) → setup form → we email to book the 45-minute session (Cal.com later).
+- After paying, the customer fills in a setup form: business name and other names, website, industry, competitors, locations. The team gets an email when it's done.
+- **Renewal and failed payments:** Razorpay renews automatically. If a renewal fails the subscription is *pending* and the service keeps running while Razorpay retries (the grace period); once retries run out it is *halted* and the service pauses until paid.
+- **Cancellation:** any time from Billing, with no minimum term; the plan runs to the end of the paid period, then stops. No mid-period plan changes yet.
+- Razorpay plans are created with `python manage.py sync_razorpay_plans` (12 plans: Starter and Pro × 3 periods × USD/INR). After a price change, or switching GST on, run it again: new customers get the new plan, existing ones keep theirs.
 
 ## Pricing decision framework
 Work through these before setting numbers.

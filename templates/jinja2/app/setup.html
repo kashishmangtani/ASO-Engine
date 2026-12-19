@@ -1,0 +1,19 @@
+{% extends "account/_manage.html" %}
+{% from "account/_fields.html" import field, form_errors %}
+{% block title %}Set up your service{% endblock %}
+{% block card_label %}SETUP{% endblock %}
+{% block heading %}Tell us about your business{% endblock %}
+{% block card %}
+<p>This is what we'll track in ChatGPT, Claude, Perplexity and Gemini. You can change it later.</p>
+<form method="post" action="{{ url('service_setup') }}" data-busy="Saving…">
+  {{ csrf_input }}
+  {{ form_errors(form) }}
+  {{ field(form.brand_name) }}
+  {{ field(form.other_names) }}
+  {{ field(form.website) }}
+  {{ field(form.industry) }}
+  {{ field(form.locations) }}
+  {{ field(form.competitors) }}
+  <button class="btn-accent btn-block">Save and start</button>
+</form>
+{% endblock %}
