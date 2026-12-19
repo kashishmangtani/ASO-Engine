@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 import anthropic
 import httpx2 as httpx
 
-from . import config, llm
+from . import config, llm, usage
 
 TIMEOUT = httpx.Timeout(120.0, connect=15.0)
 
@@ -55,6 +55,7 @@ def ask_claude(prompt: str) -> EngineAnswer:
                 messages=messages,
                 **extra,
             )
+            llm.record_usage(response, model)
             for block in response.content:
                 if block.type == "text":
                     texts.append(block.text)
@@ -89,6 +90,10 @@ def ask_openai(prompt: str) -> EngineAnswer:
         )
         r.raise_for_status()
         data = r.json()
+        u = data.get("usage") or {}
+        usage.record("openai", data.get("model") or config.OPENAI_MODEL, u.get("input_tokens"),
+                     u.get("output_tokens"),
+                     searches=sum(1 for i in data.get("output", []) if i.get("type") == "web_search_call"))
         texts, urls = [], []
         for item in data.get("output", []):
             if item.get("type") != "message":
@@ -115,6 +120,9 @@ def ask_perplexity(prompt: str) -> EngineAnswer:
         )
         r.raise_for_status()
         data = r.json()
+        u = data.get("usage") or {}
+        usage.record("perplexity", data.get("model") or config.PERPLEXITY_MODEL, u.get("prompt_tokens"),
+                     u.get("completion_tokens"), searches=1)  # Perplexity charges a fee per request
         text = data["choices"][0]["message"]["content"]
         urls = list(data.get("citations") or []) + [s.get("url") for s in data.get("search_results") or []]
         return EngineAnswer("perplexity", text.strip(), _dedupe(urls))
@@ -134,7 +142,14 @@ def ask_gemini(prompt: str) -> EngineAnswer:
             timeout=TIMEOUT,
         )
         r.raise_for_status()
-        cand = r.json()["candidates"][0]
+        data = r.json()
+        cand = data["candidates"][0]
+        um = data.get("usageMetadata") or {}
+        out = um.get("candidatesTokenCount")
+        if out is not None:
+            out += um.get("thoughtsTokenCount") or 0  # thinking tokens are billed as output
+        usage.record("google", data.get("modelVersion") or config.GEMINI_MODEL, um.get("promptTokenCount"), out,
+                     searches=len(cand.get("groundingMetadata", {}).get("webSearchQueries") or []))
         text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", []))
         chunks = cand.get("groundingMetadata", {}).get("groundingChunks", [])
         urls = [c.get("web", {}).get("uri") for c in chunks]

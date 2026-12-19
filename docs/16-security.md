@@ -97,6 +97,15 @@ CREATE POLICY tenant_isolation ON runs
 - Checkout is rate limited (10 an hour per user) and cancel (5 an hour). Checkout started, cancel requested and setup saved are written to `audit_log` (rule 12).
 - Setup form: `max_length` on every field, website regex, at most 10 competitors, no markup in the business name; the team email is plain text.
 
+## Service engine (phase 3)
+Details: doc 19.
+- Every engine row (questions, facts, jobs, answers, the AI cost ledger) belongs to one organisation; jobs read only their own organisation's data (rule 8). Jobs run only for a live subscription.
+- No new web routes. Staff work through management commands that need an active staff account (`--staff`) and write every change and manual run to `audit_log` (rule 12).
+- The website audit and fact drafting fetch only public addresses (`auditor.audit(..., public=True)`, the SSRF guard).
+- Question and fact lengths are capped; job kinds are a fixed list and `SERVICE_ENGINES` is checked against a whitelist at start-up (rules 3, 5). ORM only (rule 6).
+- AI keys come from the environment; a missing key fails the job by naming the variable, never its value. Raw job errors are for staff only; customer pages must show a plain message.
+- The worker container has no published ports; it sits on the internal database network plus outbound internet for the AI APIs.
+
 ## Known limits (accepted for now, with a plan)
 - Rate limits and the sign-in lockout are kept in memory: they reset on restart and don't share across instances. **Phase 1:** move them to Postgres or Cloudflare rate-limiting rules.
 - The legacy FastAPI admin still uses HTTP Basic (one admin). Django accounts with Argon2 + TOTP 2FA now exist (section above); the admin moves onto them at the cutover.

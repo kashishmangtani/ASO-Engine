@@ -32,6 +32,25 @@ services:
       start_period: 60s
       retries: 3
 
+  # The service engine's background worker (doc 19): runs each customer's scheduled tracking,
+  # fact-checks, audits and reports. Same image as web; starts after web has applied migrations.
+  worker:
+    image: topnotch-web
+    pull_policy: never         # built by the web service above, never pulled
+    entrypoint: ["python", "manage.py", "run_service_worker"]
+    env_file: .env
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgres://topnotch:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}@db:5432/topnotch
+      REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/.env}@redis:6379/0
+    depends_on:
+      web:
+        condition: service_healthy
+    # backend: the database. frontend: outbound HTTPS to the AI APIs and customer websites.
+    networks: [backend, frontend]
+    restart: unless-stopped
+    stop_grace_period: 10m   # lets the job in hand finish on SIGTERM
+
   db:
     image: postgres:16-alpine
     environment:

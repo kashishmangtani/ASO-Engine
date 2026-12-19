@@ -38,6 +38,7 @@
 ## Change log
 | Date | Change |
 |---|---|
+| 2026-12-20 | Redevelopment phase 3: the service engine runs each subscriber's tracking, fact-checks, audit, plan and report on a schedule, enforces plan limits and records every AI call's cost. ChatGPT moves to gpt-6.2-sol and Gemini to gemini-3.5-flash-lite (old models retired). Jobs are stored in Postgres, not Redis, because Redis here keeps no data | 19 |
 | 2026-12-20 | Starter price raised to $12.50 / ₹1,149 a month ($10.99 / ₹999 half-yearly, $9.99 / ₹899 yearly) after costing the SEO / GEO / AEO work (doc 05) |
 | 2026-12-19 | Redevelopment phase 2: online checkout for Starter, Pro (Razorpay subscriptions) and the AI Search Audit; setup form; billing page (doc 05) |
 | 2026-12-19 | Redevelopment phase 1: pricing page rebuilt as a done-for-you service menu (doc 05) |

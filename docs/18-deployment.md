@@ -59,6 +59,9 @@ Only the owner can do steps 1 to 3: they need your identity, card or KYC.
    `docker compose exec web python manage.py sync_razorpay_plans` (use `--dry-run` first to see the 12 plans and prices).
    Run it again after any price change.
 5. At [console.anthropic.com](https://console.anthropic.com), create an API key for the server.
+6. The service engine (doc 19) also needs `OPENAI_API_KEY` (its project must allow `gpt-6.2-sol`),
+   `PERPLEXITY_API_KEY` and `GEMINI_API_KEY` in `deploy/.env`. Without them every tracking and fact-check
+   job fails and names the missing key. To run with fewer assistants on purpose, set `SERVICE_ENGINES`.
 
 ### 1c. Email: sign-up codes, sign-in codes and password resets
 Accounts send email (confirmation codes, sign-in codes, password reset codes, and notices when a password,
@@ -155,7 +158,8 @@ then runs the post-deploy security check (rule 17). A failed check fails the wor
 | Task | Command (in `~/topnotch/deploy`) |
 |---|---|
 | Deploy a new version | Approve the production step in **Actions → deploy** (or by hand: `scripts/deploy.sh <commit on main>`) |
-| Logs | `docker compose logs -f web` (or `caddy`, `db`) |
+| Logs | `docker compose logs -f web` (or `worker`, `caddy`, `db`) |
+| Run a customer's service job now | `docker compose exec web python manage.py service run --org <id> --kind track --staff <your email>` (doc 19) |
 | Django management command | `docker compose exec web python manage.py <command>` |
 | List backups | `docker compose --profile backup run --rm --entrypoint rclone backup lsl r2:topnotch-backups/postgres/` |
 | Restore a backup (replaces current data) | `docker compose --profile backup run --rm --entrypoint restore.sh backup topnotch-YYYYMMDDTHHMMSSZ.dump.enc` |
@@ -177,6 +181,6 @@ The full stack was built and run locally with a self-signed stand-in certificate
 Not yet verified (needs the real accounts): the Cloudflare origin certificate, R2 uploads, and an Arm (Ampere) build.
 
 ## Not included yet
-- Background jobs (Celery worker): added in the Celery PR.
+- Background jobs: done in phase 3 by the `worker` container (doc 19), with jobs stored in Postgres instead of Celery and Redis.
 - Payments (Razorpay): its own PR, after prices are confirmed.
 - Uptime monitoring and error alerts: to be proposed separately.

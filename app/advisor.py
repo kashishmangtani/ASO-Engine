@@ -31,6 +31,7 @@ def _ask(prompt: str) -> str:
         **extra,
     ) as stream:
         msg = stream.get_final_message()
+    llm.record_usage(msg, config.CLAUDE_MODEL)
     if msg.stop_reason == "refusal":
         return "_The model declined to produce this plan._"
     return "".join(b.text for b in msg.content if b.type == "text")
