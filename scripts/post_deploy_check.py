@@ -1,6 +1,6 @@
 """Post-deploy security review (rule 17). Run after EVERY deploy:
 
-    python scripts/post_deploy_check.py https://app.yourdomain.com
+    python scripts/post_deploy_check.py https://topnotchlisting.com
 
 Checks the live site from the outside and exits non-zero if any check fails.
 """
@@ -49,8 +49,13 @@ def main(base: str) -> int:
             check(f"Admin {p} requires login", s in (401, 403, 404), f"status {s}")
         check("robots.txt hides admin", "Disallow: /app" in c.get(base + "/robots.txt").text)
         check("No wildcard CORS on tracking script", c.get(base + "/t.js").headers.get("access-control-allow-origin") != "*")
-        evil = c.post(base + "/clients", headers={"Origin": "https://evil.example"}, data={"name": "x"})
-        check("Cross-site admin POST blocked", evil.status_code in (401, 403), f"status {evil.status_code}")
+        # Django site: a cross-site POST to a real form must be refused by CSRF protection (403).
+        # Legacy FastAPI site: /clients needs admin login (401/403); on Django it does not exist (404).
+        evil = c.post(base + "/contact", headers={"Origin": "https://evil.example", "Referer": "https://evil.example/"},
+                      data={"name": "x", "email": "x@example.com"})
+        check("Cross-site form POST blocked (CSRF)", evil.status_code == 403, f"status {evil.status_code}")
+        legacy = c.post(base + "/clients", headers={"Origin": "https://evil.example"}, data={"name": "x"})
+        check("Cross-site admin POST blocked", legacy.status_code in (401, 403, 404), f"status {legacy.status_code}")
         bad_host = c.get(base + "/", headers={"Host": "evil.example"})
         check("Unknown Host header rejected", bad_host.status_code in (400, 421, 403, 404), f"status {bad_host.status_code}")
 
