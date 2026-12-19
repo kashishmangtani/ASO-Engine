@@ -1,0 +1,122 @@
+# 18. Deployment: Oracle Cloud (free) + Cloudflare
+
+Approved 2026-12-19. The Django site runs on **one Oracle Cloud Always Free server** (Mumbai), with
+**Cloudflare** (free plan) in front for DNS, caching, DDoS protection and the visitor-facing HTTPS certificate.
+Everything lives in `deploy/`.
+
+```
+Visitor ──HTTPS──▶ Cloudflare ──HTTPS (origin cert, Full strict)──▶ Caddy :443 ──▶ web (Django + uvicorn)
+                                                                     │  /static/ from disk     │
+                                                                     │                         ├─▶ db (Postgres 16)    internal network,
+                                                                     │                         └─▶ redis (rate limits)  no internet access
+                                                      nightly cron ─▶ backup ──encrypted dump──▶ Cloudflare R2 (private bucket)
+```
+
+| Piece | What it does | Security rules |
+|---|---|---|
+| `deploy/docker-compose.yml` | Runs web, db, redis, caddy; `backup` on demand | Only Caddy publishes ports; db and redis are on an internal network (1, 13) |
+| `deploy/Dockerfile` | Django image, unprivileged user | Starts only if `check --deploy` passes (10, 17) |
+| `deploy/Caddyfile` | HTTPS, www → bare domain, static files, security headers, refuses unknown hosts | 9, 18; visitor IP trusted only from Cloudflare (4, 11) |
+| `deploy/backup/` | `pg_dump` → AES-256 encryption → R2, 30-day retention; `restore.sh` | 13 |
+| `deploy/.env.example` | Every setting the server needs | Real `deploy/.env` is never committed |
+
+**Free-plan caveats.** Oracle reduced the Always Free limits for free-tier accounts in August 2026 (reported:
+2 Arm cores, 12 GB memory, which is plenty for this stack) and can reclaim idle free servers. Upgrading the
+account to Pay As You Go reportedly keeps the Always Free resources at no charge and avoids reclamation; it needs
+a card on file. Check the current terms on Oracle's [Always Free resources](https://docs.oracle.com/iaas/Content/FreeTier/resourceref.htm) page.
+
+---
+
+## One-time setup
+
+Only the owner can do steps 1 to 3: they need your identity, card or KYC.
+
+### 1. Cloudflare: domain, Turnstile, R2
+1. Create a Cloudflare account, **Add a site** → `topnotchlisting.com` → Free plan.
+2. At the registrar where you bought the domain, replace the nameservers with the two Cloudflare gives you.
+   Wait until Cloudflare shows the site as **Active**.
+3. **SSL/TLS → Overview**: set mode to **Full (strict)**. **Edge Certificates**: turn on *Always Use HTTPS*.
+   Leave HSTS off in Cloudflare (the site already sends it).
+4. **SSL/TLS → Origin Server → Create Certificate**: RSA, hostnames `topnotchlisting.com, *.topnotchlisting.com`,
+   15 years. Keep the two text blocks (certificate and private key) for step 3.4. Never commit or email them.
+5. **Turnstile → Add widget**: hostname `topnotchlisting.com`, mode Managed. Keep the site key and secret key.
+6. **R2 → Create bucket** `topnotch-backups` (it is private by default; do not connect a public domain).
+   **Manage R2 API tokens → Create**: permission *Object Read & Write*, restricted to that one bucket. Keep the
+   access key ID, secret access key and your account ID.
+
+### 2. Oracle Cloud: the server
+1. Sign up at [cloud.oracle.com](https://cloud.oracle.com/free) with home region **India West (Mumbai)**.
+2. **Compute → Instances → Create**: image **Ubuntu 24.04**, shape **VM.Standard.A1.Flex** (Ampere, Always Free),
+   2 OCPU / 12 GB. Add your SSH public key. No password login.
+3. **Reserve a public IP** (Networking → Reserved public IPs) and attach it, so the address never changes.
+4. **Networking → the instance's VCN → Security list → Ingress rules**:
+   - TCP 22 from **your own IP only** (`<your-ip>/32`).
+   - TCP 443 (and 80) from each Cloudflare range listed at [cloudflare.com/ips](https://www.cloudflare.com/ips/)
+     (the same list is in `deploy/Caddyfile`). Remove any `0.0.0.0/0` rule for 80/443.
+5. In Cloudflare **DNS**, add `A @ <reserved IP>` and `A www <reserved IP>`, both **Proxied** (orange cloud).
+
+### 3. On the server
+```bash
+ssh ubuntu@<reserved IP>
+```
+```bash
+sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2 git unattended-upgrades
+```
+```bash
+sudo usermod -aG docker ubuntu && exit
+```
+Oracle's Ubuntu image also blocks ports in its own firewall. Open 80 and 443 (log back in first):
+```bash
+sudo iptables -I INPUT 6 -p tcp -m multiport --dports 80,443 -j ACCEPT && sudo netfilter-persistent save
+```
+1. Get the code: `git clone https://github.com/kashishmangtani/ASO-Engine.git topnotch && cd topnotch/deploy`
+   (a private repository needs a read-only deploy key).
+2. `cp .env.example .env && chmod 600 .env`, then fill in every value. Generate each password and the secret key
+   with `openssl rand -hex 32`. Store `BACKUP_PASSPHRASE` in your password manager: without it no backup can be restored.
+3. `mkdir -m 700 certs`, then paste the Cloudflare origin certificate into `certs/origin.pem` and the private key
+   into `certs/origin.key`; `chmod 600 certs/*`.
+4. Start: `docker compose up -d --build`. The web container refuses to start if any production setting is missing
+   or `check --deploy` warns; read why with `docker compose logs web`.
+5. Nightly backup at 02:30 server time:
+   ```bash
+   (crontab -l 2>/dev/null; echo "30 2 * * * cd $HOME/topnotch/deploy && docker compose --profile backup run --rm backup >> $HOME/backup.log 2>&1") | crontab -
+   ```
+   Run it once by hand now and check the file appears in the R2 bucket.
+
+### 4. After every deploy (rule 17)
+From any machine:
+```bash
+python scripts/post_deploy_check.py https://topnotchlisting.com
+```
+Every check must pass. Also run `docker compose ps` (all services healthy) and look at `docker compose logs --tail 50 web`.
+
+---
+
+## Routine operations
+
+| Task | Command (in `~/topnotch/deploy`) |
+|---|---|
+| Deploy a new version | `git pull && docker compose up -d --build`, then the post-deploy check |
+| Logs | `docker compose logs -f web` (or `caddy`, `db`) |
+| Django management command | `docker compose exec web python manage.py <command>` |
+| List backups | `docker compose --profile backup run --rm --entrypoint rclone backup lsl r2:topnotch-backups/postgres/` |
+| Restore a backup (replaces current data) | `docker compose --profile backup run --rm --entrypoint restore.sh backup topnotch-YYYYMMDDTHHMMSSZ.dump.enc` |
+| Rotate a secret | Edit `.env`, then `docker compose up -d` |
+
+Practise a restore once before launch, and after any change to the database setup.
+
+## What was verified before merging
+The full stack was built and run locally with a self-signed stand-in certificate:
+- HTTP → HTTPS (308), www → bare domain (301), unknown host or direct-IP request → 421.
+- Security headers on pages, redirects and static files; no `Server` or `Via` banner.
+- A spoofed `CF-Connecting-IP` / `X-Forwarded-For` from a non-Cloudflare address is ignored; from a trusted proxy the
+  visitor IP reaches Django.
+- Backup → encrypted file → restore round trip; a wrong passphrase fails without touching the data.
+- `scripts/post_deploy_check.py`: 21/21 checks passed.
+
+Not yet verified (needs the real accounts): the Cloudflare origin certificate, R2 uploads, and an Arm (Ampere) build.
+
+## Not included yet
+- Background jobs (Celery worker): added in the Celery PR.
+- Payments (Razorpay): its own PR, after prices are confirmed.
+- Uptime monitoring and error alerts: to be proposed separately.

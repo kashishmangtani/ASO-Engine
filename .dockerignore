@@ -1,0 +1,14 @@
+# Keep secrets, local data and tooling out of images.
+.env
+**/.env
+deploy/certs/
+data/
+geo.db
+staticfiles/
+.git/
+.github/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+design/
+docs/images/

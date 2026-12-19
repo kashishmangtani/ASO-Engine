@@ -48,7 +48,7 @@
 | Dependencies | `requirements.txt` → **uv** + `pyproject.toml` with a lock file | 🟡 Phase 1 | Reproducible installs, fast |
 | Dependency updates | Dependabot | 🟡 Phase 1 | Weekly security updates as PRs |
 | Container | Docker (`python:3.13-slim`) | ✅ Dockerfile exists | Same image locally and in production |
-| Hosting | **Render, Frankfurt (EU)**: web + worker + cron + Postgres | 🟡 Phase 1 | See doc 12 §9 |
+| Hosting | **Oracle Cloud Always Free, Mumbai**, behind Cloudflare (free): Caddy + Django + Postgres + Redis on one server, encrypted backups to R2 | 🟡 Config ready, not deployed | [doc 18](18-deployment.md); replaces the earlier Render plan (Render's free database is deleted after 30 days) |
 | Edge | **Cloudflare** (DNS, TLS, caching for `t.js`) | 🟡 Phase 1 | Free tier; DDoS protection |
 
 ✅ in use · 🟡 planned (phase) · ⚪ optional

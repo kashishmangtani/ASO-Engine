@@ -55,7 +55,7 @@ flowchart LR
 | Background work | FastAPI `BackgroundTasks` + cron (`run_all.py`) | Jobs are lost if the process restarts mid-run |
 | Integrations | Anthropic SDK; OpenAI, Perplexity and Gemini over REST; website fetching | No payments, email, Google data, CRM or alerts yet |
 | Rate limits | In-memory per process | Reset on restart; not shared across instances |
-| Hosting | Not deployed yet (Dockerfile ready) | |
+| Hosting | Oracle Cloud Always Free (Mumbai) behind Cloudflare: approved 2026-12-19, not deployed yet | [doc 18](18-deployment.md) |
 
 ---
 
@@ -202,6 +202,8 @@ erDiagram
 - **Payments and tax:** exporting services from India normally means GST at zero rate under a Letter of Undertaking (LUT), with inward-remittance proof (FIRA/e-FIRC) for foreign payments. **Confirm with a chartered accountant** before invoicing.
 
 ## 9. Hosting recommendation (running this as a service)
+
+> **Decision 2026-12-19:** the owner chose free hosting: Oracle Cloud Always Free (Mumbai) behind Cloudflare. Setup and operations: [doc 18](18-deployment.md). The table below is the earlier comparison, kept for reference.
 
 | Option | Best for | Pros | Cons |
 |---|---|---|---|
