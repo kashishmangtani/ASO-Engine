@@ -92,11 +92,44 @@ Every check must pass. Also run `docker compose ps` (all services healthy) and l
 
 ---
 
+## Environments: dev and prod (in GitHub)
+
+| | `dev` branch → **development** environment | `main` branch → **production** environment |
+|---|---|---|
+| What it is | Where every change lands first and is tested | What the live site runs |
+| How changes arrive | PR from a feature branch; CI must pass | PR from `dev` only (the `branch-flow` check enforces it); CI must pass |
+| On every push | Tests, then the production image is built for Arm | Tests, Arm build, then **waits for the owner's approval**, then deploys that exact commit |
+| Secrets (Settings → Environments) | Razorpay **test** keys, a separate Anthropic key, Turnstile test keys | Live keys, plus `DEPLOY_HOST`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` |
+| Protection | No force-push or deletion; CI must pass | No force-push or deletion; changes only by PR; CI and `branch-flow` must pass |
+
+**Releasing:** merge feature PRs into `dev`, test, then open a PR `dev` → `main`. After it merges, open
+**Actions → deploy**, review the run and click **Approve and deploy** on the production step. To roll back, revert
+on `dev` and promote again.
+
+Testing before release happens on your computer (`APP_ENV=development python manage.py runserver`) and in CI.
+A hosted dev site (`dev.topnotchlisting.com` on the same server) can be added later if wanted.
+
+### Connecting the production deploy (once the server exists)
+Until these secrets are set, the production step stops with "Production server not configured yet" and deploys nothing.
+1. On the server, create a `deploy` user that owns `~/topnotch` and is in the `docker` group.
+2. On your computer, make a key only for GitHub: `ssh-keygen -t ed25519 -f github-deploy -N "" -C github-deploy`.
+3. Add `github-deploy.pub` to `/home/deploy/.ssh/authorized_keys` with a forced command, so the key can only deploy:
+   `command="/home/deploy/topnotch/scripts/deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA… github-deploy`
+4. In GitHub **Settings → Environments → production**, add the secrets `DEPLOY_HOST` (the server's address),
+   `DEPLOY_SSH_KEY` (contents of `github-deploy`) and `DEPLOY_KNOWN_HOSTS` (output of `ssh-keyscan <host>`).
+   Then delete the private key from your computer.
+5. GitHub's runners connect from changing addresses, so port 22 can't stay limited to your own IP. Either open 22
+   to all (password login is off and this key can only run `deploy.sh`), or keep 22 closed and reach the server
+   through a Cloudflare Tunnel. Decide before launch.
+
+`scripts/deploy.sh` accepts only a commit that is on `origin/main`, waits for the web container to be healthy,
+then runs the post-deploy security check (rule 17). A failed check fails the workflow.
+
 ## Routine operations
 
 | Task | Command (in `~/topnotch/deploy`) |
 |---|---|
-| Deploy a new version | `git pull && docker compose up -d --build`, then the post-deploy check |
+| Deploy a new version | Approve the production step in **Actions → deploy** (or by hand: `scripts/deploy.sh <commit on main>`) |
 | Logs | `docker compose logs -f web` (or `caddy`, `db`) |
 | Django management command | `docker compose exec web python manage.py <command>` |
 | List backups | `docker compose --profile backup run --rm --entrypoint rclone backup lsl r2:topnotch-backups/postgres/` |
