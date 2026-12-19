@@ -1,0 +1,71 @@
+{% extends "_page.html" %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block title %}Your AI-readiness audit{% endblock %}
+{% block content %}
+<article class="paper stapled tilt-s report-sheet" data-pin="0">
+  <span class="typed">AUDIT REPORT · {{ order.reference }}</span>
+  <h1>{{ d.url }}</h1>
+  <p class="small">Checked {{ order.report_generated_at.strftime('%d %B %Y') }} · private link, keep it safe</p>
+
+  <div class="verdict">
+    <div class="score num">{{ d.score }}<small> / 100</small></div>
+    <div>
+      <h2>AI-readiness score</h2>
+      <p>You passed <b>{{ passed }}</b> of {{ total_checks }} checks.</p>
+      <p>{{ plan.summary }}</p>
+    </div>
+  </div>
+
+  <section aria-labelledby="plan-title">
+    <span class="typed">YOUR FIX PLAN · MOST IMPORTANT FIRST</span>
+    <h2 id="plan-title" class="bd-title">What to do, in order</h2>
+    <ol class="fix-plan">
+    {% for p in plan.priorities %}
+      <li class="issue">
+        <span class="typed">{{ loop.index }} · impact {{ p.impact }} · effort {{ p.effort }}</span>
+        <h3>{{ p.title }}</h3>
+        <p>{{ p.why }}</p>
+        <ol class="steps">{% for s in p.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+        {% if p.checks %}<p class="small muted-ink">Fixes: {{ p.checks|join(', ') }}</p>{% endif %}
+      </li>
+    {% endfor %}
+    </ol>
+  </section>
+
+  <section class="questions" aria-labelledby="q-title">
+    <span class="typed">ALL {{ total_checks }} CHECKS, EXPLAINED</span>
+    <h2 id="q-title" class="bd-title">What we checked and what we found</h2>
+    {% for cat in categories %}
+      <h3 class="q-cat">{{ cat.name }} <span class="small muted-ink num">· {{ cat.got }}/{{ cat.total }} pts</span></h3>
+      <ol class="q-list">
+      {% for c in cat.checks %}
+        <li class="q-item">
+          <span class="ans {{ 'ans--yes' if c.passed else 'ans--no' }}">{{ 'Yes' if c.passed else 'No' }}</span>
+          <div>
+            <p class="q-text">{{ c.name }} <span class="small muted-ink num">({{ c.weight|int }} pts)</span></p>
+            <p class="q-detail"><b>Found:</b> {{ c.detail }}</p>
+            {% if c.explanation %}
+            <p class="q-detail"><b>What it means:</b> {{ c.explanation.what_it_means }}</p>
+            <p class="q-detail"><b>Why it matters:</b> {{ c.explanation.why_it_matters }}</p>
+            {% endif %}
+            {% if not c.passed and c.fix %}<p class="q-detail"><b>Fix:</b> {{ c.fix }}</p>{% endif %}
+          </div>
+        </li>
+      {% endfor %}
+      </ol>
+    {% endfor %}
+  </section>
+
+  <p class="small muted-ink">This audit checks how ready your website is for AI assistants. It doesn't measure what AI assistants currently say about you. <button type="button" class="link-arrow" data-print>Print or save as PDF</button></p>
+</article>
+
+<div class="after-report">
+  <div class="paper paper--card taped tilt-r" data-pin="0">
+    <span class="typed">NEXT STEP</span>
+    <h3>Want us to make these fixes and track what AI says about you?</h3>
+    <p>Our monthly plans implement the fixes, publish content built to be cited, and report on your AI visibility every month.</p>
+    <a class="btn-accent" href="/#pricing">See plans</a>
+    <a class="link-arrow" href="/contact">Talk to us</a>
+  </div>
+</div>
+{% endblock %}

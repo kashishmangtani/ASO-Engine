@@ -1,0 +1,32 @@
+{% extends "_page.html" %}
+{% block title %}Contact us{% endblock %}
+{% block content %}
+<div class="split">
+  <div>
+    {% include "_draft.html" %}
+    <span class="eyebrow">Contact</span>
+    <h1>Talk to <em>us</em></h1>
+    <p class="on-wall-muted">We reply within one business day.</p>
+    <dl class="order-sum on-wall">
+      <dt>Business</dt><dd>[Legal business name]</dd>
+      <dt>Address</dt><dd>[Registered address, city, state, PIN, India]</dd>
+      <dt>Phone</dt><dd>[+91 phone number]</dd>
+      <dt>Email</dt><dd><a href="mailto:{{ agency_email }}">{{ agency_email }}</a></dd>
+    </dl>
+  </div>
+  <form class="paper paper--card taped tilt-l slip" method="post" action="/contact" data-pin="0">
+    {{ csrf_input }}
+    <span class="typed">MESSAGE · WE REPLY WITHIN ONE BUSINESS DAY</span>
+    {% if error %}<div class="msg msg--bad" role="alert">{{ error }}</div>{% endif %}
+    {% if sent %}<div class="msg msg--good" role="status">Thanks! We've got your message and will be in touch shortly.</div>{% endif %}
+    <input type="hidden" name="back" value="contact">
+    <div class="two"><div><label for="c-name">Name</label><input id="c-name" name="name" maxlength="200" autocomplete="name"></div>
+    <div><label for="c-email">Email</label><input id="c-email" name="email" type="email" required maxlength="254" autocomplete="email"></div></div>
+    <label for="c-website">Website</label><input id="c-website" name="website" maxlength="300" placeholder="yourbusiness.com">
+    <label for="c-message">How can we help?</label><textarea id="c-message" name="message" rows="5" maxlength="5000" placeholder="Include your order number if it's about an audit."></textarea>
+    {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div>{% endif %}
+    <input type="text" name="company_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="btn-ink btn-block">Send message</button>
+  </form>
+</div>
+{% endblock %}

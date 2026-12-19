@@ -44,6 +44,16 @@ Only the owner can do steps 1 to 3: they need your identity, card or KYC.
    **Manage R2 API tokens → Create**: permission *Object Read & Write*, restricted to that one bucket. Keep the
    access key ID, secret access key and your account ID.
 
+### 1b. Razorpay and Anthropic: payments and the paid report
+1. Complete Razorpay KYC. It asks for the Terms, Privacy, Refund/Cancellation and Contact pages: they are at
+   `/terms`, `/privacy`, `/refunds` and `/contact`, still marked "Draft – owner to review". Fill in the
+   [square-bracket] details and remove the draft banner first.
+2. To charge US dollars, ask Razorpay to enable **International payments** (separate approval after KYC).
+3. **API Keys → Generate** (live mode): keep the key ID and key secret.
+4. **Webhooks → Add new webhook**: URL `https://topnotchlisting.com/webhooks/razorpay`, active event
+   **payment_link.paid**, secret from `openssl rand -hex 32`. Keep the secret.
+5. At [console.anthropic.com](https://console.anthropic.com), create an API key for the server.
+
 ### 2. Oracle Cloud: the server
 1. Sign up at [cloud.oracle.com](https://cloud.oracle.com/free) with home region **India West (Mumbai)**.
 2. **Compute → Instances → Create**: image **Ubuntu 24.04**, shape **VM.Standard.A1.Flex** (Ampere, Always Free),

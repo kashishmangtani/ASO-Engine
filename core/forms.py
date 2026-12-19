@@ -36,3 +36,18 @@ class ContactForm(_PublicForm):
     website = forms.CharField(max_length=300, required=False)
     message = forms.CharField(max_length=5000, required=False)
     plan = forms.CharField(max_length=60, required=False)
+
+
+class AuditOrderForm(_PublicForm):
+    """Paid one-off audit. The price is never a form field: the server sets it from `currency`."""
+
+    website = forms.CharField(max_length=300)
+    email = forms.CharField(max_length=254)
+    currency = forms.ChoiceField(choices=[("USD", "USD"), ("INR", "INR")])   # whitelist (rule 3)
+    terms = forms.BooleanField(required=True)
+
+    def clean_website(self):
+        website = self.cleaned_data["website"].strip()
+        if not WEBSITE_RE.match(website):
+            raise forms.ValidationError("invalid")
+        return website

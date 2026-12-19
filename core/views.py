@@ -3,7 +3,7 @@ import re
 from django.conf import settings
 from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django_ratelimit.core import is_ratelimited
 
 from app.auditor import audit as run_audit
@@ -23,23 +23,45 @@ PUBLIC_ERRORS = {
 }
 TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{16,64}")
 ROBOTS_TXT = "User-agent: *\n" + "".join(
-    f"Disallow: {p}\n" for p in ("/app/", "/account/", "/portal/", "/check/")
+    f"Disallow: {p}\n" for p in ("/app/", "/account/", "/portal/", "/check/", "/audit/pay/", "/audit/r/",
+                                  "/audit/callback", "/webhooks/")
 )
+LEGAL_PAGES = {"terms": "legal/terms.html", "privacy": "legal/privacy.html", "refunds": "legal/refunds.html"}
 
 
 def _limited(request, group: str, rate: str) -> bool:
     return is_ratelimited(request, group=group, key="ip", rate=rate, method="POST", increment=True)
 
 
+def pricing_context(request) -> tuple[dict, bool]:
+    currency, chosen_now = pricing.resolve_currency(request)
+    return {
+        "currency": currency,
+        "currencies": pricing.CURRENCIES,
+        "symbols": pricing.SYMBOLS,
+        "periods": pricing.PERIODS,
+        "plans": pricing.plan_cards(currency),
+        "audit": pricing.audit_price(currency),
+        "packages": pricing.PACKAGES,
+        "package_currency": pricing.PACKAGE_CURRENCY,
+    }, chosen_now
+
+
+def render_with_currency(request, template: str, context: dict):
+    prices, chosen_now = pricing_context(request)
+    response = render(request, template, {**prices, **context})
+    if chosen_now:
+        pricing.remember_currency(response, prices["currency"])
+    return response
+
+
 @require_GET
 def landing(request):
     where = "contact" if request.GET.get("where") == "contact" else "check"
-    return render(request, "landing.html", {
+    return render_with_currency(request, "landing.html", {
         "sent": request.GET.get("sent") == "1",
         "error": PUBLIC_ERRORS.get(request.GET.get("error", ""), ""),
         "where": where,
-        "pricing": pricing.PRICING,
-        "currency": pricing.CURRENCY,
         "booking_url": "",  # Cal.com booking moves over in the booking PR
     })
 
@@ -80,22 +102,37 @@ def check_result(request, token: str):
     })
 
 
-@require_POST
+@require_http_methods(["GET", "POST"])
 def contact(request):
+    if request.method == "GET":
+        return render(request, "legal/contact.html", {
+            "sent": request.GET.get("sent") == "1",
+            "error": PUBLIC_ERRORS.get(request.GET.get("error", ""), ""),
+            "needs_turnstile": True,
+        })
+    # Where to send the visitor back: whitelisted, never taken from the request as a URL (rule 3).
+    back = "/contact?" if request.POST.get("back") == "contact" else "/?where=contact&"
+    anchor = "" if back.startswith("/contact") else "#contact"
     form = ContactForm(request.POST)
     if not form.is_valid():
-        return redirect("/?error=email&where=contact#contact")
+        return redirect(f"{back}error=email{anchor}")
     if _limited(request, "contact", "10/h"):
-        return redirect("/?error=rate&where=contact#contact")
+        return redirect(f"{back}error=rate{anchor}")
     if not is_human(request, form):
-        return redirect("/?error=captcha&where=contact#contact")
+        return redirect(f"{back}error=captcha{anchor}")
     plan = form.cleaned_data["plan"] if form.cleaned_data["plan"] in pricing.PLAN_NAMES else ""
     Lead.objects.create(
         name=form.cleaned_data["name"].strip(), email=form.cleaned_data["email"],
         website=form.cleaned_data["website"].strip(), message=form.cleaned_data["message"].strip(),
         source=f"contact – {plan}" if plan else "contact",
     )
-    return redirect("/?sent=1#contact")
+    return redirect("/contact?sent=1" if anchor == "" else "/?sent=1#contact")
+
+
+@require_GET
+def legal_page(request, page: str):
+    # `page` comes from the URL pattern, which only routes the three known names.
+    return render(request, LEGAL_PAGES[page], {"updated": "19 December 2026"})
 
 
 @require_GET

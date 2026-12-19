@@ -1,0 +1,17 @@
+{% extends "_page.html" %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block title %}Confirm your order{% endblock %}
+{% block content %}
+<article class="paper stapled tilt-s report-sheet narrow" data-pin="0">
+  <span class="typed">ORDER {{ order.reference }}</span>
+  <h1>Confirm and pay</h1>
+  <dl class="order-sum">
+    <dt>Audit for</dt><dd>{{ order.website }}</dd>
+    <dt>Email</dt><dd>{{ order.email }}</dd>
+    {% if gst %}<dt>GST included</dt><dd class="num">{{ gst }}</dd>{% endif %}
+    <dt>Total</dt><dd class="num"><b>{{ total }}</b></dd>
+  </dl>
+  <p><a class="btn-accent" href="{{ order.razorpay_link_url }}" rel="noreferrer">Pay {{ total }} securely with Razorpay</a></p>
+  <p class="small muted-ink">You'll pay on Razorpay's hosted page and come straight back to your private report. This payment link expires in 24 hours. <a href="/audit">Start again</a> if you need to change anything.</p>
+</article>
+{% endblock %}
