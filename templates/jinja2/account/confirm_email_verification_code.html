@@ -1,0 +1,6 @@
+{% extends "account/_confirm_code.html" %}
+{% set action_url = url('account_email_verification_sent') %}
+{% block title %}Confirm your email{% endblock %}
+{% block heading %}Confirm your <em>email</em>{% endblock %}
+{% block intro %}<p class="on-wall-muted">We've sent a code to {{ email }}. Enter it to confirm the address is yours.</p>{% endblock %}
+{% block card_label %}EMAIL CONFIRMATION{% endblock %}

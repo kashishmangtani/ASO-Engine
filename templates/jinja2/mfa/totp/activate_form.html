@@ -1,0 +1,22 @@
+{% extends "account/_manage.html" %}
+{% from "account/_fields.html" import field, form_errors %}
+{% block title %}Set up an authenticator app{% endblock %}
+{% block card_label %}TWO-FACTOR · STEP 1 OF 2{% endblock %}
+{% block heading %}Set up an authenticator app{% endblock %}
+{% block card %}
+{% if request.user.is_staff %}<div class="msg msg--bad" role="alert">Staff accounts must turn on two-factor sign-in before using the site.</div>{% endif %}
+<ol class="steps">
+  <li>Open your authenticator app and add a new account.</li>
+  <li>Scan this QR code, or type the key below.</li>
+  <li>Enter the 6-digit code the app shows.</li>
+</ol>
+<p><img class="totp-qr" src="{{ totp_svg_data_uri }}" alt="QR code for your authenticator app" width="200" height="200"></p>
+<p class="small">Key: <code class="totp-secret">{{ form.secret }}</code></p>
+<form method="post" action="{{ url('mfa_activate_totp') }}" data-busy="Checking…">
+  {{ csrf_input }}
+  {{ form_errors(form) }}
+  {{ field(form["code"], "6-digit code") }}
+  <button class="btn-accent">Turn on two-factor sign-in</button>
+</form>
+<p class="fine">Next you'll get 10 recovery codes. Keep them somewhere safe: they're how you get in if you lose your phone.</p>
+{% endblock %}

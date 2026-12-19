@@ -54,6 +54,15 @@ Only the owner can do steps 1 to 3: they need your identity, card or KYC.
    **payment_link.paid**, secret from `openssl rand -hex 32`. Keep the secret.
 5. At [console.anthropic.com](https://console.anthropic.com), create an API key for the server.
 
+### 1c. Email: sign-up codes, sign-in codes and password resets
+Accounts send email (confirmation codes, sign-in codes, password reset codes, and notices when a password,
+email or 2FA setting changes). Use a transactional provider that offers SMTP, such as Resend or Postmark (doc 12).
+1. Create the account and add your domain. Add the SPF, DKIM and DMARC records it gives you in Cloudflare **DNS**
+   and wait until the provider shows the domain as verified (otherwise codes land in spam).
+2. Create SMTP credentials and put them in `.env`: `EMAIL_HOST`, `EMAIL_PORT` (587, or 465 for SSL),
+   `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and `DEFAULT_FROM_EMAIL` (e.g. `TopNotchListing <hello@topnotchlisting.com>`).
+   The site refuses to start in production without them. Locally, emails print to the console instead.
+
 ### 2. Oracle Cloud: the server
 1. Sign up at [cloud.oracle.com](https://cloud.oracle.com/free) with home region **India West (Mumbai)**.
 2. **Compute → Instances → Create**: image **Ubuntu 24.04**, shape **VM.Standard.A1.Flex** (Ampere, Always Free),
@@ -145,6 +154,8 @@ then runs the post-deploy security check (rule 17). A failed check fails the wor
 | List backups | `docker compose --profile backup run --rm --entrypoint rclone backup lsl r2:topnotch-backups/postgres/` |
 | Restore a backup (replaces current data) | `docker compose --profile backup run --rm --entrypoint restore.sh backup topnotch-YYYYMMDDTHHMMSSZ.dump.enc` |
 | Rotate a secret | Edit `.env`, then `docker compose up -d` |
+| Create a staff account | `docker compose exec web python manage.py createsuperuser` (asks for email and password). At first sign-in they confirm their email with a code and must set up 2FA before any page works |
+| Rotate `DJANGO_SECRET_KEY` | Set the new key and put the old one in `DJANGO_SECRET_KEY_FALLBACKS`, so sessions and 2FA keep working. Keep the old key there: 2FA secrets set up before the change stay encrypted with it |
 
 Practise a restore once before launch, and after any change to the database setup.
 

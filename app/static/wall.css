@@ -352,3 +352,21 @@ html { scroll-behavior: smooth; overflow-x: clip; }
   .audit-strip { flex-direction: column; align-items: flex-start; }
   .pricing-controls { justify-content: flex-start; }
 }
+
+/* ---------- account pages (sign in, sign up, 2FA) */
+.slip .field-error { color: var(--poster-alarm); font-size: var(--text-xs); font-weight: 600; margin: var(--space-1) 0 0; }
+.slip .btn-block { margin-top: var(--space-5); }
+.code-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
+.code-actions form { margin: 0; }
+.account-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin-bottom: var(--space-6); font-size: var(--text-sm); }
+.account-tabs a { color: var(--poster-wall-ink); }
+.slip h2 { font-size: var(--text-lg); margin: var(--space-6) 0 var(--space-2); }
+.steps { padding-left: var(--space-5); }
+.steps li { padding: var(--space-1) 0; color: var(--poster-muted); }
+.totp-qr { background: var(--poster-paper); padding: var(--space-2); border: 1px solid var(--poster-paper-edge); }
+.totp-secret { overflow-wrap: anywhere; font-size: var(--text-sm); }
+.recovery-codes { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-2); }
+.recovery-codes code { font-size: var(--text-base); letter-spacing: 0.05em; }
+.badge { display: inline-block; padding: 2px var(--space-2); border: 1px solid currentColor; font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--poster-muted); }
+.badge--good { color: var(--poster-found); }
+.badge--warn { color: var(--poster-stamp); }

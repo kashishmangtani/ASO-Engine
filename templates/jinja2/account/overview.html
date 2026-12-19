@@ -1,0 +1,14 @@
+{% extends "account/_manage.html" %}
+{% block title %}Your account{% endblock %}
+{% block card_label %}ACCOUNT{% endblock %}
+{% block heading %}Your account{% endblock %}
+{% block card %}
+<dl class="order-sum">
+  <dt>Email</dt><dd>{{ request.user.email }} · <a href="{{ url('account_email') }}">Change</a></dd>
+  {% if membership %}<dt>Company</dt><dd>{{ membership.organisation.name }} ({{ membership.get_role_display() }})</dd>{% endif %}
+  <dt>Password</dt><dd><a href="{{ url('account_change_password') }}">Change password</a></dd>
+  <dt>Two-factor</dt><dd>{% if mfa_enabled %}<span class="badge badge--good">On</span>{% else %}<span class="badge">Off</span>{% endif %} · <a href="{{ url('mfa_index') }}">{{ "Manage" if mfa_enabled else "Turn on" }}</a></dd>
+</dl>
+{% if not mfa_enabled %}<p class="small">Two-factor sign-in asks for a code from an authenticator app as well as your password. We recommend it for everyone.</p>{% endif %}
+<form method="post" action="{{ url('account_logout') }}">{{ csrf_input }}<button class="btn-line">Sign out</button></form>
+{% endblock %}

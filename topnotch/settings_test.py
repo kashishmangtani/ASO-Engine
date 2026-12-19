@@ -17,6 +17,10 @@ os.environ.setdefault("RAZORPAY_KEY_ID", "rzp_test_key")
 os.environ.setdefault("RAZORPAY_KEY_SECRET", "test-razorpay-key-secret")
 os.environ.setdefault("RAZORPAY_WEBHOOK_SECRET", "test-razorpay-webhook-secret")
 os.environ.setdefault("ANTHROPIC_API_KEY", "test-anthropic-key")
+os.environ.setdefault("EMAIL_HOST", "smtp.example.com")
+os.environ.setdefault("EMAIL_HOST_USER", "test-smtp-user")
+os.environ.setdefault("EMAIL_HOST_PASSWORD", "test-smtp-password")
+os.environ.setdefault("DEFAULT_FROM_EMAIL", "Test Agency <hello@example.com>")
 
 from .settings import *  # noqa: E402,F401,F403
 

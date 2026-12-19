@@ -1,0 +1,14 @@
+{% extends "account/_manage.html" %}
+{% block title %}Recovery codes{% endblock %}
+{% block card_label %}TWO-FACTOR · RECOVERY CODES{% endblock %}
+{% block heading %}Your recovery codes{% endblock %}
+{% block card %}
+<p class="small">Each code works once, instead of a code from your app. {{ unused_codes|length }} of {{ total_count }} left. Store them in a password manager or print them; don't keep them on the same phone as your authenticator app.</p>
+<ul class="recovery-codes">{% for code in unused_codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
+<p>
+  {% if can_download_codes %}<a class="btn-line btn-sm" href="{{ url('mfa_download_recovery_codes') }}">Download</a>{% endif %}
+  <button type="button" class="btn-line btn-sm" data-print>Print</button>
+  {% if can_generate_codes %}<a class="btn-line btn-sm" href="{{ url('mfa_generate_recovery_codes') }}">Make new codes</a>{% endif %}
+</p>
+<p><a class="btn-ink" href="{{ url('mfa_index') }}">Done</a></p>
+{% endblock %}
