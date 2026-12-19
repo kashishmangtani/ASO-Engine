@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "accounts",
     "core",
     "billing",
+    "service",
 ]
 
 MIDDLEWARE = [
@@ -255,6 +256,13 @@ RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
 # Claude writes the paid audit's fix plan.
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
 AUDIT_REPORT_MODEL = os.getenv("AUDIT_REPORT_MODEL", "claude-haiku-5-5").strip()
+
+# The service engine (doc 19): which AI assistants each tracking and fact-check run asks. A job fails,
+# naming the missing key, if any of these has no API key; it never quietly asks fewer assistants.
+SERVICE_ENGINE_CHOICES = ("claude", "chatgpt", "perplexity", "gemini")
+SERVICE_ENGINES = env_list("SERVICE_ENGINES") or list(SERVICE_ENGINE_CHOICES)
+if unknown := [e for e in SERVICE_ENGINES if e not in SERVICE_ENGINE_CHOICES]:
+    raise ImproperlyConfigured(f"SERVICE_ENGINES has unknown engines: {', '.join(unknown)}")
 
 # GST: not registered yet, so off. When switched on it is added to INR prices at checkout.
 GST_ENABLED = os.getenv("GST_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}

@@ -22,6 +22,7 @@ All business, product and go-to-market documents for the platform. Keep them upd
 | 16 | [Security rules & status](16-security.md) | The 19 mandatory security rules, how each is met, and the review routine | Current |
 | 17 | [Lead generator](17-lead-generator.md) | Segments (SaaS, doctors, investment banks, travel, accountants + suggested), workflow, scoring, compliance | Built (v1) |
 | 18 | [Deployment](18-deployment.md) | Oracle Cloud (free) + Cloudflare: setup steps, backups, routine operations, post-deploy check | Config ready |
+| 19 | [Service engine](19-service-engine.md) | Scheduled tracking, fact-checks, audits, plans and reports for each subscriber; plan limits; AI cost ledger; staff commands | Built |
 
 ## Conventions
 - Anything marked **TBD** is waiting on a decision. Once it's decided, update the document and add a row to the decisions log.

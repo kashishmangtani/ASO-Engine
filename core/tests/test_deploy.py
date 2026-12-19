@@ -19,7 +19,7 @@ class ComposeTests(SimpleTestCase):
     compose = (DEPLOY / "docker-compose.yml").read_text()
 
     def test_only_caddy_publishes_ports(self):
-        for name in ("web", "db", "redis", "backup"):
+        for name in ("web", "worker", "db", "redis", "backup"):
             self.assertNotIn("ports:", service_block(self.compose, name), name)
         self.assertIn('"443:443"', service_block(self.compose, "caddy"))
 
