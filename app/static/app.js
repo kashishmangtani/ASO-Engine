@@ -16,7 +16,24 @@
     var el = e.target;
     if (el && el.hasAttribute && el.hasAttribute("data-autosubmit") && el.form) el.form.submit();
   });
+  /* Pricing: Monthly / Half-yearly / Yearly switch. Every price is rendered by the server;
+     this only shows the chosen period and updates which plan the contact form receives. */
+  function showPeriod(period) {
+    document.querySelectorAll("[data-period]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-period") === period ? "true" : "false");
+    });
+    document.querySelectorAll("[data-period-show]").forEach(function (el) {
+      el.hidden = el.getAttribute("data-period-show") !== period;
+    });
+    document.querySelectorAll("[data-plan-" + period + "]").forEach(function (el) {
+      el.setAttribute("data-plan", el.getAttribute("data-plan-" + period));
+    });
+  }
+  document.querySelectorAll("[data-period-switch]").forEach(function (s) { s.hidden = false; });
+
   document.addEventListener("click", function (e) {
+    var period = e.target.closest && e.target.closest("[data-period]");
+    if (period) { showPeriod(period.getAttribute("data-period")); return; }
     var el = e.target.closest && e.target.closest("[data-print],[data-copy],[data-plan]");
     if (!el) return;
     if (el.hasAttribute("data-print")) { window.print(); return; }

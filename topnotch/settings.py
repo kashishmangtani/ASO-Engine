@@ -159,6 +159,24 @@ TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "")
 TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "")
 CAL_BOOKING_URL = os.getenv("CAL_BOOKING_URL", "").strip().rstrip("/")
 
+# Payments: Razorpay hosted Payment Links (no card data touches this server).
+RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "").strip()
+RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "").strip()
+RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
+
+# Claude writes the paid audit's fix plan.
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
+AUDIT_REPORT_MODEL = os.getenv("AUDIT_REPORT_MODEL", "claude-haiku-5-5").strip()
+
+# GST: not registered yet, so off. When switched on it is added to INR prices at checkout.
+GST_ENABLED = os.getenv("GST_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
+try:
+    GST_RATE_PERCENT = int(os.getenv("GST_RATE_PERCENT", "18"))
+except ValueError:
+    raise ImproperlyConfigured("GST_RATE_PERCENT must be a whole number, e.g. 18") from None
+if not 0 <= GST_RATE_PERCENT <= 100:
+    raise ImproperlyConfigured("GST_RATE_PERCENT must be between 0 and 100")
+
 # ------------------------------------------------------------------ refuse to start insecurely (rule 10)
 if IS_PRODUCTION:
     REQUIRED = {
@@ -167,6 +185,9 @@ if IS_PRODUCTION:
         "DATABASE_URL (postgres://...)": bool(DATABASE_URL),
         "REDIS_URL (shared rate limits and background jobs)": bool(REDIS_URL),
         "TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY (CAPTCHA on public forms)": bool(TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY),
+        "RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET (paid audit checkout)": bool(RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET),
+        "RAZORPAY_WEBHOOK_SECRET (verifies payment webhooks)": bool(RAZORPAY_WEBHOOK_SECRET),
+        "ANTHROPIC_API_KEY (paid audit fix plan)": bool(ANTHROPIC_API_KEY),
     }
     missing = [name for name, ok in REQUIRED.items() if not ok]
     if missing:
