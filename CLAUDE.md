@@ -29,3 +29,14 @@ Every change must follow all 19 rules. Details, current status and how each is i
 - New admin route? Put it under an admin prefix (`security.ADMIN_PREFIXES`) with `Depends(auth)`.
 - Fetching a user-supplied URL? Always go through `auditor.audit(..., public=True)` or the same SSRF guard.
 - Every pull request description includes a short "Security review" section covering the rules the change touches.
+
+## Django migration (approved 2026-12-19): conventions for new code
+The platform is moving from FastAPI (`app/`) to Django (`topnotch/` project, apps such as `core/`). Until the cutover PR, both exist; **all new features go in Django**. The 19 rules apply unchanged; their Django form:
+- Rule 2: every customer or admin view requires login (`login_required` / staff + 2FA). Public views are listed deliberately in the app's `urls.py` and covered by a test.
+- Rules 3, 5: validate with Django forms; every `CharField` has `max_length`; templates are Jinja2 (`templates/jinja2/`) with autoescape on; never `|safe` user input.
+- Rule 4: rate limit public, expensive and sign-in views with `django_ratelimit` (Redis cache in production).
+- Rule 6: use the ORM or parameterised `cursor.execute(sql, params)`. Never format SQL strings.
+- Rules 9, 10, 18: settings are secure by default (`APP_ENV=production`); `topnotch/settings.py` refuses to start without secrets; CSP via django-csp, no inline scripts; `manage.py check --deploy` must pass in CI.
+- Rule 8: public links use random tokens; every customer query filters by the signed-in user's organisation.
+- Rule 11: Turnstile + honeypot (`core/security.is_human`) on every public form, plus Django CSRF (`{{ csrf_input }}` in each form).
+- Tests: `DJANGO_SETTINGS_MODULE=topnotch.settings_test python manage.py test` (production settings, Postgres). Run it, `pytest -q tests/` and `pip-audit -r requirements.txt` before each commit.

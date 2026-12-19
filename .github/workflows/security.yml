@@ -10,6 +10,15 @@ permissions:
 jobs:
   tests-and-audit:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: topnotch
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,5 +27,20 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - name: Security tests (auth on every route, CSRF, CORS, headers, CAPTCHA, rate limits…)
         run: python -m pytest -q tests/
+      - name: Django tests (production settings, Postgres)
+        env:
+          DJANGO_SETTINGS_MODULE: topnotch.settings_test
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/topnotch
+        run: python manage.py test --noinput
+      - name: Django deploy checks
+        env:
+          DJANGO_SETTINGS_MODULE: topnotch.settings_test
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/topnotch
+        run: python manage.py check --deploy --fail-level WARNING
+      - name: Missing migrations
+        env:
+          DJANGO_SETTINGS_MODULE: topnotch.settings_test
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/topnotch
+        run: python manage.py makemigrations --check --dry-run
       - name: Vulnerable package audit
         run: pip-audit -r requirements.txt

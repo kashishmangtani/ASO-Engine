@@ -7,3 +7,11 @@ anthropic==2.12.0
 httpx2==2.13.1
 beautifulsoup4==4.15.0
 markdown-it-py==4.3.0
+
+# Django (migration approved 2026-12-19). FastAPI above stays until the cutover PR.
+Django==5.2.20
+psycopg[binary]==3.3.10
+django-csp==4.0
+django-ratelimit==4.1.0
+argon2-cffi==25.1.0
+redis==8.2.1

@@ -1,0 +1,33 @@
+"""Jinja2 environment for Django: autoescape stays on; only safe helpers are exposed."""
+import json
+import time
+
+from django.conf import settings
+from django.templatetags.static import static
+from django.urls import reverse
+from jinja2 import Environment
+from markdown_it import MarkdownIt
+
+_md = MarkdownIt("commonmark", {"html": False}).enable("table")  # rule 5: never render raw HTML
+
+
+def _fromjson(value):
+    try:
+        return json.loads(value) if isinstance(value, str) else (value or {})
+    except ValueError:
+        return {}
+
+
+def environment(**options) -> Environment:
+    env = Environment(**options)
+    env.globals.update(
+        static=static,
+        url=reverse,
+        agency=settings.AGENCY_NAME,
+        agency_email=settings.AGENCY_EMAIL,
+        turnstile_site_key=settings.TURNSTILE_SITE_KEY,
+        year=time.strftime("%Y"),
+    )
+    env.filters["fromjson"] = _fromjson
+    env.filters["markdown"] = _md.render
+    return env

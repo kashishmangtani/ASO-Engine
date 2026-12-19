@@ -1,0 +1,22 @@
+"""
+Test settings: the real production configuration, with throwaway secrets.
+
+Tests therefore prove production behaviour (HTTPS redirect, secure cookies, CAPTCHA required).
+Postgres comes from TEST_DATABASE_URL (CI runs a Postgres service).
+"""
+import os
+
+os.environ["APP_ENV"] = "production"
+os.environ.setdefault("DJANGO_SECRET_KEY", "test-" + "x" * 60)
+os.environ.setdefault("ALLOWED_HOSTS", "testserver,www.example.com")
+os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "postgres://postgres:postgres@localhost:5432/topnotch")
+os.environ.setdefault("REDIS_URL", "redis://localhost:6379/9")
+os.environ.setdefault("TURNSTILE_SITE_KEY", "test-site-key")
+os.environ.setdefault("TURNSTILE_SECRET_KEY", "test-secret-key")
+
+from .settings import *  # noqa: E402,F401,F403
+
+# One process, no Redis needed in tests.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+SILENCED_SYSTEM_CHECKS = ["django_ratelimit.E003", "django_ratelimit.W001"]
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # speed only; production uses Argon2

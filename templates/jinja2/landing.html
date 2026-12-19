@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en" data-palette="ink-gold">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ agency }} · Get your business recommended by AI assistants</title>
+<meta name="description" content="AI search optimisation (GEO) for businesses. We track what ChatGPT, Claude, Gemini and Perplexity say about your brand and fix what keeps you out of their answers.">
+<meta property="og:title" content="Is your business missing from AI answers?">
+<meta property="og:description" content="Free AI visibility check: see if AI assistants can find and recommend your business.">
+<link rel="preload" href="/static/fonts/Newsreader-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/wall.css">
+<link rel="stylesheet" href="/static/poster-hero.css">
+<script src="/static/wall.js"></script>
+<script src="/static/app.js" defer></script>
+{% if turnstile_site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
+</head>
+<body class="wall-site">
+
+<nav class="wall-nav" aria-label="Main">
+  <div class="wrap bar">
+    <a href="/" class="brand"><span class="brand-mark"></span>{{ agency }}</a>
+    <div class="links">
+      <a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+      <a href="#check" class="btn-accent btn-sm" data-prefill>Free AI check</a>
+    </div>
+  </div>
+</nav>
+
+<header class="poster-hero" data-poster-hero>
+  <div class="wrap hero-wrap">
+    <div>
+      <span class="eyebrow">AI search optimisation</span>
+      <h1>Is your business <em>missing</em> from AI answers?</h1>
+      <p class="lead">Customers now ask AI assistants which business to choose, and the answer names only a few. If it doesn't name you, you never hear from them. We find out why and fix it.</p>
+      <div class="name-row">
+        <label for="poster-name">Your business name</label>
+        <input id="poster-name" maxlength="28" autocomplete="organization" placeholder="e.g. Back Bay Dermatology">
+        <p class="hint">Type it to see your poster. Nothing is sent until you run the check.</p>
+      </div>
+      <div class="cta-row">
+        <a href="#check" class="btn-accent" data-prefill>Run your free AI check</a>
+        <button type="button" class="link-arrow" id="poster-download">Download your poster</button>
+      </div>
+    </div>
+
+    <div class="poster-stage">
+      <div class="poster-scale">
+        <div class="poster">
+          <div class="shadow"></div>
+          <div class="paper" role="img" aria-label="Illustration: a missing poster for your business. Last seen on page 1 of Google, not seen in any AI answer.">
+            <svg class="paper-tex" width="600" height="860" aria-hidden="true" focusable="false">
+              <filter id="paper-fibre" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="11"/>
+                <feColorMatrix values="0 0 0 0 0.55  0 0 0 0 0.5  0 0 0 0 0.42  0 0 0 0.35 0"/></filter>
+              <filter id="paper-stain" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="5"/>
+                <feColorMatrix values="0 0 0 0 0.75  0 0 0 0 0.68  0 0 0 0 0.52  0 0 0 0.5 0"/></filter>
+              <rect width="600" height="860" filter="url(#paper-stain)"/>
+              <rect width="600" height="860" filter="url(#paper-fibre)"/>
+            </svg>
+            <div aria-hidden="true">
+              <p class="p missing"><span>MISSING</span></p>
+              <div class="p photo">
+                <svg viewBox="0 0 460 250" focusable="false">
+                  <rect class="frame" x="2" y="2" width="456" height="246" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="10 8" pathLength="1000"/>
+                  <g class="shop" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+                    <path pathLength="100" stroke-dasharray="100 100" d="M90 210 H370"/>
+                    <path pathLength="100" stroke-dasharray="100 100" d="M120 210 V110 H340 V210"/>
+                    <path pathLength="100" stroke-dasharray="100 100" d="M105 110 L125 70 H335 L355 110 Z"/>
+                    <path pathLength="100" stroke-dasharray="100 100" d="M125 70 L145 110 M165 70 L185 110 M205 70 L225 110 M245 70 L265 110 M285 70 L305 110"/>
+                    <path pathLength="100" stroke-dasharray="100 100" d="M150 210 V140 H200 V210 M240 140 H310 V185 H240 Z"/>
+                  </g>
+                  <text class="qmark" x="275" y="176" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="38" fill="currentColor">?</text>
+                </svg>
+              </div>
+              <p class="p photo-cap"><span data-type>NO PHOTO ON FILE</span></p>
+              <p class="p pname"><span class="pname-t" data-type>YOUR BUSINESS</span><i class="caret"></i></p>
+              <p class="p line l1"><span data-type>LAST SEEN: page 1 of Google</span></p>
+              <p class="p line l2"><span data-type>NOT SEEN: in any AI answer</span></p>
+              <p class="p line l3"><span data-type>IF FOUND: run a free AI check</span></p>
+              <div class="cut"></div>
+            </div>
+            <div class="tabs" aria-hidden="true">{% for i in range(8) %}<span class="tab"><b>Free AI check</b></span>{% endfor %}</div>
+          </div>
+          <div class="stamp" aria-hidden="true">NOT IN THE AI ANSWER<small>CHECKED BY CUSTOMERS, DAILY</small></div>
+          <i class="staple st0"></i><i class="staple st1"></i><i class="staple st2"></i><i class="staple st3"></i>
+        </div>
+      </div>
+      <span class="poster-label">Illustration</span>
+    </div>
+  </div>
+</header>
+<script src="/static/poster-hero.js"></script>
+
+<main>
+<!-- ============================== HOW: index cards -->
+<section class="wall-section" id="how">
+  <div class="wrap">
+    <div class="wall-head">
+      <span class="eyebrow">How it works</span>
+      <h2>How we put you back <em>on the map</em></h2>
+      <p>Three steps, repeated every month, because AI answers keep changing.</p>
+    </div>
+    <div class="grid3">
+      <article class="paper paper--card taped tilt-l step-card" data-pin="0">
+        <span class="typed">STEP 01</span>
+        <h3>Measure your AI visibility</h3>
+        <p>We ask ChatGPT, Claude, Gemini and Perplexity the real questions your customers ask, and record who gets recommended, in what order, and which websites are cited as sources.</p>
+      </article>
+      <article class="paper paper--card taped tilt-r step-card" data-pin="160">
+        <span class="typed">STEP 02</span>
+        <h3>Fix what holds you back</h3>
+        <p>We audit your site the way AI crawlers see it: blocked bots, missing structured data, content AI can't quote. Then we fix it and create content built to be cited.</p>
+      </article>
+      <article class="paper paper--card taped tilt-s step-card" data-pin="320">
+        <span class="typed">STEP 03</span>
+        <h3>Track and report monthly</h3>
+        <p>AI answers change constantly. We re-test every week, watch your competitors, and send a clear monthly report showing how your visibility is moving.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== THE SHIFT: evidence -->
+<section class="wall-section">
+  <div class="wrap">
+    <div class="wall-head">
+      <span class="eyebrow">The evidence</span>
+      <h2>Search is turning into a conversation, and AI picks <em>the winners</em></h2>
+      <p>When someone asks an AI assistant for a recommendation, they don't get ten blue links. They get a short answer naming a few businesses. If you're not in that answer, you never get a chance.</p>
+    </div>
+    <div class="grid3">
+      <article class="paper stapled tilt-r evidence" data-pin="0">
+        <span class="typed">EXHIBIT A</span>
+        <h3>Customers ask AI first</h3>
+        <p>More buyers now research with AI assistants and Google's AI Overviews before they visit a single website.</p>
+      </article>
+      <article class="paper stapled tilt-s evidence" data-pin="160">
+        <span class="typed">EXHIBIT B</span>
+        <h3>Only a few names make the cut</h3>
+        <p>An AI answer usually recommends just a handful of businesses. Being on page one of Google no longer guarantees you're one of them.</p>
+      </article>
+      <article class="paper stapled tilt-l evidence" data-pin="320">
+        <span class="typed">EXHIBIT C</span>
+        <h3>You can't see what AI says</h3>
+        <p>There's no "AI Search Console". Most businesses have no idea whether AI recommends them, ignores them, or recommends their competitors.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== WHAT YOU GET: the case file -->
+<section class="wall-section">
+  <div class="wrap">
+    <div class="paper stapled tilt-rr case-file" data-pin="0">
+      <div class="head">
+        <div><span class="typed">CASE FILE · WHAT YOU GET</span><h2>Everything you need to be found</h2></div>
+        <span class="stamp-mark" data-stamp>Every month</span>
+      </div>
+      <ul class="checklist">
+        <li><span class="box" aria-hidden="true"></span><div><b>AI visibility score</b><p>The share of relevant AI answers that mention your brand, tracked across every major assistant.</p></div></li>
+        <li><span class="box" aria-hidden="true"></span><div><b>Competitor share of voice</b><p>How often AI recommends you compared with each of your competitors.</p></div></li>
+        <li><span class="box" aria-hidden="true"></span><div><b>Citation tracking</b><p>When AI links to your website as a source, and which sites it trusts instead.</p></div></li>
+        <li><span class="box" aria-hidden="true"></span><div><b>AI-readiness audit</b><p>A 17-point technical check: AI crawler access, schema markup, llms.txt, content structure and trust signals.</p></div></li>
+        <li><span class="box" aria-hidden="true"></span><div><b>AI-optimised content</b><p>Pages and FAQs written to answer customer questions directly, the way AI likes to quote them.</p></div></li>
+        <li><span class="box" aria-hidden="true"></span><div><b>Monthly report</b><p>A clear, jargon-free report with your progress, what we did, and what's next.</p></div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== FREE CHECK: the tear-off slip -->
+<section class="wall-section" id="check">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Free tool</span>
+      <h2>Is your website ready to be <em>found</em> by AI?</h2>
+      <p class="on-wall-muted">Get an instant AI-readiness score. We check whether AI crawlers can reach your site, whether your content is structured so AI can understand and quote it, and what to fix first.</p>
+      <ul class="ticks">
+        <li>Takes about 20 seconds</li>
+        <li>Checks 17 AI-readiness factors</li>
+        <li>No credit card, no obligation</li>
+      </ul>
+    </div>
+    <form class="paper paper--card stapled tilt-r slip" method="post" action="/check" data-busy="Checking your website…" data-pin="0">
+      {{ csrf_input }}
+      <span class="typed">FREE AI CHECK · REPORT A SIGHTING</span>
+      {% if error and where != 'contact' %}<div class="msg msg--bad" role="alert">{{ error }}</div>{% endif %}
+      <label for="check-website">Your website</label>
+      <input id="check-website" name="website" required maxlength="300" placeholder="yourbusiness.com" autocomplete="url">
+      <label for="check-name">Business name</label>
+      <input name="name" id="check-name" maxlength="200" placeholder="Your Business Ltd" autocomplete="organization">
+      <label for="check-email">Email for your results</label>
+      <input id="check-email" name="email" type="email" required maxlength="254" placeholder="you@yourbusiness.com" autocomplete="email">
+      {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div>{% endif %}
+      <input type="text" name="company_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn-accent btn-block">Run my free check</button>
+      <p class="fine">We'll only use your email to send your results and follow up about them.</p>
+    </form>
+  </div>
+</section>
+
+<!-- ============================== PRICING: price tags -->
+<section class="wall-section" id="pricing">
+  <div class="wrap">
+    <div class="wall-head">
+      <span class="eyebrow">Pricing</span>
+      <h2>Start with an audit. Stay found with a <em>monthly plan</em>.</h2>
+      <p>Most clients begin with a one-time audit to get a baseline and a plan, then move to a monthly plan. AI answers change every week, so visibility has to be maintained.</p>
+    </div>
+    <div class="tags">
+      {% for p in pricing %}
+      <div class="paper paper--card price-tag {{ 'featured' if p.featured }} {{ ['tilt-l', 'tilt-rr', 'tilt-r'][loop.index0 % 3] }}" data-pin="{{ loop.index0 * 160 }}">
+        {% if p.featured %}<span class="stamp-mark" data-stamp>Most popular</span>{% endif %}
+        <h3>{{ p.name }}</h3>
+        <p class="small">{{ p.tagline }}</p>
+        <div class="price">{{ currency }}{{ p.price }}<span>{{ p.period }}</span></div>
+        <ul>{% for f in p.features %}<li>{{ f }}</li>{% endfor %}</ul>
+        <a class="{{ 'btn-accent' if p.featured else 'btn-line' }} btn-block" href="{{ booking_url or '#contact' }}" {% if booking_url %}target="_blank" rel="noopener"{% else %}data-plan="{{ p.name }}"{% endif %}>{{ p.cta }}</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ============================== FAQ: a typed notice -->
+<section class="wall-section" id="faq">
+  <div class="wrap">
+    <div class="paper stapled tilt-s notice" data-pin="0">
+      <span class="typed">NOTICE · QUESTIONS, ANSWERED</span>
+      <h2>Before you call</h2>
+      <details open><summary>Is this a one-time service or ongoing?</summary>
+        <p>Both. The <b>AI Search Audit</b> is a one-time project: you get a baseline, a technical audit and a prioritised plan, and you can implement it yourself. But AI answers aren't fixed. Models are updated, they search the web fresh for each question, and your competitors are optimising too. That's why most clients continue on a <b>monthly plan</b>, where we implement the fixes, publish new content, track your visibility every week and report each month.</p></details>
+      <details><summary>How is this different from SEO?</summary>
+        <p>Traditional SEO gets you ranked in Google's list of links. AI search optimisation (also called GEO or AEO) gets you <i>named in the answer</i> that an AI assistant writes. The two overlap, since good SEO helps, but AI assistants also weigh things like structured data, clear quotable answers, mentions on trusted third-party sites, and whether their crawlers are allowed on your site.</p></details>
+      <details><summary>How long until I see results?</summary>
+        <p>Technical fixes such as unblocking AI crawlers and adding structured data can show up within weeks for AI assistants that search the web live, like Perplexity and ChatGPT search. Building broader authority through content and citations typically takes 2 to 6 months. We track every week so you can see the trend.</p></details>
+      <details><summary>Which AI platforms do you track?</summary>
+        <p>ChatGPT, Claude, Google Gemini and Perplexity. The same work also helps with Google's AI Overviews and Microsoft Copilot.</p></details>
+      <details><summary>Can you guarantee AI will recommend me?</summary>
+        <p>No one can honestly guarantee what an AI says, and you should be wary of anyone who does. What we do guarantee is transparency: you'll see exactly what AI says about you each month, what we changed, and how your numbers are moving.</p></details>
+      <details><summary>Do I need to rebuild my website?</summary>
+        <p>Almost never. Most improvements are additions: structured data, FAQ sections, an llms.txt file, robots.txt changes and new content. We work with WordPress, Shopify, Webflow, Wix and custom sites.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== CONTACT -->
+<section class="wall-section" id="contact">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Get started</span>
+      <h2>Let's find out what AI <em>says about you</em></h2>
+      <p class="on-wall-muted">Tell us a little about your business and we'll get back to you within one business day with next steps.</p>
+      {% if booking_url %}<p><a class="btn-accent" href="{{ booking_url }}" target="_blank" rel="noopener">Book a 20-minute call</a></p>{% endif %}
+      <p class="on-wall-muted">Or email <a href="mailto:{{ agency_email }}">{{ agency_email }}</a></p>
+    </div>
+    <form class="paper paper--card taped tilt-l slip" method="post" action="/contact" data-pin="0">
+      {{ csrf_input }}
+      <span class="typed">MESSAGE · WE REPLY WITHIN ONE BUSINESS DAY</span>
+      {% if error and where == 'contact' %}<div class="msg msg--bad" role="alert">{{ error }}</div>{% endif %}
+      {% if sent %}<div class="msg msg--good" role="status">Thanks! We've got your message and will be in touch shortly.</div>{% endif %}
+      <div class="two"><div><label for="c-name">Name</label><input id="c-name" name="name" maxlength="200" autocomplete="name"></div>
+      <div><label for="c-email">Email</label><input id="c-email" name="email" type="email" required maxlength="254" autocomplete="email"></div></div>
+      <label for="c-website">Website</label><input id="c-website" name="website" maxlength="300" placeholder="yourbusiness.com">
+      <input type="hidden" name="plan" id="plan">
+      <label for="c-message">What would you like help with?</label><textarea id="c-message" name="message" rows="4" maxlength="5000" placeholder="e.g. We're a dermatology clinic in Boston and want to show up when people ask AI for a dermatologist."></textarea>
+      {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div>{% endif %}
+      <input type="text" name="company_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn-ink btn-block">Send message</button>
+    </form>
+  </div>
+</section>
+</main>
+
+<a class="follow-tab" href="#check" data-follow-tab data-prefill aria-label="Run your free AI check"><span aria-hidden="true">Free AI check</span></a>
+
+<footer class="wall-footer">
+  <div class="wrap bar">
+    <a href="/" class="brand"><span class="brand-mark"></span>{{ agency }}</a>
+    <div>© {{ year }} {{ agency }} · AI search optimisation</div>
+  </div>
+</footer>
+</body>
+</html>
