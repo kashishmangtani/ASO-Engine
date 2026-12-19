@@ -84,10 +84,10 @@ class PricingTests(Base):
     def test_exact_prices_and_true_savings(self):
         usd = {c["key"]: c for c in pricing.plan_cards("USD")}
         starter = {o["period"]: o for o in usd["starter"]["options"]}
-        self.assertEqual(starter["monthly"]["per_month"], "$10.99")
-        self.assertEqual(starter["half_yearly"]["billed"], "$59.94")
-        self.assertEqual(starter["yearly"]["billed"], "$107.88")
-        self.assertEqual((starter["half_yearly"]["savings"], starter["yearly"]["savings"]), (9, 18))
+        self.assertEqual(starter["monthly"]["per_month"], "$12.50")
+        self.assertEqual(starter["half_yearly"]["billed"], "$65.94")
+        self.assertEqual(starter["yearly"]["billed"], "$119.88")
+        self.assertEqual((starter["half_yearly"]["savings"], starter["yearly"]["savings"]), (12, 20))
         pro = {o["period"]: o for o in usd["pro"]["options"]}
         self.assertEqual((pro["half_yearly"]["billed"], pro["yearly"]["billed"]), ("$161.94", "$287.88"))
         self.assertEqual((pro["half_yearly"]["savings"], pro["yearly"]["savings"]), (10, 20))
@@ -95,7 +95,8 @@ class PricingTests(Base):
         inr = {c["key"]: c for c in pricing.plan_cards("INR")}
         s = {o["period"]: o for o in inr["starter"]["options"]}
         self.assertEqual((s["monthly"]["per_month"], s["half_yearly"]["billed"], s["yearly"]["billed"]),
-                         ("₹999", "₹5,394", "₹9,588"))
+                         ("₹1,149", "₹5,994", "₹10,788"))
+        self.assertEqual((s["half_yearly"]["savings"], s["yearly"]["savings"]), (13, 21))
         p = {o["period"]: o for o in inr["pro"]["options"]}
         self.assertEqual((p["half_yearly"]["billed"], p["yearly"]["billed"]), ("₹14,994", "₹26,988"))
         self.assertEqual((p["half_yearly"]["savings"], p["yearly"]["savings"]), (10, 19))   # 19.65% rounded down
@@ -116,19 +117,19 @@ class PricingTests(Base):
 
     def test_currency_whitelist_and_detection(self):
         r = self.get("/", HTTP_CF_IPCOUNTRY="IN")
-        self.assertContains(r, "₹999")
-        self.assertNotContains(r, "$10.99")
+        self.assertContains(r, "₹1,149")
+        self.assertNotContains(r, "$12.50")
         r = self.get("/", HTTP_CF_IPCOUNTRY="US")
-        self.assertContains(r, "$10.99")
+        self.assertContains(r, "$12.50")
         r = self.get("/?cur=inr", HTTP_CF_IPCOUNTRY="US")          # manual switch wins and is saved
-        self.assertContains(r, "₹999")
+        self.assertContains(r, "₹1,149")
         self.assertEqual(r.cookies["cur"].value, "INR")
         self.assertTrue(r.cookies["cur"]["httponly"] and r.cookies["cur"]["secure"])
         r = self.get("/", HTTP_CF_IPCOUNTRY="US")                    # remembered from the cookie
-        self.assertContains(r, "₹999")
+        self.assertContains(r, "₹1,149")
         self.client.cookies.clear()
         r = self.get("/?cur=eur<script>", HTTP_CF_IPCOUNTRY="US")  # not whitelisted: ignored, not reflected
-        self.assertContains(r, "$10.99")
+        self.assertContains(r, "$12.50")
         self.assertNotIn("cur", r.cookies)
         self.assertNotContains(r, "eur<script>")
 
