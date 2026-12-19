@@ -5,12 +5,11 @@ All amounts are integers in the currency's smallest unit (cents / paise), exactl
 founder: no floats, no rounding. Savings percentages and "billed" totals are calculated from these
 numbers, never typed in, and savings are rounded DOWN so they never overstate.
 
-The done-for-you packages (app/config.py PRICING) are kept alongside the self-serve plans.
+Every plan is a done-for-you service: our team tracks, fixes and reports for the client. What each plan
+includes is set once in PLAN_CONTENTS; the pricing page is written from it, and the service engine will
+enforce the same numbers as limits.
 """
 from django.conf import settings
-
-from app.config import CURRENCY as PACKAGE_CURRENCY  # noqa: F401  (moves here at cutover)
-from app.config import PRICING as PACKAGES  # noqa: F401
 
 USD, INR = "USD", "INR"
 CURRENCIES = (USD, INR)                      # whitelist (rule 3)
@@ -25,7 +24,15 @@ PERIODS = (
 )
 PERIOD_MONTHS = {p["key"]: p["months"] for p in PERIODS}
 
-# Per-month price for each billing period. Limits for unbuilt features stay hidden until built.
+# What we deliver each month on each plan (owner-approved starting amounts, 2026-12-19; to be revised
+# from measured AI costs). The service engine enforces these numbers as limits.
+PLAN_CONTENTS = {
+    "starter": {"questions_per_week": 10, "factchecks_per_month": 1, "articles_per_month": 1},
+    "pro": {"questions_per_week": 30, "factchecks_per_month": 2, "articles_per_month": 2},
+    "enterprise": {"questions_per_week": 100, "factchecks_per_month": 4, "articles_per_month": 5},
+}
+
+# Per-month price for each billing period.
 PLANS = (
     {
         "key": "starter", "name": "Starter", "featured": False, "contact_sales": False,
@@ -56,9 +63,19 @@ PLANS = (
 # The one-off website audit: the only thing sold at checkout in this release.
 AUDIT_PRICE = {USD: 650, INR: 59900}
 
-# Plan values the contact form accepts (rule 3): done-for-you packages, plus each plan and period.
+# The AI Search Audit: a one-off done-for-you project, ending in a 45-minute growth-plan session.
+# Priced in US dollars only until the owner sets a rupee price; booked through the contact form until
+# checkout for it is built.
+SEARCH_AUDIT = {
+    "name": "AI Search Audit",
+    "price": {USD: 7999},
+    "questions": 20,
+    "session_minutes": 45,
+}
+
+# Plan values the contact form accepts (rule 3): each plan and period, plus the AI Search Audit.
 PLAN_NAMES = frozenset(
-    [p["name"] for p in PACKAGES]
+    [SEARCH_AUDIT["name"]]
     + [f"{plan['name']} – {period['label']}" for plan in PLANS for period in PERIODS]
 )
 
@@ -74,6 +91,42 @@ def format_money(minor: int, currency: str) -> str:
 def savings_percent(per_month: int, monthly: int) -> int:
     """True saving against paying monthly, rounded down so it is never overstated."""
     return (monthly - per_month) * 100 // monthly
+
+
+def _times_a_month(n: int, thing: str) -> str:
+    return f"{thing}, every month" if n == 1 else f"{thing}, {n} times a month"
+
+
+def plan_includes(key: str) -> list[str]:
+    """What the plan card lists, written from PLAN_CONTENTS so the page and the limits never differ."""
+    c = PLAN_CONTENTS[key]
+    articles = c["articles_per_month"]
+    items = [
+        f"{c['questions_per_week']} customer questions tracked every week in ChatGPT, Claude, Perplexity and Gemini",
+        "We fix your website for AI: schema, FAQs, llms.txt and crawler access",
+        f"{articles} AI-optimised article{'s' if articles != 1 else ''} written for you each month",
+        _times_a_month(c["factchecks_per_month"], "Fact-check of what AI says about you"),
+        "Competitor comparison, action plan and report every month",
+    ]
+    if key == "enterprise":
+        items.append("Several locations, brands or products")
+    return items
+
+
+def search_audit_card() -> dict:
+    """The AI Search Audit card: price in US dollars only (see SEARCH_AUDIT)."""
+    return {
+        **SEARCH_AUDIT,
+        "price_display": format_money(SEARCH_AUDIT["price"][USD], USD),
+        "includes": [
+            f"Up to {SEARCH_AUDIT['questions']} customer questions tested in ChatGPT, Claude, Perplexity and Gemini",
+            "How often AI recommends you compared with your competitors",
+            "Fact-check of what AI says about your business",
+            "Website AI-readiness check: all 17 checks",
+            "A prioritised growth plan for the next 90 days",
+            f"A {SEARCH_AUDIT['session_minutes']}-minute one-to-one session where we walk you through your growth plan",
+        ],
+    }
 
 
 def plan_cards(currency: str) -> list[dict]:
@@ -93,7 +146,7 @@ def plan_cards(currency: str) -> list[dict]:
                 "savings": savings_percent(per_month, prices[MONTHLY]),
                 "plan_value": f"{plan['name']} – {period['label']}",
             })
-        cards.append({**plan, "options": options})
+        cards.append({**plan, "options": options, "includes": plan_includes(plan["key"])})
     return cards
 
 

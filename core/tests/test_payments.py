@@ -140,8 +140,33 @@ class PricingTests(Base):
         self.assertEqual(html.count(">Get started</a>"), 2)
         self.assertEqual(html.count(">Contact sales</a>"), 1)
         self.assertNotIn("trial", html.lower().replace("no free trial", ""))
-        self.assertIn("AI Search Audit", html)           # done-for-you packages kept
         self.assertIn('href="/audit"', html)
+
+    def test_plans_are_done_for_you_with_contents_from_one_place(self):
+        html = self.get("/", HTTP_CF_IPCOUNTRY="US").content.decode()
+        for key, c in pricing.PLAN_CONTENTS.items():
+            self.assertIn(f"{c['questions_per_week']} customer questions tracked every week", html)
+            self.assertEqual(pricing.plan_includes(key)[0].split()[0], str(c["questions_per_week"]))
+        self.assertIn("2 AI-optimised articles written for you each month", html)
+        self.assertIn("1 AI-optimised article written for you each month", html)
+        self.assertIn("Several locations, brands or products", html)
+        for gone in ("Growth", "Authority", "$497", "$1,499"):
+            self.assertNotIn(gone, html)
+
+    def test_search_audit_card_is_79_99_with_45_minute_session(self):
+        for country in ("US", "IN"):
+            html = self.get("/", HTTP_CF_IPCOUNTRY=country).content.decode()
+            self.assertIn("$79.99", html)
+            self.assertIn("45-minute one-to-one session", html)
+            self.assertIn('data-plan="AI Search Audit"', html)
+        self.assertIn("AI Search Audit", pricing.PLAN_NAMES)
+        self.assertNotIn("Growth", pricing.PLAN_NAMES)
+
+    @mock.patch("core.security.verify_turnstile", return_value=True)
+    def test_contact_accepts_search_audit(self, _captcha):
+        from core.models import Lead
+        self.post("/contact", {"email": "a@example.com", "plan": "AI Search Audit", "cf-turnstile-response": "t"})
+        self.assertEqual(Lead.objects.get().source, "contact – AI Search Audit")
 
     @mock.patch("core.security.verify_turnstile", return_value=True)
     def test_contact_accepts_plan_with_period(self, _captcha):

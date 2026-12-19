@@ -1,49 +1,20 @@
 # 05 · Offer & Pricing
 
-**Status: package structure drafted; prices to be decided by the owner.**
-When decided, update `PRICING` in `app/config.py`. That changes the website's pricing section. Then log the decision in doc 10.
+**Status: service menu decided 2026-12-19 (owner).** Every plan is done for you: our team tracks, fixes and reports. Prices and plan contents live in `core/pricing.py` (`PLANS`, `PLAN_CONTENTS`, `SEARCH_AUDIT`); the pricing page is written from them. Costing: the "TopNotchListing costing by offer" sheet (AI, search and payment fees only; the owner's time is not counted).
 
-> The website currently shows **placeholder prices**. Replace them before launch.
-
-## Package ladder
-| Step | Package | Type | Purpose |
+## The menu
+| Offer | Type | Price | What the client gets |
 |---|---|---|---|
-| 0 | Free AI visibility check | Free, automated | Lead magnet; starts conversations |
-| 1 | AI Search Audit | One-time | Low-risk first purchase; proves value; leads to a retainer |
-| 2 | Growth plan | Monthly retainer | Core offer: implement, create content, track, report |
-| 3 | Authority plan | Monthly retainer | Competitive categories; more content, PR and calls |
-| + | Add-ons | One-time | Extra content, extra locations or products, schema build, llms.txt setup |
-| P | Agency partner (white-label) | Wholesale / revenue share | Agencies resell under their brand |
+| Free AI visibility check | Free, automated | Free | Website check with a private result link |
+| Website AI-readiness audit | One-off, self-serve | $6.50 / ₹599 | All 17 checks explained and a fix plan; pay at checkout |
+| **AI Search Audit** | One-off, done for you | **$79.99** (USD only for now) | Up to 20 questions tested in 4 AI assistants, competitor comparison, fact-check, 17-check website audit, 90-day growth plan, and a **45-minute one-to-one session** walking the client through the plan |
+| **Starter** | Monthly service | $10.99 / ₹999 a month (less half-yearly or yearly) | 10 questions tracked weekly, 1 fact-check and 1 article a month, website fixes, monthly action plan and report |
+| **Pro** | Monthly service | $29.99 / ₹2,799 a month | 30 questions weekly, 2 fact-checks and 2 articles a month, plus everything in Starter |
+| **Enterprise** | Monthly service (contact sales) | $79.99 / ₹7,499 a month | 100 questions weekly, 4 fact-checks and 5 articles a month, several locations, brands or products |
 
-## Deliverables per package (edit freely)
+Growth and Authority were removed on 2026-12-19. Plan contents are starting amounts, to be revised from measured AI costs once the service engine records them (redevelopment phase 7).
 
-### AI Search Audit (one-time)
-- AI visibility baseline across 4 AI assistants (up to `[N]` customer questions)
-- Competitor share-of-voice comparison (up to `[N]` competitors)
-- AI-readiness audit of `[N]` key pages
-- Claude-assisted, human-reviewed prioritised 90-day action plan
-- White-label PDF report + `[60]`-minute strategy call
-- **Price:** `[TBD]`. Option: credit the audit fee against the first month if they sign a retainer within `[14]` days.
-
-### Growth (monthly)
-- Everything in the Audit at kickoff
-- `[N]` questions tracked weekly across 4 AI assistants
-- Monthly white-label report + `[30]`-minute review call
-- Technical implementation: schema, FAQ sections, llms.txt, robots.txt
-- `[N]` AI-optimised content pieces per month
-- **Price:** `[TBD]` / month · **Minimum term:** `[3 or 6]` months (recommended, because results take time)
-
-### Authority (monthly)
-- Everything in Growth
-- `[N]` questions; multiple locations, products or markets
-- `[N]` content pieces per month
-- Digital PR and outreach for citations on sources AI trusts (industry sites, directories, review platforms)
-- Bi-weekly calls
-- **Price:** `[TBD]` / month
-
-### Agency partner
-- White-label audits and monthly reports in the agency's branding
-- **Price model:** `[wholesale price per client / revenue share %]`
+Open: rupee price for the AI Search Audit; checkout for the plans and the AI Search Audit (phase 2; until then they are booked through the contact form).
 
 ## Pricing decision framework
 Work through these before setting numbers.
