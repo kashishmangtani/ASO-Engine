@@ -1,0 +1,13 @@
+{% extends "account/_manage.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block card_label %}DASHBOARD{% endblock %}
+{% block heading %}{% if membership %}{{ membership.organisation.name }}{% else %}Dashboard{% endif %}{% endblock %}
+{% block card %}
+{% if membership %}
+<p>Your reports, fix plans and billing will appear here as we switch them on.</p>
+<p class="small">Signed in as {{ request.user.email }}.</p>
+{% else %}
+<p>Your account isn't linked to a company yet.{% if request.user.is_staff %} Staff tools will move here from the current admin.{% endif %}</p>
+{% endif %}
+<p><a class="link-arrow" href="{{ url('account_overview') }}">Account and security settings</a></p>
+{% endblock %}

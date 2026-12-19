@@ -1,0 +1,17 @@
+{% extends "account/_entrance.html" %}
+{% from "account/_fields.html" import field, form_errors %}
+{% block title %}Two-factor code{% endblock %}
+{% block heading %}Enter your <em>code</em>{% endblock %}
+{% block intro %}<p class="on-wall-muted">Open your authenticator app and enter the 6-digit code. Lost your phone? Enter one of your recovery codes instead.</p>{% endblock %}
+{% block card_label %}TWO-FACTOR{% endblock %}
+{% block card %}
+<form method="post" action="{{ url('mfa_authenticate') }}" data-busy="Checking…">
+  {{ csrf_input }}
+  {{ form_errors(form) }}
+  {{ field(form["code"], "Code") }}
+  <button class="btn-ink btn-block">Sign in</button>
+</form>
+<div class="code-actions">
+  <form method="post" action="{{ url('account_logout') }}">{{ csrf_input }}<input type="hidden" name="next" value="{{ url('account_login') }}"><button class="btn-line btn-sm">Cancel</button></form>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "account/_entrance.html" %}
+{% block title %}Sign out{% endblock %}
+{% block heading %}Sign <em>out</em>?{% endblock %}
+{% block card_label %}SIGN OUT{% endblock %}
+{% block card %}
+<form method="post" action="{{ url('account_logout') }}">
+  {{ csrf_input }}
+  {{ redirect_field or "" }}
+  <button class="btn-ink btn-block">Sign out</button>
+</form>
+{% endblock %}

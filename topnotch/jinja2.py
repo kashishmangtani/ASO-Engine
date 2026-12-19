@@ -3,6 +3,7 @@ import json
 import time
 
 from django.conf import settings
+from django.contrib.messages import get_messages
 from django.templatetags.static import static
 from django.urls import reverse
 from jinja2 import Environment
@@ -22,6 +23,7 @@ def environment(**options) -> Environment:
     env = Environment(**options)
     env.globals.update(
         static=static,
+        get_messages=get_messages,
         url=reverse,
         agency=settings.AGENCY_NAME,
         agency_email=settings.AGENCY_EMAIL,

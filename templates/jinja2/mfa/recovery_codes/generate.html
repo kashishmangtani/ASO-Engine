@@ -1,0 +1,13 @@
+{% extends "account/_manage.html" %}
+{% from "account/_fields.html" import form_errors %}
+{% block title %}New recovery codes{% endblock %}
+{% block card_label %}TWO-FACTOR · RECOVERY CODES{% endblock %}
+{% block heading %}Make new recovery codes?{% endblock %}
+{% block card %}
+<p class="small">Your current codes will stop working.{% if unused_code_count %} You have {{ unused_code_count }} unused.{% endif %}</p>
+<form method="post" action="{{ url('mfa_generate_recovery_codes') }}">
+  {{ csrf_input }}
+  {{ form_errors(form) }}
+  <button class="btn-ink">Make new codes</button> <a class="btn-line" href="{{ url('mfa_index') }}">Cancel</a>
+</form>
+{% endblock %}

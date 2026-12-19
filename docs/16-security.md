@@ -40,6 +40,21 @@
 
 On your own computer, set `APP_ENV=development` in `.env` (already in `.env.example`).
 
+## Django accounts and 2FA (PR B)
+Customer and staff accounts live in the Django app (`accounts/`, built on django-allauth with its built-in 2FA). How the rules apply:
+
+| Rule | How it's met | Proof (`accounts/tests/`) |
+|---|---|---|
+| 2 · Auth on every route | Every URL needs a login unless it is listed as public in `test_routes.PUBLIC` (sign in, sign up, reset, email-code steps). Staff must set up 2FA before any page works and can't turn it off; staff sessions end 12 hours after sign-in | `test_every_private_url_redirects_anonymous_visitors_to_sign_in`, `StaffTests` |
+| 3 · Never trust the frontend | Server-side Django forms; a failed CAPTCHA shows a fixed message; no email enumeration (sign-up, reset and code requests look the same for unknown emails) | `test_existing_email_gets_no_second_account_and_no_hint`, `test_unknown_email_for_code_looks_the_same` |
+| 4 · Rate limiting | allauth limits in the shared cache (Redis in production): 5 failed sign-ins per email per 5 min and 10/min per IP; sign-up 10/h per IP; reset 3/h per email; sign-in codes 3 per 15 min per email; plus 30/min per IP on every public account form. No account lockout, so nobody can lock a customer out on purpose | `test_failed_logins_are_rate_limited_per_email` |
+| 5 · Sanitise input | Every allauth form comes from `accounts/forms.py`, which gives every text field a max length; passwords 12+ characters; Jinja2 templates with autoescape | `test_every_allauth_form_has_length_limits`, `test_terms_password_length_and_field_limits_are_enforced` |
+| 8 · Stop IDOR | Every customer query goes through `accounts.tenancy.scoped()` / `get_scoped_or_404()`, filtered by the signed-in user's `Membership` rows; another organisation's row is a 404 | `test_tenancy.py` |
+| 9, 18 · HTTPS, cookies | Session and CSRF cookies are `__Host-` prefixed, Secure, HttpOnly, SameSite=Lax; session id rotated at sign-in; sessions are server-side and revocable; email sent over TLS only | `test_session_cookie_is_secure_and_host_only` |
+| 11 · CAPTCHA | Turnstile + honeypot checked before allauth runs on sign in, sign up, reset and code requests (`accounts.views.human_checked`) | `test_captcha_and_honeypot_block_bots_before_allauth` |
+| 12 · Audit log | `core.AuditLog` records sign-ins, sign-outs, failed sign-ins (email only, never the password), sign-ups, password and email changes, wrong codes, 2FA added/removed/failed and expired staff sessions | `test_wrong_password_is_logged_without_the_password`, 2FA tests |
+| — · Secrets at rest | Passwords: Argon2. Authenticator secrets: encrypted (Fernet, key derived from `DJANGO_SECRET_KEY`; `SECRET_KEY_FALLBACKS` keeps 2FA working while rotating it) | `test_activate_totp_encrypts_secrets_and_makes_recovery_codes` |
+
 ## Rule 1: Row-level security design (for the Postgres move)
 Every table holding client data gets RLS, and the app sets the signed-in user's client on each connection:
 
@@ -77,5 +92,6 @@ CREATE POLICY tenant_isolation ON runs
 
 ## Known limits (accepted for now, with a plan)
 - Rate limits and the sign-in lockout are kept in memory: they reset on restart and don't share across instances. **Phase 1:** move them to Postgres or Cloudflare rate-limiting rules.
-- Admin sign-in is HTTP Basic (one admin). **Phase 2:** session login with Argon2 + TOTP 2FA (doc 12 §6).
+- The legacy FastAPI admin still uses HTTP Basic (one admin). Django accounts with Argon2 + TOTP 2FA now exist (section above); the admin moves onto them at the cutover.
+- Account emails are sent during the request (no background worker yet), with a 10-second SMTP timeout. They move to Celery in the jobs PR.
 - `style-src` allows inline styles (`'unsafe-inline'`) because templates use style attributes. This is lower risk than inline scripts, which are blocked.

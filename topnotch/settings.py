@@ -21,6 +21,8 @@ DEBUG = APP_ENV == "development"
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY and not IS_PRODUCTION:
     SECRET_KEY = "dev-only-insecure-key-never-used-in-production-" + APP_ENV
+# While rotating the key, list the old one here (comma-separated) so 2FA secrets and sessions keep working.
+SECRET_KEY_FALLBACKS = env_list("DJANGO_SECRET_KEY_FALLBACKS")
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS") or (["localhost", "127.0.0.1", "testserver"] if not IS_PRODUCTION else [])
 CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if h not in {"localhost", "127.0.0.1", "testserver"}]
 
@@ -32,6 +34,10 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "csp",
+    "allauth",
+    "allauth.account",
+    "allauth.mfa",
+    "accounts",
     "core",
 ]
 
@@ -42,6 +48,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
+    "accounts.middleware.AccountSecurityMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "csp.middleware.CSPMiddleware",
@@ -87,6 +95,68 @@ CACHES = {"default": (
 if not REDIS_URL:
     # Local memory is fine on one dev machine; production requires Redis (checked below).
     SILENCED_SYSTEM_CHECKS = ["django_ratelimit.E003", "django_ratelimit.W001"]
+
+# ------------------------------------------------------------------ accounts (django-allauth, doc 12 §6)
+AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS = ["allauth.account.auth_backends.AuthenticationBackend"]
+LOGIN_URL = "account_login"
+LOGIN_REDIRECT_URL = "/app/"
+
+ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*"]
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_USER_MODEL_EMAIL_FIELD = "email"
+ACCOUNT_UNIQUE_EMAIL = True
+ACCOUNT_PREVENT_ENUMERATION = True          # never reveal whether an email has an account
+ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED = True
+ACCOUNT_LOGIN_BY_CODE_ENABLED = True        # the "magic link": a one-time code by email
+ACCOUNT_LOGIN_BY_CODE_TIMEOUT = 15 * 60     # doc 12: 15-minute single-use
+ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED = True
+ACCOUNT_CHANGE_EMAIL = True
+ACCOUNT_MAX_EMAIL_ADDRESSES = 2             # the current address plus one being verified
+ACCOUNT_EMAIL_NOTIFICATIONS = True          # tell people when their password, email or 2FA changes
+ACCOUNT_LOGOUT_ON_GET = False               # signing out is a POST with CSRF
+ACCOUNT_LOGOUT_REDIRECT_URL = "/"
+ACCOUNT_SIGNUP_REDIRECT_URL = "/app/"
+ACCOUNT_SESSION_REMEMBER = True
+ACCOUNT_REAUTHENTICATION_TIMEOUT = 10 * 60
+ACCOUNT_EMAIL_SUBJECT_PREFIX = ""
+ACCOUNT_RATE_LIMITS = {                     # rule 4 (stored in the shared Redis cache in production)
+    "login": "30/m/ip",
+    "login_failed": "10/m/ip,5/300s/key",
+    "signup": "10/h/ip",
+    "reset_password": "10/h/ip,3/h/key",
+    "request_login_code": "10/h/ip,3/15m/key",
+    "confirm_email": "1/10s/key",
+}
+ACCOUNT_FORMS = {name: f"accounts.forms.{cls}" for name, cls in {
+    "signup": "SignupForm", "login": "LoginForm",
+    "request_login_code": "RequestLoginCodeForm", "confirm_login_code": "ConfirmLoginCodeForm",
+    "confirm_email_verification_code": "ConfirmEmailVerificationCodeForm",
+    "reset_password": "ResetPasswordForm", "confirm_password_reset_code": "ConfirmPasswordResetCodeForm",
+    "reset_password_from_key": "ResetPasswordKeyForm", "change_password": "ChangePasswordForm",
+    "set_password": "SetPasswordForm", "add_email": "AddEmailForm", "change_email": "ChangeEmailForm",
+    "reauthenticate": "ReauthenticateForm",
+    "confirm_reauthentication_code": "ConfirmReauthenticationCodeForm", "user_token": "UserTokenForm",
+}.items()}
+
+MFA_ADAPTER = "accounts.adapters.MFAAdapter"     # secrets encrypted at rest; staff keep 2FA
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
+MFA_RECOVERY_CODE_COUNT = 10
+MFA_PASSKEY_LOGIN_ENABLED = False
+MFA_TRUST_ENABLED = False                   # always ask for the code; no "trust this browser"
+MFA_FORMS = {name: f"accounts.forms.{cls}" for name, cls in {
+    "authenticate": "MFAAuthenticateForm", "reauthenticate": "MFAReauthenticateForm",
+    "activate_totp": "ActivateTOTPForm", "deactivate_totp": "DeactivateTOTPForm",
+    "generate_recovery_codes": "GenerateRecoveryCodesForm",
+}.items()}
+
+# Server-side sessions (revocable). Customers: 30 days, extended while active; staff: 12 hours
+# (accounts.middleware). The session id is rotated at sign-in by Django.
+SESSION_COOKIE_AGE = 30 * 24 * 60 * 60
+SESSION_COOKIE_NAME = "__Host-sessionid" if IS_PRODUCTION else "sessionid"
+CSRF_COOKIE_NAME = "__Host-csrftoken" if IS_PRODUCTION else "csrftoken"
 
 # ------------------------------------------------------------------ passwords (Argon2 first)
 PASSWORD_HASHERS = [
@@ -155,9 +225,26 @@ LOGGING = {
 # ------------------------------------------------------------------ business settings
 AGENCY_NAME = os.getenv("AGENCY_NAME", "Your Agency")
 AGENCY_EMAIL = os.getenv("AGENCY_EMAIL", "hello@youragency.com")
+MFA_TOTP_ISSUER = AGENCY_NAME
 TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "")
 TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "")
 CAL_BOOKING_URL = os.getenv("CAL_BOOKING_URL", "").strip().rstrip("/")
+
+# Email (sign-up codes, sign-in codes, password reset). Any SMTP provider: Resend or Postmark (doc 12).
+EMAIL_HOST = os.getenv("EMAIL_HOST", "").strip()
+try:
+    EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+except ValueError:
+    raise ImproperlyConfigured("EMAIL_PORT must be a number, e.g. 587") from None
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "").strip()
+EMAIL_USE_SSL = EMAIL_PORT == 465
+EMAIL_USE_TLS = not EMAIL_USE_SSL           # never send credentials or codes unencrypted (rule 9)
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "").strip() or f"{AGENCY_NAME} <{AGENCY_EMAIL}>"
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+EMAIL_BACKEND = ("django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST
+                 else "django.core.mail.backends.console.EmailBackend")  # local: emails print to the console
 
 # Payments: Razorpay hosted Payment Links (no card data touches this server).
 RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "").strip()
@@ -188,6 +275,8 @@ if IS_PRODUCTION:
         "RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET (paid audit checkout)": bool(RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET),
         "RAZORPAY_WEBHOOK_SECRET (verifies payment webhooks)": bool(RAZORPAY_WEBHOOK_SECRET),
         "ANTHROPIC_API_KEY (paid audit fix plan)": bool(ANTHROPIC_API_KEY),
+        "EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD and DEFAULT_FROM_EMAIL (account emails)":
+            bool(EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD and os.getenv("DEFAULT_FROM_EMAIL", "").strip()),
     }
     missing = [name for name, ok in REQUIRED.items() if not ok]
     if missing:

@@ -1,0 +1,6 @@
+{% extends "account/_confirm_code.html" %}
+{% set action_url = url('account_confirm_login_code') %}
+{% block title %}Enter your sign-in code{% endblock %}
+{% block heading %}Check your <em>email</em>{% endblock %}
+{% block intro %}<p class="on-wall-muted">If {{ email or "that address" }} has an account, we've sent it a sign-in code. Enter it here.</p>{% endblock %}
+{% block card_label %}SIGN-IN CODE{% endblock %}
