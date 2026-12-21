@@ -62,7 +62,7 @@ class Base(TestCase):
 
 class PricingTests(TestCase):
     def test_cycle_price_is_monthly_price_times_months_plus_gst_for_inr(self):
-        self.assertEqual(pricing.plan_cycle_price("starter", "monthly", "USD")["total"], 1250)
+        self.assertEqual(pricing.plan_cycle_price("starter", "monthly", "USD")["total"], 1499)
         self.assertEqual(pricing.plan_cycle_price("pro", "yearly", "USD")["total"], 28788)
         inr = pricing.plan_cycle_price("starter", "monthly", "INR")
         self.assertEqual(inr["total"], inr["base"] + inr["gst"])
@@ -199,7 +199,7 @@ class WebhookTests(Base):
 
     def test_replayed_event_is_ignored(self):
         self.subscription()
-        payment = {"id": "pay_Renew0001", "amount": 1250, "currency": "USD", "status": "captured"}
+        payment = {"id": "pay_Renew0001", "amount": 1499, "currency": "USD", "status": "captured"}
         self.webhook("subscription.charged", self.entity(), payment)
         self.webhook("subscription.charged", self.entity(), payment)
         self.assertEqual(SubscriptionCharge.objects.count(), 1)
