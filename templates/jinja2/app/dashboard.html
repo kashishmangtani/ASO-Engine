@@ -1,0 +1,25 @@
+{% extends "account/_manage.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block card_label %}DASHBOARD{% endblock %}
+{% block heading %}{% if membership %}{{ membership.organisation.name }}{% else %}Dashboard{% endif %}{% endblock %}
+{% block card %}
+{% if not membership %}
+<p>Your account isn't linked to a company yet.{% if request.user.is_staff %} Staff tools will move here from the current admin.{% endif %}</p>
+{% elif needs_setup %}
+<p><b>Thanks for your order.</b> Tell us about your business so we can start.</p>
+<p><a class="btn-accent" href="{{ url('service_setup') }}">Set up your service</a></p>
+{% elif live %}
+<p>You're on the <b>{{ live_plan.name }}</b> plan. We're setting up your tracking; your reports, fixes and articles will appear here.</p>
+<p><a class="link-arrow" href="{{ url('service_setup') }}">Update your business details</a></p>
+{% elif paid_audit %}
+<p>Your <b>AI Search Audit</b> is under way. We'll email you to book your 45-minute growth-plan session.</p>
+<p><a class="link-arrow" href="{{ url('service_setup') }}">Update your business details</a></p>
+{% elif awaiting %}
+<p>You started checkout but haven't paid yet.</p>
+<p><a class="btn-accent" href="{{ url('billing') }}">Finish payment</a></p>
+{% else %}
+<p>Choose a plan, or start with the AI Search Audit, and our team will do the work for you.</p>
+<p><a class="btn-accent" href="/#pricing">See plans</a></p>
+{% endif %}
+<p class="small">Signed in as {{ request.user.email }}.</p>
+{% endblock %}

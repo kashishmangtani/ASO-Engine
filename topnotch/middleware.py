@@ -1,6 +1,6 @@
 """Headers Django doesn't set by itself (rule 18), and noindex for private areas (rule 14)."""
 PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-PRIVATE_PREFIXES = ("/app/", "/account/", "/portal/")
+PRIVATE_PREFIXES = ("/app/", "/account/", "/portal/", "/audit/pay/", "/audit/r/", "/audit/callback", "/webhooks/")
 
 
 class SecurityHeadersMiddleware:

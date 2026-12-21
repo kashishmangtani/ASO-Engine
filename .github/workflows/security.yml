@@ -1,13 +1,29 @@
 name: security
 on:
   pull_request:
-  push:
-    branches: [main]
+  # Pushes to dev and main run these same checks through deploy.yml before anything is built or deployed.
+  workflow_call:
   schedule:
     - cron: "17 4 * * 1"   # weekly: catch newly published vulnerabilities in pinned packages
 permissions:
   contents: read
 jobs:
+  # Two environments (docs/18-deployment.md): changes land on `dev` first; `main` (prod) only takes PRs from `dev`.
+  branch-flow:
+    runs-on: ubuntu-latest
+    steps:
+      - name: PRs into main must come from dev
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          if [ "$BASE" = "main" ] && { [ "$HEAD" != "dev" ] || [ "$SAME_REPO" != "true" ]; }; then
+            echo "::error::Pull requests into main must come from this repository's dev branch. Open your PR against dev."
+            exit 1
+          fi
+          echo "Branch flow OK (base: ${BASE:-none}, head: ${HEAD:-none})"
+
   tests-and-audit:
     runs-on: ubuntu-latest
     services:

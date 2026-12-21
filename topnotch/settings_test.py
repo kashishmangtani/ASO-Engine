@@ -13,6 +13,14 @@ os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "postgres://pos
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/9")
 os.environ.setdefault("TURNSTILE_SITE_KEY", "test-site-key")
 os.environ.setdefault("TURNSTILE_SECRET_KEY", "test-secret-key")
+os.environ.setdefault("RAZORPAY_KEY_ID", "rzp_test_key")
+os.environ.setdefault("RAZORPAY_KEY_SECRET", "test-razorpay-key-secret")
+os.environ.setdefault("RAZORPAY_WEBHOOK_SECRET", "test-razorpay-webhook-secret")
+os.environ.setdefault("ANTHROPIC_API_KEY", "test-anthropic-key")
+os.environ.setdefault("EMAIL_HOST", "smtp.example.com")
+os.environ.setdefault("EMAIL_HOST_USER", "test-smtp-user")
+os.environ.setdefault("EMAIL_HOST_PASSWORD", "test-smtp-password")
+os.environ.setdefault("DEFAULT_FROM_EMAIL", "Test Agency <hello@example.com>")
 
 from .settings import *  # noqa: E402,F401,F403
 

@@ -1,6 +1,8 @@
 from django.urls import include, path
 
 urlpatterns = [
+    path("", include("billing.urls")),
+    path("", include("accounts.urls")),
     path("", include("core.urls")),
 ]
 

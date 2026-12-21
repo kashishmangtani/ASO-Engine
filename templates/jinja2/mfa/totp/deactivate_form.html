@@ -1,0 +1,18 @@
+{% extends "account/_manage.html" %}
+{% from "account/_fields.html" import form_errors %}
+{% block title %}Turn off two-factor sign-in{% endblock %}
+{% block card_label %}TWO-FACTOR{% endblock %}
+{% block heading %}Turn off two-factor sign-in?{% endblock %}
+{% block card %}
+{% if request.user.is_staff %}
+<div class="msg msg--bad" role="alert">Two-factor sign-in is required for staff accounts, so it can't be turned off.</div>
+<p><a class="btn-line" href="{{ url('mfa_index') }}">Back</a></p>
+{% else %}
+<p class="small">Your account will be protected by your password only. You can turn it back on any time.</p>
+<form method="post" action="{{ url('mfa_deactivate_totp') }}">
+  {{ csrf_input }}
+  {{ form_errors(form) }}
+  <button class="btn-ink">Turn off</button> <a class="btn-line" href="{{ url('mfa_index') }}">Keep it on</a>
+</form>
+{% endif %}
+{% endblock %}

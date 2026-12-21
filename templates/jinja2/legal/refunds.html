@@ -1,0 +1,31 @@
+{% extends "_page.html" %}
+{% block title %}Refund and cancellation policy{% endblock %}
+{% block content %}
+<article class="paper stapled tilt-s report-sheet legal" data-pin="0">
+  {% include "_draft.html" %}
+  <span class="typed">REFUNDS &amp; CANCELLATION · LAST UPDATED {{ updated|upper }}</span>
+  <h1>Refund and cancellation policy</h1>
+
+  <h2>One-off website audit</h2>
+  <ul>
+    <li><b>Delivery:</b> digital, at a private link shown straight after payment is confirmed, usually within minutes.</li>
+    <li><b>Full refund</b> if we can't deliver your report, for example because your website couldn't be checked, and we can't fix it within [7] days of you contacting us.</li>
+    <li><b>Full refund</b> for duplicate or accidental extra payments for the same order.</li>
+    <li>Once your report has been delivered, the audit is complete and isn't refundable, because the work has been done. If something in it is wrong, tell us and we'll correct it.</li>
+    <li>You can cancel an unpaid order by not paying. Payment links expire after 24 hours.</li>
+  </ul>
+
+  <h2>Monthly plans and the AI Search Audit</h2>
+  <ul>
+    <li>Starter and Pro plans start when you pay at checkout and renew automatically each billing period until you cancel. Cancel any time from Billing in your account: your plan stops at the end of the period you've paid for. Enterprise plans start after we've agreed terms with you.</li>
+    <li>The AI Search Audit is paid once at checkout and includes a 45-minute session that we book with you.</li>
+    <li>[You can cancel a monthly plan at any time; it stops at the end of the period you've paid for. Half-yearly and yearly plans are paid in advance and aren't refunded part-way through, unless we've failed to provide the service.]</li>
+  </ul>
+
+  <h2>How refunds are paid</h2>
+  <p>Approved refunds go back to the original payment method through Razorpay, within [5–7] working days of approval. Your bank may take longer to show it.</p>
+
+  <h2>How to ask</h2>
+  <p>Email <a href="mailto:{{ agency_email }}">{{ agency_email }}</a> or use our <a href="/contact">contact page</a> with your order number (it starts with "tnl_").</p>
+</article>
+{% endblock %}

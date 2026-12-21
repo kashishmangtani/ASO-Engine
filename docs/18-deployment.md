@@ -44,6 +44,31 @@ Only the owner can do steps 1 to 3: they need your identity, card or KYC.
    **Manage R2 API tokens → Create**: permission *Object Read & Write*, restricted to that one bucket. Keep the
    access key ID, secret access key and your account ID.
 
+### 1b. Razorpay and Anthropic: payments and the paid report
+1. Complete Razorpay KYC. It asks for the Terms, Privacy, Refund/Cancellation and Contact pages: they are at
+   `/terms`, `/privacy`, `/refunds` and `/contact`, still marked "Draft – owner to review". Fill in the
+   [square-bracket] details and remove the draft banner first.
+2. To charge US dollars, ask Razorpay to enable **International payments** (separate approval after KYC).
+3. **API Keys → Generate** (live mode): keep the key ID and key secret.
+4. **Webhooks → Add new webhook**: URL `https://topnotchlisting.com/webhooks/razorpay`, active events
+   **payment_link.paid** and the subscription events **subscription.authenticated, .activated, .charged,
+   .pending, .halted, .cancelled, .completed, .paused, .resumed, .updated**; secret from `openssl rand -hex 32`.
+   Keep the secret.
+4a. Ask Razorpay to enable **Subscriptions**, and **international recurring payments** for USD plans (separate approvals).
+4b. After the first deploy with the keys set, run once on the server:
+   `docker compose exec web python manage.py sync_razorpay_plans` (use `--dry-run` first to see the 12 plans and prices).
+   Run it again after any price change.
+5. At [console.anthropic.com](https://console.anthropic.com), create an API key for the server.
+
+### 1c. Email: sign-up codes, sign-in codes and password resets
+Accounts send email (confirmation codes, sign-in codes, password reset codes, and notices when a password,
+email or 2FA setting changes). Use a transactional provider that offers SMTP, such as Resend or Postmark (doc 12).
+1. Create the account and add your domain. Add the SPF, DKIM and DMARC records it gives you in Cloudflare **DNS**
+   and wait until the provider shows the domain as verified (otherwise codes land in spam).
+2. Create SMTP credentials and put them in `.env`: `EMAIL_HOST`, `EMAIL_PORT` (587, or 465 for SSL),
+   `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and `DEFAULT_FROM_EMAIL` (e.g. `TopNotchListing <hello@topnotchlisting.com>`).
+   The site refuses to start in production without them. Locally, emails print to the console instead.
+
 ### 2. Oracle Cloud: the server
 1. Sign up at [cloud.oracle.com](https://cloud.oracle.com/free) with home region **India West (Mumbai)**.
 2. **Compute → Instances → Create**: image **Ubuntu 24.04**, shape **VM.Standard.A1.Flex** (Ampere, Always Free),
@@ -92,16 +117,51 @@ Every check must pass. Also run `docker compose ps` (all services healthy) and l
 
 ---
 
+## Environments: dev and prod (in GitHub)
+
+| | `dev` branch → **development** environment | `main` branch → **production** environment |
+|---|---|---|
+| What it is | Where every change lands first and is tested | What the live site runs |
+| How changes arrive | PR from a feature branch; CI must pass | PR from `dev` only (the `branch-flow` check enforces it); CI must pass |
+| On every push | Tests, then the production image is built for Arm | Tests, Arm build, then **waits for the owner's approval**, then deploys that exact commit |
+| Secrets (Settings → Environments) | Razorpay **test** keys, a separate Anthropic key, Turnstile test keys | Live keys, plus `DEPLOY_HOST`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` |
+| Protection | No force-push or deletion; CI must pass | No force-push or deletion; changes only by PR; CI and `branch-flow` must pass |
+
+**Releasing:** merge feature PRs into `dev`, test, then open a PR `dev` → `main`. After it merges, open
+**Actions → deploy**, review the run and click **Approve and deploy** on the production step. To roll back, revert
+on `dev` and promote again.
+
+Testing before release happens on your computer (`APP_ENV=development python manage.py runserver`) and in CI.
+A hosted dev site (`dev.topnotchlisting.com` on the same server) can be added later if wanted.
+
+### Connecting the production deploy (once the server exists)
+Until these secrets are set, the production step stops with "Production server not configured yet" and deploys nothing.
+1. On the server, create a `deploy` user that owns `~/topnotch` and is in the `docker` group.
+2. On your computer, make a key only for GitHub: `ssh-keygen -t ed25519 -f github-deploy -N "" -C github-deploy`.
+3. Add `github-deploy.pub` to `/home/deploy/.ssh/authorized_keys` with a forced command, so the key can only deploy:
+   `command="/home/deploy/topnotch/scripts/deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA… github-deploy`
+4. In GitHub **Settings → Environments → production**, add the secrets `DEPLOY_HOST` (the server's address),
+   `DEPLOY_SSH_KEY` (contents of `github-deploy`) and `DEPLOY_KNOWN_HOSTS` (output of `ssh-keyscan <host>`).
+   Then delete the private key from your computer.
+5. GitHub's runners connect from changing addresses, so port 22 can't stay limited to your own IP. Either open 22
+   to all (password login is off and this key can only run `deploy.sh`), or keep 22 closed and reach the server
+   through a Cloudflare Tunnel. Decide before launch.
+
+`scripts/deploy.sh` accepts only a commit that is on `origin/main`, waits for the web container to be healthy,
+then runs the post-deploy security check (rule 17). A failed check fails the workflow.
+
 ## Routine operations
 
 | Task | Command (in `~/topnotch/deploy`) |
 |---|---|
-| Deploy a new version | `git pull && docker compose up -d --build`, then the post-deploy check |
+| Deploy a new version | Approve the production step in **Actions → deploy** (or by hand: `scripts/deploy.sh <commit on main>`) |
 | Logs | `docker compose logs -f web` (or `caddy`, `db`) |
 | Django management command | `docker compose exec web python manage.py <command>` |
 | List backups | `docker compose --profile backup run --rm --entrypoint rclone backup lsl r2:topnotch-backups/postgres/` |
 | Restore a backup (replaces current data) | `docker compose --profile backup run --rm --entrypoint restore.sh backup topnotch-YYYYMMDDTHHMMSSZ.dump.enc` |
 | Rotate a secret | Edit `.env`, then `docker compose up -d` |
+| Create a staff account | `docker compose exec web python manage.py createsuperuser` (asks for email and password). At first sign-in they confirm their email with a code and must set up 2FA before any page works |
+| Rotate `DJANGO_SECRET_KEY` | Set the new key and put the old one in `DJANGO_SECRET_KEY_FALLBACKS`, so sessions and 2FA keep working. Keep the old key there: 2FA secrets set up before the change stay encrypted with it |
 
 Practise a restore once before launch, and after any change to the database setup.
 

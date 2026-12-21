@@ -1,0 +1,22 @@
+{% extends "account/_entrance.html" %}
+{% from "account/_fields.html" import field, form_errors %}
+{% block card %}
+<form method="post" action="{{ action_url }}" data-busy="Checking…">
+  {{ csrf_input }}
+  {{ form_errors(verify_form) }}
+  {{ field(verify_form["code"], "Code") }}
+  {{ redirect_field or "" }}
+  <button class="btn-ink btn-block">Continue</button>
+</form>
+<div class="code-actions">
+  {% if can_resend %}
+  <form method="post" action="{{ action_url }}">{{ csrf_input }}<input type="hidden" name="action" value="resend">{{ redirect_field or "" }}<button class="btn-line btn-sm">Send a new code</button></form>
+  {% endif %}
+  {% if cancel_url %}
+  <a class="btn-line btn-sm" href="{{ cancel_url }}">Cancel</a>
+  {% else %}
+  <form method="post" action="{{ url('account_logout') }}">{{ csrf_input }}<input type="hidden" name="next" value="{{ url('account_login') }}"><button class="btn-line btn-sm">Cancel</button></form>
+  {% endif %}
+</div>
+<p class="fine">Can't find it? Check your spam folder. Codes expire after 15 minutes.</p>
+{% endblock %}

@@ -18,7 +18,7 @@
 | # | Question | Options / notes | Status |
 |---|---|---|---|
 | 1 | Platform / brand name | Shortlist in doc 02; recommended: **Citeable** (backup: AnswerRank) | Open |
-| 2 | Prices for Audit, Growth, Authority | Use the worksheet in doc 05 | Open |
+| 2 | Prices for Audit, Growth, Authority | **Decided 2026-12-19:** done-for-you Starter, Pro, Enterprise; AI Search Audit $79.99 with a 45-minute session; Growth and Authority removed (doc 05) | Decided |
 | 3 | Currency and whether prices are public | `CURRENCY` in `.env`; public, "from", or call-only | Open |
 | 4 | First 1–2 ICPs | Recommended: A (local services) + B (SaaS) | Open |
 | 5 | Target geography | Affects prompts ("in [city]"), pricing and compliance | Open |
@@ -38,5 +38,9 @@
 ## Change log
 | Date | Change |
 |---|---|
+| 2026-12-21 | Starter price raised to $14.99 / ₹1,499 a month ($13.99 / ₹1,399 half-yearly, $12.99 / ₹1,299 yearly) after revising the costing sheet (doc 05) |
+| 2026-12-20 | Starter price raised to $12.50 / ₹1,149 a month ($10.99 / ₹999 half-yearly, $9.99 / ₹899 yearly) after costing the SEO / GEO / AEO work (doc 05) |
+| 2026-12-19 | Redevelopment phase 2: online checkout for Starter, Pro (Razorpay subscriptions) and the AI Search Audit; setup form; billing page (doc 05) |
+| 2026-12-19 | Redevelopment phase 1: pricing page rebuilt as a done-for-you service menu (doc 05) |
 | 2026-12-08 | Built the lead generator (doc 17); name and audience decided |
 | 2026-11-22 | Created platform MVP, public landing page with free check, leads inbox, and this knowledge base |

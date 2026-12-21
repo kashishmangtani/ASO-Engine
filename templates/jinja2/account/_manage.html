@@ -1,0 +1,19 @@
+{% extends "_page.html" %}
+{% from "account/_fields.html" import flash %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<nav class="account-tabs" aria-label="Account">
+  <a href="/app/">Dashboard</a>
+  <a href="{{ url('billing') }}">Billing</a>
+  <a href="{{ url('account_overview') }}">Account</a>
+  <a href="{{ url('account_email') }}">Email</a>
+  <a href="{{ url('account_change_password') }}">Password</a>
+  <a href="{{ url('mfa_index') }}">Two-factor</a>
+</nav>
+<article class="paper stapled tilt-s report-sheet narrow slip" data-pin="0">
+  <span class="typed">{% block card_label %}ACCOUNT{% endblock %}</span>
+  <h1>{% block heading %}{% endblock %}</h1>
+  {{ flash(request) }}
+  {% block card %}{% endblock %}
+</article>
+{% endblock %}

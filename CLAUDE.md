@@ -29,6 +29,7 @@ Every change must follow all 19 rules. Details, current status and how each is i
 - New admin route? Put it under an admin prefix (`security.ADMIN_PREFIXES`) with `Depends(auth)`.
 - Fetching a user-supplied URL? Always go through `auditor.audit(..., public=True)` or the same SSRF guard.
 - Every pull request description includes a short "Security review" section covering the rules the change touches.
+- Two environments (docs/18-deployment.md): open feature PRs against `dev`. `main` is production and only takes PRs from `dev`; each production deploy waits for the owner's approval in GitHub.
 
 ## Django migration (approved 2026-12-19): conventions for new code
 The platform is moving from FastAPI (`app/`) to Django (`topnotch/` project, apps such as `core/`). Until the cutover PR, both exist; **all new features go in Django**. The 19 rules apply unchanged; their Django form:

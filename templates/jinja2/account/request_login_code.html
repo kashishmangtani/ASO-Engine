@@ -1,0 +1,18 @@
+{% extends "account/_entrance.html" %}
+{% from "account/_fields.html" import field, form_errors, next_input, human_check %}
+{% set needs_turnstile = true %}
+{% block title %}Sign in with a code{% endblock %}
+{% block heading %}Sign in with an <em>email code</em>{% endblock %}
+{% block intro %}<p class="on-wall-muted">No password needed: we'll email you a one-time code that works for 15 minutes.</p>{% endblock %}
+{% block card_label %}SIGN-IN CODE{% endblock %}
+{% block card %}
+<form method="post" action="{{ url('account_request_login_code') }}" data-busy="Sending…">
+  {{ csrf_input }}
+  {{ form_errors(form) }}
+  {{ field(form["email"], "Email") }}
+  {{ next_input(redirect_field_name, redirect_field_value) }}
+  {{ human_check() }}
+  <button class="btn-ink btn-block">Email me a code</button>
+</form>
+<p class="fine"><a href="{{ url('account_login') }}">Sign in with your password instead</a></p>
+{% endblock %}

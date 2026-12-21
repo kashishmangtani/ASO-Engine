@@ -1,9 +1,217 @@
 """
-Packages shown on the public pricing section.
+Prices shown on the public site, and the one amount the server ever charges (the one-off audit).
 
-Still the placeholder packages from the FastAPI app (app/config.py PRICING). The confirmed
-TopNotchListing plans replace these once the founder approves the pricing (decision D3).
+All amounts are integers in the currency's smallest unit (cents / paise), exactly as confirmed by the
+founder: no floats, no rounding. Savings percentages and "billed" totals are calculated from these
+numbers, never typed in, and savings are rounded DOWN so they never overstate.
+
+Every plan is a done-for-you service: our team tracks, fixes and reports for the client. What each plan
+includes is set once in PLAN_CONTENTS; the pricing page is written from it, and the service engine will
+enforce the same numbers as limits.
 """
-from app.config import CURRENCY, PRICING  # noqa: F401  (moves here at cutover)
+from django.conf import settings
 
-PLAN_NAMES = frozenset(p["name"] for p in PRICING)
+USD, INR = "USD", "INR"
+CURRENCIES = (USD, INR)                      # whitelist (rule 3)
+SYMBOLS = {USD: "$", INR: "₹"}
+COUNTRY_CURRENCY = {"IN": INR}               # Cloudflare CF-IPCountry -> display currency
+
+MONTHLY, HALF_YEARLY, YEARLY = "monthly", "half_yearly", "yearly"
+PERIODS = (
+    {"key": MONTHLY, "label": "Monthly", "months": 1},
+    {"key": HALF_YEARLY, "label": "Half-yearly", "months": 6},
+    {"key": YEARLY, "label": "Yearly", "months": 12},
+)
+PERIOD_MONTHS = {p["key"]: p["months"] for p in PERIODS}
+
+# What we deliver each month on each plan (owner-approved starting amounts, 2026-12-19; to be revised
+# from measured AI costs). The service engine enforces these numbers as limits.
+PLAN_CONTENTS = {
+    "starter": {"questions_per_week": 10, "factchecks_per_month": 1, "articles_per_month": 1},
+    "pro": {"questions_per_week": 30, "factchecks_per_month": 2, "articles_per_month": 2},
+    "enterprise": {"questions_per_week": 100, "factchecks_per_month": 4, "articles_per_month": 5},
+}
+
+# Per-month price for each billing period.
+PLANS = (
+    {
+        "key": "starter", "name": "Starter", "featured": False, "contact_sales": False,
+        "tagline": "For one business that wants to be found by AI assistants.",
+        "prices": {
+            USD: {MONTHLY: 1499, HALF_YEARLY: 1399, YEARLY: 1299},
+            INR: {MONTHLY: 149900, HALF_YEARLY: 139900, YEARLY: 129900},
+        },
+    },
+    {
+        "key": "pro", "name": "Pro", "featured": True, "contact_sales": False,
+        "tagline": "For growing businesses that compete hard for AI recommendations.",
+        "prices": {
+            USD: {MONTHLY: 2999, HALF_YEARLY: 2699, YEARLY: 2399},
+            INR: {MONTHLY: 279900, HALF_YEARLY: 249900, YEARLY: 224900},
+        },
+    },
+    {
+        "key": "enterprise", "name": "Enterprise", "featured": False, "contact_sales": True,
+        "tagline": "For agencies, chains and multi-brand teams.",
+        "prices": {
+            USD: {MONTHLY: 7999, HALF_YEARLY: 7199, YEARLY: 6399},
+            INR: {MONTHLY: 749900, HALF_YEARLY: 674900, YEARLY: 599900},
+        },
+    },
+)
+
+# The one-off website audit: the only thing sold at checkout in this release.
+AUDIT_PRICE = {USD: 650, INR: 59900}
+
+# The AI Search Audit: a one-off done-for-you project, ending in a 45-minute growth-plan session.
+# Prices confirmed by the owner (2026-12-19). Booked through the contact form until its checkout is built.
+SEARCH_AUDIT = {
+    "name": "AI Search Audit",
+    "price": {USD: 7999, INR: 699900},
+    "questions": 20,
+    "session_minutes": 45,
+}
+
+# Plan values the contact form accepts (rule 3): each plan and period, plus the AI Search Audit.
+PLAN_NAMES = frozenset(
+    [SEARCH_AUDIT["name"]]
+    + [f"{plan['name']} – {period['label']}" for plan in PLANS for period in PERIODS]
+)
+
+
+def format_money(minor: int, currency: str) -> str:
+    """1099, USD -> "$10.99"; 539400, INR -> "₹5,394" (paise shown only when not whole rupees)."""
+    major, cents = divmod(minor, 100)
+    if currency == INR and cents == 0:
+        return f"{SYMBOLS[INR]}{major:,}"
+    return f"{SYMBOLS[currency]}{major:,}.{cents:02d}"
+
+
+def savings_percent(per_month: int, monthly: int) -> int:
+    """True saving against paying monthly, rounded down so it is never overstated."""
+    return (monthly - per_month) * 100 // monthly
+
+
+def _times_a_month(n: int, thing: str) -> str:
+    return f"{thing}, every month" if n == 1 else f"{thing}, {n} times a month"
+
+
+def plan_includes(key: str) -> list[str]:
+    """What the plan card lists, written from PLAN_CONTENTS so the page and the limits never differ."""
+    c = PLAN_CONTENTS[key]
+    articles = c["articles_per_month"]
+    items = [
+        f"{c['questions_per_week']} customer questions tracked every week in ChatGPT, Claude, Perplexity and Gemini",
+        "We fix your website for AI: schema, FAQs, llms.txt and crawler access",
+        f"{articles} AI-optimised article{'s' if articles != 1 else ''} written for you each month",
+        _times_a_month(c["factchecks_per_month"], "Fact-check of what AI says about you"),
+        "Competitor comparison, action plan and report every month",
+    ]
+    if key == "enterprise":
+        items.append("Several locations, brands or products")
+    return items
+
+
+def search_audit_card(currency: str) -> dict:
+    """The AI Search Audit card, priced in the visitor's currency."""
+    return {
+        **SEARCH_AUDIT,
+        "price_display": format_money(SEARCH_AUDIT["price"][currency], currency),
+        "includes": [
+            f"Up to {SEARCH_AUDIT['questions']} customer questions tested in ChatGPT, Claude, Perplexity and Gemini",
+            "How often AI recommends you compared with your competitors",
+            "Fact-check of what AI says about your business",
+            "Website AI-readiness check: all 17 checks",
+            "A prioritised growth plan for the next 90 days",
+            f"A {SEARCH_AUDIT['session_minutes']}-minute one-to-one session where we walk you through your growth plan",
+        ],
+    }
+
+
+def plan_cards(currency: str) -> list[dict]:
+    """Everything the pricing section shows for one currency, ready for the template."""
+    cards = []
+    for plan in PLANS:
+        prices = plan["prices"][currency]
+        options = []
+        for period in PERIODS:
+            per_month = prices[period["key"]]
+            options.append({
+                "period": period["key"],
+                "label": period["label"],
+                "per_month": format_money(per_month, currency),
+                "billed": format_money(per_month * period["months"], currency),
+                "months": period["months"],
+                "savings": savings_percent(per_month, prices[MONTHLY]),
+                "plan_value": f"{plan['name']} – {period['label']}",
+            })
+        cards.append({**plan, "options": options, "includes": plan_includes(plan["key"])})
+    return cards
+
+
+def gst_breakdown(amount: int, currency: str) -> tuple[int, int]:
+    """(GST, total) for an amount. GST applies only to INR and only when GST_ENABLED is on.
+
+    Integer maths, rounded half up to the nearest paisa.
+    """
+    if currency != INR or not settings.GST_ENABLED:
+        return 0, amount
+    gst = (amount * settings.GST_RATE_PERCENT + 50) // 100
+    return gst, amount + gst
+
+
+# Plans customers can buy online. Contact-sales plans (Enterprise) are agreed first, then invoiced.
+CHECKOUT_PLANS = tuple(p["key"] for p in PLANS if not p["contact_sales"])
+PLANS_BY_KEY = {p["key"]: p for p in PLANS}
+
+
+def plan_cycle_price(plan_key: str, period: str, currency: str) -> dict:
+    """Server-set amount charged each billing cycle: per-month price x months, plus GST where it applies."""
+    base = PLANS_BY_KEY[plan_key]["prices"][currency][period] * PERIOD_MONTHS[period]
+    gst, total = gst_breakdown(base, currency)
+    return {"base": base, "gst": gst, "total": total, "currency": currency,
+            "total_display": format_money(total, currency),
+            "gst_display": format_money(gst, currency) if gst else ""}
+
+
+def search_audit_price(currency: str) -> dict:
+    """Server-set amount for the AI Search Audit, plus GST where it applies."""
+    base = SEARCH_AUDIT["price"][currency]
+    gst, total = gst_breakdown(base, currency)
+    return {"base": base, "gst": gst, "total": total, "currency": currency,
+            "total_display": format_money(total, currency),
+            "gst_display": format_money(gst, currency) if gst else ""}
+
+
+def audit_price(currency: str) -> dict:
+    """Server-set price of the one-off audit in this currency (never read from the request)."""
+    base = AUDIT_PRICE[currency]
+    gst, total = gst_breakdown(base, currency)
+    return {
+        "currency": currency,
+        "base": base, "gst": gst, "total": total,
+        "base_display": format_money(base, currency),
+        "gst_display": format_money(gst, currency),
+        "total_display": format_money(total, currency),
+        "gst_rate": settings.GST_RATE_PERCENT,
+    }
+
+
+def resolve_currency(request) -> tuple[str, bool]:
+    """Display currency: ?cur= (whitelisted), then the saved cookie, then Cloudflare's country.
+
+    Returns (currency, chosen_now): chosen_now means ?cur= was valid and should be saved.
+    """
+    chosen = request.GET.get("cur", "").upper()
+    if chosen in CURRENCIES:
+        return chosen, True
+    saved = request.COOKIES.get("cur", "").upper()
+    if saved in CURRENCIES:
+        return saved, False
+    country = request.META.get("HTTP_CF_IPCOUNTRY", "").upper()
+    return COUNTRY_CURRENCY.get(country, USD), False
+
+
+def remember_currency(response, currency: str) -> None:
+    response.set_cookie("cur", currency, max_age=60 * 60 * 24 * 365, samesite="Lax",
+                        secure=settings.IS_PRODUCTION, httponly=True)
