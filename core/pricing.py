@@ -38,8 +38,8 @@ PLANS = (
         "key": "starter", "name": "Starter", "featured": False, "contact_sales": False,
         "tagline": "For one business that wants to be found by AI assistants.",
         "prices": {
-            USD: {MONTHLY: 1250, HALF_YEARLY: 1099, YEARLY: 999},
-            INR: {MONTHLY: 114900, HALF_YEARLY: 99900, YEARLY: 89900},
+            USD: {MONTHLY: 1499, HALF_YEARLY: 1399, YEARLY: 1299},
+            INR: {MONTHLY: 149900, HALF_YEARLY: 139900, YEARLY: 129900},
         },
     },
     {

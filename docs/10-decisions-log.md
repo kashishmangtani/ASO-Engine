@@ -38,6 +38,7 @@
 ## Change log
 | Date | Change |
 |---|---|
+| 2026-12-21 | Starter price raised to $14.99 / ₹1,499 a month ($13.99 / ₹1,399 half-yearly, $12.99 / ₹1,299 yearly) after revising the costing sheet (doc 05) |
 | 2026-12-20 | Starter price raised to $12.50 / ₹1,149 a month ($10.99 / ₹999 half-yearly, $9.99 / ₹899 yearly) after costing the SEO / GEO / AEO work (doc 05) |
 | 2026-12-19 | Redevelopment phase 2: online checkout for Starter, Pro (Razorpay subscriptions) and the AI Search Audit; setup form; billing page (doc 05) |
 | 2026-12-19 | Redevelopment phase 1: pricing page rebuilt as a done-for-you service menu (doc 05) |
