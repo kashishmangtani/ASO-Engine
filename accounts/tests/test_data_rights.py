@@ -10,7 +10,7 @@ from billing.models import RazorpayPlan, Subscription
 from core.models import AuditLog, Order
 
 User = get_user_model()
-PASSWORD = "pw-alice-123456"
+PASSWORD = "pw-alice-123456"  # gitleaks:allow (made-up test password)
 
 
 class DataRightsTests(TestCase):
