@@ -1,3 +1,4 @@
+import logging
 import re
 
 from django.conf import settings
@@ -13,6 +14,8 @@ from . import pricing
 from .forms import CheckForm, ContactForm
 from .models import Lead
 from .security import is_human
+
+log = logging.getLogger("topnotch.health")
 
 # Only these messages can be shown: the URL carries a code, never free text (rule 3).
 PUBLIC_ERRORS = {
@@ -140,8 +143,23 @@ def robots_txt(request):
 
 
 def healthz(request):
+    """For the container health check and the external uptime monitor: is the database and cache working?
+
+    The answer is only "ok" or "unavailable"; the reason goes to the log (and an alert email).
+    """
     if request.method != "GET":
         return HttpResponseNotAllowed(["GET"])
+    from django.core.cache import cache
+    from django.db import connection
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        cache.set("healthz", "1", timeout=30)
+        if cache.get("healthz") != "1":
+            raise RuntimeError("cache did not return the value just written")
+    except Exception as e:  # noqa: BLE001 (any failure means "not healthy")
+        log.error("Health check failed: %s", type(e).__name__)
+        return HttpResponse("unavailable", status=503, content_type="text/plain")
     return HttpResponse("ok", content_type="text/plain")
 
 

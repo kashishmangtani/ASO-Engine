@@ -14,6 +14,8 @@ from django.utils import timezone
 from app import llm
 from app.auditor import audit as run_audit
 
+from . import ai_budget
+
 log = logging.getLogger("topnotch.report")
 
 EFFORTS = ["quick", "half-day", "project"]
@@ -104,14 +106,24 @@ def _validate(plan: dict, checks: list[dict]) -> dict:
     return plan
 
 
-def write_plan(audit_data: dict) -> dict:
-    """Ask Claude for the explanations and fix plan. Raises ReportError."""
+def write_plan(audit_data: dict, organisation=None) -> dict:
+    """Ask Claude for the explanations and fix plan. Raises ReportError.
+
+    The call goes through the AI budget (daily caps and kill switch); a refusal shows the buyer
+    the plain "unavailable, try again later" message.
+    """
     checks = audit_data["checks"]
     facts = [{k: c[k] for k in ("category", "name", "passed", "weight", "detail", "fix")} for c in checks]
     prompt = PROMPT.format(url=audit_data["url"], score=audit_data["score"], count=len(checks),
                            checks=json.dumps(facts, ensure_ascii=False, indent=1))
+    model = settings.AUDIT_REPORT_MODEL
     try:
-        plan = llm.structured(prompt, SCHEMA, SYSTEM, effort="low", model=settings.AUDIT_REPORT_MODEL)
+        with ai_budget.ai_call("paid_audit_report", model, organisation=organisation,
+                               max_output_tokens=llm.STRUCTURED_MAX_TOKENS,
+                               prompt_chars=len(prompt) + len(SYSTEM)) as usage:
+            plan = llm.structured(prompt, SCHEMA, SYSTEM, effort="low", model=model, on_usage=usage.record)
+    except ai_budget.BudgetExceeded:
+        raise ReportError("ai_unavailable") from None
     except anthropic.RateLimitError:
         log.warning("Claude rate limited while writing a paid report")
         raise ReportError("ai_busy") from None
@@ -133,7 +145,7 @@ def generate(order) -> None:
     data.pop("page_text", None)
     if data.get("error") or not data.get("checks"):
         raise ReportError("site_unreachable")
-    plan = write_plan(data)
+    plan = write_plan(data, organisation=order.organisation)
     order.audit_data = data
     order.report = plan
     order.report_model = settings.AUDIT_REPORT_MODEL

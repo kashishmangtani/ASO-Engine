@@ -3,7 +3,7 @@
 ## Security rules (mandatory, set by the owner)
 Every change must follow all 19 rules. Details, current status and how each is implemented: `docs/16-security.md`.
 
-1. Turn on row-level security (Postgres RLS on every client-owned table; until then, scope every query by `client_id`).
+1. Turn on row-level security (Postgres RLS on every client-owned table) and still scope every query by organisation. A new table with organisation data gets `accounts.rls.enable_sql()` in its migration; cross-organisation code needs a reviewed `system_access("reason")` (`accounts/tests/test_rls.py` enforces both).
 2. Check every API route for auth. Every route outside `security.PUBLIC_ROUTES` must use `Depends(auth)`; `tests/test_security.py` enforces this.
 3. Never trust the frontend: validate on the server, never reflect user-supplied text, whitelist enums.
 4. Add rate limiting to every public or expensive endpoint and to sign-in (`security.rate_limited`, `login_blocked`).

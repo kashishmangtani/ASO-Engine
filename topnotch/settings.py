@@ -6,7 +6,7 @@ your own computer. In production the app refuses to start without its secrets (s
 """
 import os
 
-from csp.constants import NONE, SELF, UNSAFE_INLINE
+from csp.constants import NONE, SELF
 from django.core.exceptions import ImproperlyConfigured
 
 from .env import BASE_DIR, database_from_url, env_list, load_dotenv
@@ -49,6 +49,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "accounts.rls.RowLevelSecurityMiddleware",       # rule 1: Postgres sees only this user's organisations
     "allauth.account.middleware.AccountMiddleware",
     "accounts.middleware.AccountSecurityMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -192,7 +193,7 @@ CONTENT_SECURITY_POLICY = {
     "DIRECTIVES": {
         "default-src": [SELF],
         "script-src": [SELF, "https://challenges.cloudflare.com"],
-        "style-src": [SELF, UNSAFE_INLINE, "https://fonts.googleapis.com"],
+        "style-src": [SELF, "https://fonts.googleapis.com"],
         "font-src": [SELF, "https://fonts.gstatic.com"],
         "img-src": [SELF, "data:"],
         "connect-src": [SELF],
@@ -215,12 +216,26 @@ TIME_ZONE = "UTC"
 USE_I18N = False
 USE_TZ = True
 
-# ------------------------------------------------------------------ logging: never send stack traces to users
+# ------------------------------------------------------------------ logging and alerts
+# Never send stack traces to users (rule 10). Errors are emailed to ALERT_EMAILS instead: server
+# errors, failed or mismatched payments, refused AI calls, bad webhook signatures. topnotch.alerts
+# sends at most ALERTS_PER_HOUR emails for the same problem and never includes form data.
+ADMINS = [("Alerts", e) for e in env_list("ALERT_EMAILS")]
+try:
+    ALERTS_PER_HOUR = int(os.getenv("ALERTS_PER_HOUR", "3"))
+except ValueError:
+    raise ImproperlyConfigured("ALERTS_PER_HOUR must be a whole number, e.g. 3") from None
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
-    "root": {"handlers": ["console"], "level": "INFO"},
+    "handlers": {
+        "console": {"class": "logging.StreamHandler"},
+        "alerts": {"class": "topnotch.alerts.ThrottledAlertHandler", "level": "ERROR"},
+    },
+    "root": {"handlers": ["console", "alerts"], "level": "INFO"},
+    # Replace Django's own error emailer (AdminEmailHandler): it would send full request reports, unthrottled,
+    # once ADMINS is set. Django's messages still reach the console and the alert handler through the root logger.
+    "loggers": {"django": {"handlers": [], "level": "INFO", "propagate": True}},
 }
 
 # ------------------------------------------------------------------ business settings
@@ -256,6 +271,44 @@ RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
 AUDIT_REPORT_MODEL = os.getenv("AUDIT_REPORT_MODEL", "claude-haiku-5-5").strip()
 
+# AI spending guard (core.ai_budget). Prices: US dollars per million tokens (input, output), from
+# Anthropic's price list, Dec 2026. Claude Haiku 5.5 costs more above 100K-token prompts; ours are far smaller.
+# A model missing here is refused, so add its price before switching to it.
+AI_MODEL_PRICES = {
+    "claude-haiku-5-5": (0.10, 0.50),
+    "claude-sonnet-5-5": (2.00, 10.00),
+    "claude-opus-5-5": (4.00, 20.00),
+}
+AI_KILL_SWITCH = os.getenv("AI_KILL_SWITCH", "false").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _dollars(name: str, default: str) -> float:
+    try:
+        value = float(os.getenv(name, default))
+    except ValueError:
+        raise ImproperlyConfigured(f"{name} must be a number of US dollars, e.g. {default}") from None
+    if value <= 0:
+        raise ImproperlyConfigured(f"{name} must be more than 0 (use AI_KILL_SWITCH=true to stop AI calls)")
+    return value
+
+
+AI_DAILY_BUDGET_USD = _dollars("AI_DAILY_BUDGET_USD", "25")
+AI_DAILY_BUDGET_PER_ORG_USD = _dollars("AI_DAILY_BUDGET_PER_ORG_USD", "3")
+
+# Data retention (manage.py purge_old_data, run nightly). India's CERT-In directions require security
+# logs to be kept for at least 180 days, so the audit log can't be set lower than that.
+RETENTION_DAYS = {
+    "leads": int(os.getenv("RETENTION_LEADS_DAYS", "365")),
+    "unpaid_orders": int(os.getenv("RETENTION_UNPAID_ORDERS_DAYS", "90")),
+    "audit_log": max(180, int(os.getenv("RETENTION_AUDIT_LOG_DAYS", "365"))),
+    "webhook_events": int(os.getenv("RETENTION_WEBHOOK_EVENTS_DAYS", "400")),
+    "ai_spend": int(os.getenv("RETENTION_AI_SPEND_DAYS", "800")),
+}
+
+# Tests only (topnotch/settings_test.py): new database connections start with row-level security
+# bypassed, so test set-up can create any organisation's data; requests still run under the policies.
+RLS_TEST_SYSTEM_DEFAULT = False
+
 # GST: not registered yet, so off. When switched on it is added to INR prices at checkout.
 GST_ENABLED = os.getenv("GST_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
 try:
@@ -278,6 +331,7 @@ if IS_PRODUCTION:
         "ANTHROPIC_API_KEY (paid audit fix plan)": bool(ANTHROPIC_API_KEY),
         "EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD and DEFAULT_FROM_EMAIL (account emails)":
             bool(EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD and os.getenv("DEFAULT_FROM_EMAIL", "").strip()),
+        "ALERT_EMAILS (where error and security alerts go)": bool(ADMINS),
     }
     missing = [name for name, ok in REQUIRED.items() if not ok]
     if missing:
