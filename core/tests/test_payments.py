@@ -370,7 +370,8 @@ class ReportTests(Base):
         self.assertTrue(all(len(t) >= 43 for t in tokens))          # 32 random bytes, url-safe base64
         order = self.make_order()
         self.assertGreaterEqual(len(order.token), 43)
-        self.assertNotIn(str(order.pk), order.token)
+        self.assertNotEqual(order.token, str(order.pk))
+        self.assertFalse(order.token.isdigit())                     # random, not derived from the id
         self.assertEqual(self.get("/audit/r/short").status_code, 404)
         self.assertEqual(self.get("/audit/r/" + "a" * 43).status_code, 404)
         self.assertEqual(self.get(f"/audit/r/{order.pk}").status_code, 404)
