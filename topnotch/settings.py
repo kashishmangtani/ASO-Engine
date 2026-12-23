@@ -49,6 +49,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.auth.middleware.LoginRequiredMiddleware",  # rule 2: deny by default; public views opt out
     "accounts.rls.RowLevelSecurityMiddleware",       # rule 1: Postgres sees only this user's organisations
     "allauth.account.middleware.AccountMiddleware",
     "accounts.middleware.AccountSecurityMiddleware",

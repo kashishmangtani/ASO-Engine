@@ -33,7 +33,7 @@ Every change must follow all 19 rules. Details, current status and how each is i
 
 ## Django migration (approved 2026-12-19): conventions for new code
 The platform is moving from FastAPI (`app/`) to Django (`topnotch/` project, apps such as `core/`). Until the cutover PR, both exist; **all new features go in Django**. The 19 rules apply unchanged; their Django form:
-- Rule 2: every customer or admin view requires login (`login_required` / staff + 2FA). Public views are listed deliberately in the app's `urls.py` and covered by a test.
+- Rule 2: sign-in is required by default (`LoginRequiredMiddleware`); staff also need 2FA. A public view is marked `@login_not_required`, listed in `PUBLIC` in `accounts/tests/test_routes.py` and in `docs/routes.md`, and covered by a test.
 - Rules 3, 5: validate with Django forms; every `CharField` has `max_length`; templates are Jinja2 (`templates/jinja2/`) with autoescape on; never `|safe` user input.
 - Rule 4: rate limit public, expensive and sign-in views with `django_ratelimit` (Redis cache in production).
 - Rule 6: use the ORM or parameterised `cursor.execute(sql, params)`. Never format SQL strings.

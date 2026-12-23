@@ -3,6 +3,7 @@ import re
 
 from django.conf import settings
 from django.http import Http404, HttpResponse, HttpResponseNotAllowed
+from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django_ratelimit.core import is_ratelimited
@@ -57,6 +58,7 @@ def render_with_currency(request, template: str, context: dict):
     return response
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
 def landing(request):
     where = "contact" if request.GET.get("where") == "contact" else "check"
@@ -68,6 +70,7 @@ def landing(request):
     })
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_POST
 def free_check(request):
     form = CheckForm(request.POST)
@@ -88,6 +91,7 @@ def free_check(request):
     return redirect("check_result", token=lead.token)
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
 def check_result(request, token: str):
     if not TOKEN_RE.fullmatch(token):
@@ -104,6 +108,7 @@ def check_result(request, token: str):
     })
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_http_methods(["GET", "POST"])
 def contact(request):
     if request.method == "GET":
@@ -131,17 +136,20 @@ def contact(request):
     return redirect("/contact?sent=1" if anchor == "" else "/?sent=1#contact")
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
 def legal_page(request, page: str):
     # `page` comes from the URL pattern, which only routes the three known names.
     return render(request, LEGAL_PAGES[page], {"updated": "19 December 2026"})
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
 def robots_txt(request):
     return HttpResponse(ROBOTS_TXT, content_type="text/plain")
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 def healthz(request):
     """For the container health check and the external uptime monitor: is the database and cache working?
 
@@ -163,10 +171,12 @@ def healthz(request):
     return HttpResponse("ok", content_type="text/plain")
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 def not_found(request, exception=None):
     return HttpResponse("Not found", status=404, content_type="text/plain")
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 def server_error(request):
     # Never show stack traces to users (rule 10).
     return HttpResponse("Something went wrong. Please try again.", status=500, content_type="text/plain")

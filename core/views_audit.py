@@ -13,6 +13,7 @@ import re
 
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
+from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -66,6 +67,7 @@ def _order_or_404(token: str) -> Order:
 
 
 # --------------------------------------------------------------------------- order form
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_http_methods(["GET", "POST"])
 @system_access_view("self-serve audit order: belongs to no organisation, reached by its token")
 def audit_order(request):
@@ -100,6 +102,7 @@ def audit_order(request):
     return redirect("audit_pay", token=order.token)
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
 @system_access_view("private token link: the token is the proof of access (rule 8)")
 def audit_pay(request, token: str):
@@ -117,6 +120,7 @@ def audit_pay(request, token: str):
 
 
 # --------------------------------------------------------------------------- redirect back from Razorpay
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
 @system_access_view("Razorpay redirect: signature-checked, then finds the order by link id and reference")
 def audit_callback(request):
@@ -175,6 +179,7 @@ def _apply_payment_link_paid(payload: dict) -> tuple[str, Order | None]:
     return "paid", order
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @csrf_exempt    # authenticated by the HMAC signature instead of a CSRF token
 @require_POST
 @system_access_view("signed Razorpay webhook: updates any organisation's order or subscription (rule 19)")
@@ -218,6 +223,7 @@ def razorpay_webhook(request):
 
 
 # --------------------------------------------------------------------------- the private report
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
 @system_access_view("private token link: the token is the proof of access (rule 8)")
 def audit_report(request, token: str):
