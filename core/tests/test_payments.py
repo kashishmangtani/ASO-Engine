@@ -8,7 +8,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 
-from core import pricing, razorpay
+from core import pricing, razorpay, tasks
 from core.models import Order, WebhookEvent, new_report_token
 
 AUDIT = {
@@ -366,6 +366,14 @@ class CallbackTests(Base):
 
 
 class ReportTests(Base):
+    def open_report(self, order):
+        """First visit queues the background job; it runs once the request's transaction commits (as in
+        production, where the worker picks it up). The second visit shows the result."""
+        with self.captureOnCommitCallbacks(execute=True):
+            first = self.get(f"/audit/r/{order.token}")
+        self.assertContains(first, "Writing your report")
+        return self.get(f"/audit/r/{order.token}")
+
     def test_report_tokens_are_not_guessable(self):
         tokens = {new_report_token() for _ in range(200)}
         self.assertEqual(len(tokens), 200)
@@ -383,7 +391,7 @@ class ReportTests(Base):
     @mock.patch("core.report.run_audit", return_value=dict(AUDIT))
     def test_report_generated_once_and_saved(self, audit, claude):
         order = self.make_order(status="paid")
-        r = self.get(f"/audit/r/{order.token}")
+        r = self.open_report(order)
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Turn on HTTPS")
         self.assertContains(r, "One main heading.")
@@ -414,23 +422,26 @@ class ReportTests(Base):
     def test_incomplete_plan_is_not_saved(self, _audit, claude):
         claude.return_value = {**PLAN, "explanations": PLAN["explanations"][:1]}
         order = self.make_order(status="paid")
-        r = self.get(f"/audit/r/{order.token}")
+        r = self.open_report(order)
         self.assertContains(r, "didn&#39;t cover every check")
         order.refresh_from_db()
         self.assertIsNone(order.report)
         self.assertEqual(order.report_error, "plan_incomplete")
+        self.assertEqual(claude.call_count, tasks.MAX_ATTEMPTS, "retried automatically before giving up")
 
     @mock.patch("core.report.llm.structured")
     @mock.patch("core.report.run_audit", return_value={"url": "https://x.test", "score": 0, "checks": [],
                                                        "error": "Could not fetch page (no response)"})
     def test_unreachable_site_shows_retry_without_saving(self, _audit, claude):
         order = self.make_order(status="paid")
-        r = self.get(f"/audit/r/{order.token}")
+        r = self.open_report(order)
         self.assertContains(r, "couldn&#39;t load your website")
+        self.assertContains(r, "?retry=1")
         self.assertNotContains(r, "Traceback")
         claude.assert_not_called()
         order.refresh_from_db()
         self.assertIsNone(order.report)
+        self.assertEqual(order.report_attempts, 1, "a site that can't be loaded isn't retried automatically")
 
     def test_robots_disallows_private_paths(self):
         robots = self.get("/robots.txt").content.decode()

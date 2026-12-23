@@ -94,8 +94,11 @@ class AiBudgetTests(TestCase):
         order = Order.objects.create(email="a@example.com", website="example.com", currency="USD", amount=650,
                                      status=Order.Status.PAID)
         with self.settings(AI_KILL_SWITCH=True), self.assertLogs("topnotch.ai_budget", "ERROR"):
+            with self.captureOnCommitCallbacks(execute=True):      # the background job runs on commit
+                self.client.get(f"/audit/r/{order.token}", secure=True)
             r = self.client.get(f"/audit/r/{order.token}", secure=True)
         self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "unavailable right now")
         claude.assert_not_called()
         order.refresh_from_db()
         self.assertEqual(order.report_error, "ai_unavailable")

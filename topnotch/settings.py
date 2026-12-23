@@ -280,6 +280,21 @@ AI_MODEL_PRICES = {
     "claude-sonnet-5-5": (2.00, 10.00),
     "claude-opus-5-5": (4.00, 20.00),
 }
+# Background jobs (Celery, topnotch/celery.py). The queue is Redis. Without REDIS_URL (local development only)
+# jobs run immediately in the web process, so the site still works on a laptop.
+CELERY_BROKER_URL = REDIS_URL
+CELERY_TASK_ALWAYS_EAGER = not REDIS_URL
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_ACKS_LATE = True                 # a job a crashed worker was running is picked up again
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_SOFT_TIME_LIMIT = 540            # seconds; the report job finishes well within this
+CELERY_TASK_TIME_LIMIT = 600
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 3600}
+# Public address used in emails (the first allowed host).
+SITE_URL = f"https://{ALLOWED_HOSTS[0]}" if IS_PRODUCTION and ALLOWED_HOSTS else "http://localhost:8000"
+
 AI_KILL_SWITCH = os.getenv("AI_KILL_SWITCH", "false").strip().lower() in {"1", "true", "yes", "on"}
 
 

@@ -24,7 +24,7 @@ from django_ratelimit.core import is_ratelimited
 from accounts.rls import system_access_view
 from app.auditor import summarise as summarise_checks
 
-from . import pricing, razorpay, report
+from . import pricing, razorpay, tasks
 from .forms import AuditOrderForm
 from .models import Order, WebhookEvent
 from .ratelimits import limit
@@ -51,6 +51,7 @@ REPORT_ERRORS = {
     "plan_invalid": "The fix plan didn't come out right. Please try again.",
     "plan_incomplete": "The fix plan didn't cover every check. Please try again.",
     "rate": "You've tried several times in a short while. Please wait a few minutes and try again.",
+    "internal": "Something went wrong on our side while writing your report. We've been alerted; please try again.",
 }
 
 
@@ -220,6 +221,8 @@ def razorpay_webhook(request):
             outcome, order = "ignored", None
         record.outcome, record.order = outcome, order
         record.save(update_fields=["outcome", "order"])
+        if outcome == "paid":
+            tasks.queue_report(order.pk)     # the worker starts once this transaction commits
     return HttpResponse("ok", content_type="text/plain")
 
 
@@ -237,24 +240,19 @@ def audit_report(request, token: str):
         return redirect("service_setup")      # done for you: the next step is the setup form
 
     if order.report is None:
-        error = ""
-        with transaction.atomic():
-            locked = Order.objects.select_for_update(skip_locked=True).filter(pk=order.pk).first()
-            if locked is None:
-                return render(request, "audit/waiting.html", {"order": order, "generating": True})
-            if locked.report is None:
-                if _limited(request, f"audit-generate-{order.pk}", "6/h", method="GET", key=lambda g, r: "order"):
-                    error = "rate"
-                else:
-                    try:
-                        report.generate(locked)
-                    except report.ReportError as e:
-                        locked.report_error = e.code
-                        locked.save(update_fields=["report_error"])
-                        error = e.code
-            order = locked
-        if error:
-            return render(request, "audit/waiting.html", {"order": order, "error": REPORT_ERRORS[error]})
+        # The report is written by a background worker (core/tasks.py): this page only queues it and waits.
+        retry = request.GET.get("retry") == "1" and order.report_status == Order.ReportStatus.FAILED
+        if retry and _limited(request, f"audit-retry-{order.pk}", "6/h", method="GET", key=lambda g, r: "order"):
+            return render(request, "audit/waiting.html", {"order": order, "error": REPORT_ERRORS["rate"]}, status=429)
+        tasks.queue_report(order.pk, retry=retry)        # no-op if already queued, running or done
+        if retry:
+            return redirect("audit_report", token=order.token)   # so a reload doesn't press "Try again" again
+        order.refresh_from_db()
+        if order.report is None:
+            failed = order.report_status == Order.ReportStatus.FAILED
+            return render(request, "audit/waiting.html", {
+                "order": order, "error": REPORT_ERRORS.get(order.report_error, REPORT_ERRORS["ai_unavailable"])
+                if failed else "", "delayed": order.report_status == Order.ReportStatus.RETRYING})
 
     checks = order.audit_data.get("checks", [])
     explanations = {e["check"]: e for e in order.report.get("explanations", [])}

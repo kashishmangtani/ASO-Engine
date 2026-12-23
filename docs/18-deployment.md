@@ -224,7 +224,15 @@ The full stack was built and run locally with a self-signed stand-in certificate
 
 Not yet verified (needs the real accounts): the Cloudflare origin certificate, R2 uploads, and an Arm (Ampere) build.
 
+## Background jobs (the `worker` service)
+Paid reports are written by a Celery worker (`core/tasks.py`), so no web request waits on Claude. It uses the same
+image, database role and row-level security as the website, publishes no port, and takes jobs from the existing Redis.
+- Check it: `docker compose ps worker` shows `healthy`; `docker compose logs --tail 50 worker`.
+- If it is down, paid reports wait (the page says "writing your report"); once it is back, queued jobs run and a job
+  stuck for 30 minutes is queued again the next time the buyer opens the page.
+- Temporary Claude failures retry by themselves (about 1, 2, 4, 8, 16 minutes apart); after 6 attempts the owner gets an
+  ERROR alert and the buyer sees "Try again".
+
 ## Not included yet
-- Background jobs (Celery worker): added in the Celery PR.
 - Payments (Razorpay): its own PR, after prices are confirmed.
 - A pre-launch penetration test, load test and a timed restore drill (go-live step C).

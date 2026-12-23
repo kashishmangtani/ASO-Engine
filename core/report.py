@@ -139,7 +139,8 @@ def write_plan(audit_data: dict, organisation=None) -> dict:
 def generate(order) -> None:
     """Run the 17 checks and write the plan for a paid order; save both. Raises ReportError.
 
-    The caller holds a row lock on the order, so this runs at most once at a time per order.
+    Called only by the background job (core/tasks.generate_report), which claims the order first, so this runs
+    at most once at a time per order and never inside a web request.
     """
     data = run_audit(order.website, public=True)   # SSRF-guarded fetch
     data.pop("page_text", None)

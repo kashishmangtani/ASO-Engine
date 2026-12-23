@@ -30,7 +30,7 @@ underneath. Public links to paid reports use 40–64 character random tokens (ru
 | `audit_order` | `/audit` | GET, POST | Turnstile + honeypot, CSRF | 5/hour per IP |
 | `audit_pay` | `/audit/pay/<token>` | GET | random token | 60/minute per IP |
 | `audit_callback` | `/audit/callback` | GET | Razorpay signature (HMAC, constant time) | 30/minute per IP |
-| `audit_report` | `/audit/r/<token>` | GET | random token; writes the AI report once paid | 60/minute per IP; 6 report attempts/hour per order |
+| `audit_report` | `/audit/r/<token>` | GET | random token; shows the report, or queues the background job that writes it (never calls Claude itself) | 60/minute per IP; 6 "Try again" presses/hour per order |
 | `razorpay_webhook` | `/webhooks/razorpay` | POST | Razorpay signature, idempotent event IDs, CSRF-exempt | 300/minute |
 | `robots_txt` | `/robots.txt` | GET | — | — |
 | `healthz` | `/healthz` | GET | answers only "ok" or "unavailable" | — |

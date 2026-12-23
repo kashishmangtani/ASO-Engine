@@ -35,3 +35,8 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # speed on
 # (RowLevelSecurityMiddleware), and accounts/tests/test_rls.py tests the policies themselves.
 # The database role must not be a superuser, or Postgres skips the policies (test_rls checks this).
 RLS_TEST_SYSTEM_DEFAULT = True
+
+# Background jobs run immediately, in the test process (no worker, no Redis). Tests that check the queue itself
+# patch the enqueue call (core/tests/test_report_queue.py).
+CELERY_TASK_ALWAYS_EAGER = True
+CELERY_TASK_EAGER_PROPAGATES = True
