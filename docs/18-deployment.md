@@ -204,7 +204,7 @@ Staging uses about 0.75 CPU and 1 GB of memory, well within the free server.
 | Django management command | `docker compose exec web python manage.py <command>` |
 | List backups | `docker compose --profile backup run --rm --entrypoint rclone backup lsl r2:topnotch-backups/postgres/` |
 | Restore a backup (replaces current data) | `docker compose --profile backup run --rm --entrypoint restore.sh backup topnotch-YYYYMMDDTHHMMSSZ.dump.enc` |
-| Rotate a secret | Edit `.env`, then `docker compose up -d` |
+| Rotate a secret | Follow [the key-rotation runbook](runbooks/key-rotation.md) (one section per service) |
 | Stop all AI calls now | Set `AI_KILL_SWITCH=true` in `.env`, then `docker compose up -d web` |
 | See today's AI spend | `docker compose exec web python manage.py shell -c "from core.ai_budget import spent_today_microusd as s; print(s()/1e6, 'USD')"` |
 | Preview the nightly clean-up | `docker compose exec web python manage.py purge_old_data --dry-run` |
