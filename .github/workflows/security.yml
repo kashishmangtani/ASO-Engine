@@ -36,27 +36,85 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.13"
       - run: pip install -r requirements-dev.txt
+      - name: Database role that obeys row-level security (tests must never run as a superuser, rule 1)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE topnotch_test LOGIN PASSWORD 'topnotch_test' NOSUPERUSER NOBYPASSRLS CREATEDB" \
+            -c "CREATE DATABASE topnotch_rls OWNER topnotch_test"
       - name: Security tests (auth on every route, CSRF, CORS, headers, CAPTCHA, rate limits…)
         run: python -m pytest -q tests/
       - name: Django tests (production settings, Postgres)
         env:
           DJANGO_SETTINGS_MODULE: topnotch.settings_test
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/topnotch
+          TEST_DATABASE_URL: postgres://topnotch_test:topnotch_test@localhost:5432/topnotch_rls
         run: python manage.py test --noinput
       - name: Django deploy checks
         env:
           DJANGO_SETTINGS_MODULE: topnotch.settings_test
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/topnotch
+          TEST_DATABASE_URL: postgres://topnotch_test:topnotch_test@localhost:5432/topnotch_rls
         run: python manage.py check --deploy --fail-level WARNING
       - name: Missing migrations
         env:
           DJANGO_SETTINGS_MODULE: topnotch.settings_test
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/topnotch
+          TEST_DATABASE_URL: postgres://topnotch_test:topnotch_test@localhost:5432/topnotch_rls
         run: python manage.py makemigrations --check --dry-run
       - name: Vulnerable package audit
-        run: pip-audit -r requirements.txt
+        run: |
+          pip-audit -r requirements.txt
+          pip-audit -r requirements-dev.txt
+      - name: Python security scan (Bandit, medium and high severity)
+        run: |
+          pip install bandit==1.8.6
+          bandit -q -r topnotch core accounts billing app -x "*/tests/*,*/migrations/*" -ll
+
+  # Secrets must never reach the repository (it is public). Scans every commit in the history.
+  secret-scan:
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS: zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks (full history)
+        run: docker run --rm -v "$PWD:/repo" "$GITLEAKS" git /repo --redact --no-banner --exit-code 1
+      # Proves the scan really fails on a leaked key: plant a fake Anthropic key (made up at run time, so it is
+      # never in this repository) in a throwaway repo and require gitleaks to reject it.
+      - name: Gitleaks catches a planted fake key
+        run: |
+          canary="$(mktemp -d)"
+          git -C "$canary" init -q
+          fake="sk-ant-api03-$(head -c 4000 /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 93)AA"
+          [ "${#fake}" -eq 108 ] || { echo "::error::fake key has the wrong length"; exit 1; }
+          echo "ANTHROPIC_API_KEY=$fake" > "$canary/settings.env"
+          git -C "$canary" add settings.env
+          git -C "$canary" -c user.name=ci -c user.email=ci@example.invalid commit -qm canary
+          if docker run --rm -v "$canary:/repo" "$GITLEAKS" git /repo --redact --no-banner --exit-code 1; then
+            echo "::error::gitleaks did not catch a planted fake key"; exit 1
+          fi
+          echo "gitleaks caught the planted fake key, as it should"
+
+  # The production image must have no known high or critical vulnerability with a fix available.
+  image-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build the production image
+        run: docker build -f deploy/Dockerfile -t topnotch-web:scan .
+      - name: Trivy (vulnerabilities, high and critical, fixable)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress topnotch-web:scan
+      - name: Trivy (Dockerfile and compose misconfiguration)
+        run: |
+          docker run --rm -v "$PWD:/src" \
+            aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            config --severity HIGH,CRITICAL --exit-code 1 /src/deploy

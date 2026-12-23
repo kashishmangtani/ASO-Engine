@@ -56,6 +56,9 @@ www.{$DOMAIN} {
 	}
 }
 
+# Optional extra sites, such as staging (sites/staging.caddy.example).
+import sites/*.caddy
+
 # Any other host name (direct-to-IP requests, spoofed Host headers): refuse.
 https:// {
 	tls /certs/origin.pem /certs/origin.key
