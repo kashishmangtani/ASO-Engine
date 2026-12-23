@@ -12,6 +12,8 @@ view. A view is public only if it is marked `@login_not_required` (or allauth ma
 | `accounts/tests/test_routes.py` `test_route_table_lists_every_route` | This file lists every named route. |
 | `accounts/tests/test_rls.py` | Even a query that forgets the organisation filter sees only the signed-in person's organisation (Postgres row-level security). |
 
+**Rate limits** (rule 4) answer **429 with a `Retry-After` header** and a short "please wait" page (`core/ratelimits.py`; allauth's limits come through `handler429`). Two allauth limits are form messages instead, by allauth's design: the failed-sign-in lockout per email and the emailed sign-in code per email. Both still refuse the attempt and send nothing. Limits are counted in Redis in production, so every web process shares them. Tests: `accounts/tests/test_rate_limits.py`, `core/tests/test_public.py`, `core/tests/test_payments.py`, `billing/tests/test_billing.py`.
+
 **Ownership.** No private URL carries another record's ID. Every private page works on the signed-in person's own
 organisation (`accounts.tenancy.current_membership`), and Postgres row-level security enforces the same limit
 underneath. Public links to paid reports use 40–64 character random tokens (rule 8).

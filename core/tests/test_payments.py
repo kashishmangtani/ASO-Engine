@@ -226,7 +226,9 @@ class CheckoutTests(Base):
     def test_order_rate_limited(self, _post, _captcha):
         for _ in range(5):
             self.post("/audit", ORDER_FORM)
-        self.assertEqual(self.post("/audit", ORDER_FORM)["Location"], "/audit?error=rate")
+        r = self.post("/audit", ORDER_FORM)
+        self.assertEqual(r.status_code, 429)
+        self.assertTrue(0 < int(r["Retry-After"]) <= 3600)
 
     @mock.patch("core.security.verify_turnstile", return_value=True)
     def test_unexpected_razorpay_responses_are_refused(self, _captcha):

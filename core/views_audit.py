@@ -27,6 +27,7 @@ from app.auditor import summarise as summarise_checks
 from . import pricing, razorpay, report
 from .forms import AuditOrderForm
 from .models import Order, WebhookEvent
+from .ratelimits import limit
 from .security import is_human
 from .views import PUBLIC_ERRORS, render_with_currency
 
@@ -81,8 +82,8 @@ def audit_order(request):
     if not form.is_valid():
         code = "terms" if "terms" in form.errors and len(form.errors) == 1 else "invalid"
         return redirect(f"/audit?error={code}")
-    if _limited(request, "audit-order", "5/h"):
-        return redirect("/audit?error=rate")
+    if limited := limit(request, "audit-order", "5/h", message="You've started several orders in a short time."):
+        return limited
     if not is_human(request, form):
         return redirect("/audit?error=captcha")
 
@@ -107,8 +108,8 @@ def audit_order(request):
 @system_access_view("private token link: the token is the proof of access (rule 8)")
 def audit_pay(request, token: str):
     """Order summary with a plain link to Razorpay's hosted page (keeps CSP form-action 'self')."""
-    if _limited(request, "audit-view", "60/m", method="GET"):
-        return HttpResponse("Too many requests. Please try again later.", status=429, content_type="text/plain")
+    if limited := limit(request, "audit-view", "60/m", method="GET"):
+        return limited
     order = _order_or_404(token)
     if order.status == Order.Status.PAID:
         return redirect("audit_report", token=order.token)
@@ -124,8 +125,8 @@ def audit_pay(request, token: str):
 @require_GET
 @system_access_view("Razorpay redirect: signature-checked, then finds the order by link id and reference")
 def audit_callback(request):
-    if _limited(request, "audit-callback", "30/m", method="GET"):
-        return HttpResponse("Too many requests. Please try again later.", status=429, content_type="text/plain")
+    if limited := limit(request, "audit-callback", "30/m", method="GET"):
+        return limited
     q = request.GET
     link_id = q.get("razorpay_payment_link_id", "")
     reference = q.get("razorpay_payment_link_reference_id", "")
@@ -184,8 +185,8 @@ def _apply_payment_link_paid(payload: dict) -> tuple[str, Order | None]:
 @require_POST
 @system_access_view("signed Razorpay webhook: updates any organisation's order or subscription (rule 19)")
 def razorpay_webhook(request):
-    if _limited(request, "razorpay-webhook", "300/m"):
-        return HttpResponse(status=429)
+    if limited := limit(request, "razorpay-webhook", "300/m"):
+        return limited                      # Razorpay retries later (Retry-After is set)
     if int(request.META.get("CONTENT_LENGTH") or 0) > MAX_WEBHOOK_BODY:
         return HttpResponse(status=413)
     body = request.body
@@ -227,8 +228,8 @@ def razorpay_webhook(request):
 @require_GET
 @system_access_view("private token link: the token is the proof of access (rule 8)")
 def audit_report(request, token: str):
-    if _limited(request, "audit-view", "60/m", method="GET"):
-        return HttpResponse("Too many requests. Please try again later.", status=429, content_type="text/plain")
+    if limited := limit(request, "audit-view", "60/m", method="GET"):
+        return limited
     order = _order_or_404(token)
     if order.status != Order.Status.PAID:
         return render(request, "audit/waiting.html", {"order": order})

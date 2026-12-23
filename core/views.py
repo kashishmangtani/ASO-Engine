@@ -6,7 +6,6 @@ from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
-from django_ratelimit.core import is_ratelimited
 
 from app.auditor import audit as run_audit
 from app.auditor import summarise as summarise_checks
@@ -14,6 +13,7 @@ from app.auditor import summarise as summarise_checks
 from . import pricing
 from .forms import CheckForm, ContactForm
 from .models import Lead
+from .ratelimits import limit
 from .security import is_human
 
 log = logging.getLogger("topnotch.health")
@@ -22,7 +22,6 @@ log = logging.getLogger("topnotch.health")
 PUBLIC_ERRORS = {
     "invalid": "Please enter a valid website and email.",
     "email": "Please enter a valid email.",
-    "rate": "Too many requests. Please try again later.",
     "captcha": "Please complete the verification and try again.",
 }
 TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{16,64}")
@@ -31,10 +30,6 @@ ROBOTS_TXT = "User-agent: *\n" + "".join(
                                   "/audit/callback", "/webhooks/")
 )
 LEGAL_PAGES = {"terms": "legal/terms.html", "privacy": "legal/privacy.html", "refunds": "legal/refunds.html"}
-
-
-def _limited(request, group: str, rate: str) -> bool:
-    return is_ratelimited(request, group=group, key="ip", rate=rate, method="POST", increment=True)
 
 
 def pricing_context(request) -> tuple[dict, bool]:
@@ -76,8 +71,8 @@ def free_check(request):
     form = CheckForm(request.POST)
     if not form.is_valid():
         return redirect("/?error=invalid#check")
-    if _limited(request, "check", "5/h"):
-        return redirect("/?error=rate#check")
+    if limited := limit(request, "check", "5/h", message="You've run several free checks in a short time."):
+        return limited
     if not is_human(request, form):
         return redirect("/?error=captcha#check")
     website = form.cleaned_data["website"]
@@ -123,8 +118,8 @@ def contact(request):
     form = ContactForm(request.POST)
     if not form.is_valid():
         return redirect(f"{back}error=email{anchor}")
-    if _limited(request, "contact", "10/h"):
-        return redirect(f"{back}error=rate{anchor}")
+    if limited := limit(request, "contact", "10/h", message="You've sent several messages in a short time."):
+        return limited
     if not is_human(request, form):
         return redirect(f"{back}error=captcha{anchor}")
     plan = form.cleaned_data["plan"] if form.cleaned_data["plan"] in pricing.PLAN_NAMES else ""
