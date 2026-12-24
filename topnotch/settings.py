@@ -15,6 +15,12 @@ load_dotenv()
 
 APP_ENV = os.getenv("APP_ENV", "production").strip().lower()
 IS_PRODUCTION = APP_ENV == "production"
+# Which copy of the production stack this is. Staging runs APP_ENV=production (same security settings) plus
+# SITE_ENVIRONMENT=staging: a banner on every page, noindex everywhere, and an email allow-list (topnotch/mail.py).
+SITE_ENVIRONMENT = os.getenv("SITE_ENVIRONMENT", "production").strip().lower()
+if SITE_ENVIRONMENT not in {"production", "staging"}:
+    raise ImproperlyConfigured("SITE_ENVIRONMENT must be production or staging")
+IS_STAGING = SITE_ENVIRONMENT == "staging"
 DEBUG = APP_ENV == "development"
 
 # ------------------------------------------------------------------ secrets and hosts
@@ -268,6 +274,10 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "").strip() or f"{AGENCY_NA
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 EMAIL_BACKEND = ("django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST
                  else "django.core.mail.backends.console.EmailBackend")  # local: emails print to the console
+# Staging: only addresses or "@domains" on this list receive email; everything else is dropped (topnotch/mail.py).
+STAGING_EMAIL_ALLOWLIST = [a.lower() for a in env_list("STAGING_EMAIL_ALLOWLIST")]
+if IS_STAGING:
+    STAGING_REAL_EMAIL_BACKEND, EMAIL_BACKEND = EMAIL_BACKEND, "topnotch.mail.StagingAllowListBackend"
 
 # Payments: Razorpay hosted Payment Links (no card data touches this server).
 RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "").strip()

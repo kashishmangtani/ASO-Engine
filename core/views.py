@@ -142,7 +142,8 @@ def legal_page(request, page: str):
 @login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
 def robots_txt(request):
-    return HttpResponse(ROBOTS_TXT, content_type="text/plain")
+    body = "User-agent: *\nDisallow: /\n" if settings.IS_STAGING else ROBOTS_TXT
+    return HttpResponse(body, content_type="text/plain")
 
 
 @login_not_required     # public on purpose (rule 2): listed in docs/routes.md

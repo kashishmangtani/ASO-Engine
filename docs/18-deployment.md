@@ -208,6 +208,13 @@ A full second copy of the site at `staging.topnotchlisting.com`, with its own da
    `docker compose up -d caddy`.
 5. Put the host behind Cloudflare Access too (`docs/21-cloudflare-waf.md`), so only you can reach it. Staging pages
    also send `noindex`.
+6. Staging is marked by `SITE_ENVIRONMENT=staging` in `staging.env`: every page shows a red STAGING banner, every
+   response says noindex, and robots.txt disallows everything. **Email:** only addresses or `@domains` listed in
+   `STAGING_EMAIL_ALLOWLIST` receive anything (subject starts with `[STAGING]`); other recipients are dropped and
+   counted in the log. Leave it empty and staging sends no email at all.
+7. Fake data: `docker compose -f docker-compose.staging.yml --env-file staging.env exec staging-web python manage.py
+   seed_staging` adds three fake companies (owners on `@seed.example.com`, no passwords), each with a paid sample
+   report, a pending order and a lead. `--reset` replaces them. It refuses to run on production.
 
 Staging uses about 0.75 CPU and 1 GB of memory, well within the free server.
 

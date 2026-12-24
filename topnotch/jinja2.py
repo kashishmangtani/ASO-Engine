@@ -30,6 +30,7 @@ def environment(**options) -> Environment:
         agency=settings.AGENCY_NAME,
         agency_email=settings.AGENCY_EMAIL,
         turnstile_site_key=settings.TURNSTILE_SITE_KEY,
+        is_staging=lambda: settings.IS_STAGING,     # read per page, so tests can switch it
         year=time.strftime("%Y"),
     )
     env.filters["fromjson"] = _fromjson
