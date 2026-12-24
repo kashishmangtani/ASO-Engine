@@ -73,7 +73,7 @@ def _refuse(code: str, message: str, *args) -> None:
 
 
 @contextmanager
-def ai_call(purpose: str, model: str, *, organisation=None, max_output_tokens: int, prompt_chars: int):
+def ai_call(purpose: str, model: str, *, organisation=None, order=None, max_output_tokens: int, prompt_chars: int):
     if settings.AI_KILL_SWITCH:
         _refuse("kill_switch", "AI_KILL_SWITCH is on; %s was not run", purpose)
     if model not in settings.AI_MODEL_PRICES:
@@ -93,7 +93,7 @@ def ai_call(purpose: str, model: str, *, organisation=None, max_output_tokens: i
             if spent_today_microusd(organisation) + reserve > org_cap:
                 _refuse("org_daily_budget", "organisation %s would pass AI_DAILY_BUDGET_PER_ORG_USD (%s USD)",
                         organisation.pk, settings.AI_DAILY_BUDGET_PER_ORG_USD)
-        record = AiSpend.objects.create(purpose=purpose[:40], organisation=organisation, model=model,
+        record = AiSpend.objects.create(purpose=purpose[:40], organisation=organisation, order=order, model=model,
                                         cost_microusd=reserve)
 
     usage = Usage()

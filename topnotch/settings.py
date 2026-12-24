@@ -277,6 +277,8 @@ RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
 # Claude writes the paid audit's fix plan.
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
 AUDIT_REPORT_MODEL = os.getenv("AUDIT_REPORT_MODEL", "claude-haiku-5-5").strip()
+# Used only when the primary model is down or its circuit breaker is open (core/ai_breaker.py). Empty = none.
+AUDIT_REPORT_FALLBACK_MODEL = os.getenv("AUDIT_REPORT_FALLBACK_MODEL", "claude-sonnet-5-5").strip()
 
 # AI spending guard (core.ai_budget). Prices: US dollars per million tokens (input, output), from
 # Anthropic's price list, Dec 2026. Claude Haiku 5.5 costs more above 100K-token prompts; ours are far smaller.

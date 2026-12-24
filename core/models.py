@@ -161,6 +161,8 @@ class AiSpend(models.Model):
     purpose = models.CharField(max_length=40)
     organisation = models.ForeignKey("accounts.Organisation", null=True, blank=True, on_delete=models.SET_NULL,
                                      related_name="ai_spend")
+    order = models.ForeignKey("Order", null=True, blank=True, on_delete=models.SET_NULL, related_name="ai_spend",
+                              help_text="The paid order this call was for, so each job's cost is known")
     model = models.CharField(max_length=60)
     input_tokens = models.PositiveIntegerField(default=0)
     output_tokens = models.PositiveIntegerField(default=0)
