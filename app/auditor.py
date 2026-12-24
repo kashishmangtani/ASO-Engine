@@ -187,6 +187,26 @@ def summarise(checks: list[dict]) -> list[dict]:
     return list(cats.values())
 
 
+HIDDEN_STYLE = re.compile(r"(?i)(display\s*:\s*none|visibility\s*:\s*hidden)")
+
+
+def _strip_hidden(soup: BeautifulSoup) -> None:
+    """Remove what a visitor can't see: hidden elements, templates and noscript fallbacks.
+
+    Pages sometimes hide keyword-stuffed text or instructions aimed at AI models; neither should count
+    towards a check or be quoted to the report writer. (Hiding by CSS class can't be seen without running
+    the page's stylesheets, so inline styles and attributes are what we can catch.)
+    """
+    for tag in soup(["template", "noscript"]):
+        tag.decompose()
+    for tag in soup.find_all(True):
+        if tag.decomposed:
+            continue
+        if (tag.has_attr("hidden") or str(tag.get("aria-hidden", "")).lower() == "true"
+                or HIDDEN_STYLE.search(str(tag.get("style", "")))):
+            tag.decompose()
+
+
 def audit(url: str, public: bool = False) -> dict:
     if "://" not in url:
         url = "https://" + url
@@ -235,6 +255,7 @@ def audit(url: str, public: bool = False) -> dict:
     # ---- Page content
     soup = BeautifulSoup(page.text, "html.parser")
     schema = _schema_types(soup)
+    _strip_hidden(soup)       # hidden text must not pass checks or reach the AI report (item 16)
     title = (soup.title.string or "").strip() if soup.title and soup.title.string else ""
     meta_desc = soup.find("meta", attrs={"name": "description"})
     meta_desc = (meta_desc.get("content") or "").strip() if meta_desc else ""
