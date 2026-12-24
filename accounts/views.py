@@ -8,7 +8,6 @@ from allauth.mfa.utils import is_mfa_enabled
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -18,6 +17,7 @@ from core.ratelimits import limit
 from core.security import client_ip, verify_turnstile
 
 from .models import ServiceProfile
+from .personal_data import close_account
 from .signals import record
 from .tenancy import current_membership, organisation_ids
 
@@ -171,38 +171,7 @@ def account_delete(request):
         return redirect("account_data")
     user = request.user
     record("account_deleted", request, user)
-    _close_account(user)
-    logout(request)
+    logout(request)          # first: signing out writes a log entry, which close_account then scrubs
+    close_account(user)
     messages.success(request, "Your account is closed and your personal details are deleted.")
     return redirect("/")
-
-
-def _close_account(user) -> None:
-    """Delete personal data; keep billing records, which tax law requires us to keep.
-
-    Organisations the user owns alone lose their service profile and name; their orders and
-    subscriptions stay (without the person's details) for the accounts.
-    """
-    from allauth.account.models import EmailAddress
-    from allauth.mfa.models import Authenticator
-    from django.contrib.sessions.models import Session
-
-    from .models import Membership
-    with transaction.atomic():
-        for membership in Membership.objects.filter(user=user).select_related("organisation"):
-            org = membership.organisation
-            if membership.role == Membership.Role.OWNER:
-                ServiceProfile.objects.filter(organisation=org).delete()
-                org.name = f"Closed account {org.pk}"
-                org.save(update_fields=["name"])
-            membership.delete()
-        EmailAddress.objects.filter(user=user).delete()
-        Authenticator.objects.filter(user=user).delete()
-        user.email = f"deleted-{user.pk}@deleted.invalid"
-        user.name = ""
-        user.is_active = False
-        user.set_unusable_password()
-        user.save()
-        for session in Session.objects.filter(expire_date__gt=timezone.now()).iterator():
-            if session.get_decoded().get("_auth_user_id") == str(user.pk):
-                session.delete()

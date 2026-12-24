@@ -1,13 +1,19 @@
 """Customers can download their data and close their account (India's DPDP Act 2023)."""
 import json
 
+from django.apps import apps
+from django.core import mail
+from django.db import models
+from django.db.models.functions import Cast
+
 from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from accounts.models import Membership, Organisation, ServiceProfile
 from billing.models import RazorpayPlan, Subscription
-from core.models import AuditLog, Order
+from accounts.rls import system_access
+from core.models import AuditLog, Lead, Order
 
 User = get_user_model()
 PASSWORD = "pw-alice-123456"  # gitleaks:allow (made-up test password)
@@ -98,3 +104,81 @@ class DataRightsTests(TestCase):
         self.post("/account/delete/", {"confirm": "DELETE"})
         self.alice.refresh_from_db()
         self.assertTrue(self.alice.is_active)
+
+
+class DeletionLeavesNothingTests(TestCase):
+    """After closing an account, no table holds the person's email, old email or name."""
+
+    def setUp(self):
+        self.org = Organisation.objects.create(name="Clinic A")
+        self.alice = User.objects.create_user("alice@a.example", PASSWORD, name="Alice Fernandes")
+        EmailAddress.objects.create(user=self.alice, email="alice@a.example", primary=True, verified=True)
+        Membership.objects.create(user=self.alice, organisation=self.org, role=Membership.Role.OWNER)
+        ServiceProfile.objects.create(organisation=self.org, brand_name="Clinic A", website="a.example",
+                                      industry="Dermatology")
+        # Her company's order, a self-serve audit with her old address, and someone else's order.
+        self.org_order = Order.objects.create(organisation=self.org, email="alice@a.example", currency="USD",
+                                              amount=7999, status=Order.Status.PAID)
+        self.self_serve = Order.objects.create(email="Alice.Old@a.example", currency="INR", amount=99900,
+                                               status=Order.Status.PAID)
+        self.someone_else = Order.objects.create(email="carol@c.example", currency="USD", amount=2900)
+        Lead.objects.create(name="Alice Fernandes", email="ALICE@a.example", source="free_check")
+        Lead.objects.create(email="alice.old@a.example", message="Please call me")
+        Lead.objects.create(name="Carol", email="carol@c.example", source="contact")
+        AuditLog.objects.create(actor=self.alice, action="email_changed", ip="203.0.113.7", user_agent="Firefox",
+                                detail={"old": "alice.old@a.example", "new": "alice@a.example"})
+        AuditLog.objects.create(actor=None, action="login_failed", ip="198.51.100.4", user_agent="curl",
+                                detail={"email": "alice@a.example"})
+        AuditLog.objects.create(actor=None, action="login_failed", ip="198.51.100.5",
+                                detail={"email": "carol@c.example"})
+        self.client.force_login(self.alice)
+        r = self.client.post("/account/reauthenticate/", {"password": PASSWORD}, secure=True)
+        self.assertEqual(r.status_code, 302)
+        with self.captureOnCommitCallbacks(execute=True):
+            r = self.client.post("/account/delete/", {"confirm": "DELETE"}, secure=True)
+        self.assertRedirects(r, "/", fetch_redirect_response=False)
+
+    def text_columns(self):
+        for model in apps.get_models():
+            for field in model._meta.concrete_fields:
+                if isinstance(field, (models.CharField, models.TextField, models.JSONField)):
+                    yield model, field
+
+    def test_no_table_holds_her_email_or_name(self):
+        needles = ["alice@a.example", "alice.old@a.example", "Alice Fernandes"]
+        found = []
+        with system_access("test: search every table"):
+            for model, field in self.text_columns():
+                rows = model._default_manager.annotate(_text=Cast(field.name, models.TextField()))
+                for needle in needles:
+                    if rows.filter(_text__icontains=needle).exists():
+                        found.append(f"{model._meta.label}.{field.name} holds {needle}")
+        self.assertEqual(found, [])
+
+    def test_billing_records_stay_without_her_email(self):
+        with system_access("test: search every table"):
+            for order in (self.org_order, self.self_serve):
+                order.refresh_from_db()
+                self.assertEqual(order.email, f"deleted-{self.alice.pk}@deleted.invalid")
+                self.assertEqual(order.status, Order.Status.PAID)
+            self.someone_else.refresh_from_db()
+        self.assertEqual(self.org_order.amount, 7999)
+        self.assertEqual(self.someone_else.email, "carol@c.example", "other people's orders untouched")
+
+    def test_her_leads_go_and_others_stay(self):
+        self.assertEqual(list(Lead.objects.values_list("email", flat=True)), ["carol@c.example"])
+
+    def test_security_log_keeps_events_but_not_ip_browser_or_email(self):
+        mine = AuditLog.objects.filter(actor=self.alice)
+        self.assertTrue(mine.filter(action="account_deleted").exists())
+        self.assertFalse(mine.exclude(ip=None).exists())
+        self.assertFalse(mine.exclude(user_agent="").exists())
+        failed = AuditLog.objects.get(action="login_failed", ip=None)
+        self.assertEqual(failed.detail, {})
+        carol = AuditLog.objects.get(action="login_failed", ip="198.51.100.5")
+        self.assertEqual(carol.detail, {"email": "carol@c.example"}, "other people's entries untouched")
+
+    def test_a_goodbye_email_goes_to_her_address(self):
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["alice@a.example"])
+        self.assertIn("account is closed", mail.outbox[0].body)

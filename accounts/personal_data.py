@@ -1,0 +1,131 @@
+"""Find and erase a person's data: the account-deletion half of India's DPDP Act 2023 and GDPR.
+
+Billing records stay (tax law), but without the person's email. Everything else that names them is
+deleted or blanked. `accounts/tests/test_data_rights.py` searches every table afterwards to prove it.
+"""
+import logging
+
+from django.conf import settings
+from django.core.mail import send_mail
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+
+from .rls import system_access
+
+log = logging.getLogger(__name__)
+
+# AuditLog.detail keys that can hold an email address (accounts/signals.py).
+EMAIL_DETAIL_KEYS = ("email", "old", "new")
+
+
+def placeholder_email(user) -> str:
+    return f"deleted-{user.pk}@deleted.invalid"
+
+
+def addresses(user) -> set[str]:
+    """Every address proven to be this person's: verified ones, plus any they changed away from."""
+    from allauth.account.models import EmailAddress
+    from core.models import AuditLog
+
+    found = {user.email}
+    found |= set(EmailAddress.objects.filter(user=user, verified=True).values_list("email", flat=True))
+    for detail in AuditLog.objects.filter(actor=user, action="email_changed").values_list("detail", flat=True):
+        found |= {detail.get(key) for key in ("old", "new")}
+    return {email.strip().lower() for email in found if email and not email.endswith("@deleted.invalid")}
+
+
+def orders_by_email(emails: set[str]):
+    """Orders bought with these addresses, in any organisation or none (self-serve audits)."""
+    from core.models import Order
+
+    if not emails:
+        return Order.objects.none()
+    with system_access("personal data: orders bought with the person's own verified email"):
+        return list(Order.objects.filter(_any_of("email", emails)).order_by("-created_at"))
+
+
+def leads_by_email(emails: set[str]):
+    from core.models import Lead
+
+    if not emails:
+        return Lead.objects.none()
+    return Lead.objects.filter(_any_of("email", emails))
+
+
+def close_account(user) -> None:
+    """Delete personal data; keep billing records, which tax law requires us to keep.
+
+    Organisations the user owns alone lose their service profile and name; their orders and
+    subscriptions stay (without the person's details) for the accounts.
+    """
+    from allauth.account.models import EmailAddress
+    from allauth.mfa.models import Authenticator
+    from django.contrib.sessions.models import Session
+
+    from core.models import Order
+
+    from .models import Membership, ServiceProfile
+
+    emails = addresses(user)
+    farewell_to = user.email
+    with transaction.atomic():
+        for membership in Membership.objects.filter(user=user).select_related("organisation"):
+            org = membership.organisation
+            if membership.role == Membership.Role.OWNER:
+                ServiceProfile.objects.filter(organisation=org).delete()
+                org.name = f"Closed account {org.pk}"
+                org.save(update_fields=["name"])
+            membership.delete()
+
+        order_ids = [order.pk for order in orders_by_email(emails)]
+        with system_access("personal data: orders bought with the person's own verified email"):
+            Order.objects.filter(pk__in=order_ids).update(email=placeholder_email(user))
+        leads_by_email(emails).delete()
+        _scrub_security_log(user, emails)
+
+        EmailAddress.objects.filter(user=user).delete()
+        Authenticator.objects.filter(user=user).delete()
+        user.email = placeholder_email(user)
+        user.name = ""
+        user.is_active = False
+        user.set_unusable_password()
+        user.save()
+        for session in Session.objects.filter(expire_date__gt=timezone.now()).iterator():
+            if session.get_decoded().get("_auth_user_id") == str(user.pk):
+                session.delete()
+        transaction.on_commit(lambda: _send_farewell(farewell_to))
+
+
+def _scrub_security_log(user, emails: set[str]) -> None:
+    """Keep what happened and when; drop the IP address, browser and any email address."""
+    from core.models import AuditLog
+
+    entries = AuditLog.objects.filter(actor=user)
+    failed = AuditLog.objects.filter(_any_of("detail__email", emails), actor__isnull=True) if emails else []
+    for entry in [*entries, *failed]:
+        entry.ip = None
+        entry.user_agent = ""
+        entry.detail = {k: v for k, v in entry.detail.items() if k not in EMAIL_DETAIL_KEYS}
+        entry.save(update_fields=["ip", "user_agent", "detail"])
+
+
+def _send_farewell(address: str) -> None:
+    body = (
+        "Your account is closed and your personal details have been deleted.\n\n"
+        "We keep payment records without your name or email, because tax law requires it.\n\n"
+        "If you did not ask for this, reply to this email straight away.\n\n"
+        f"{settings.AGENCY_NAME}\n"
+    )
+    try:
+        send_mail("Your account is closed", body, None, [address])
+    except Exception as e:  # noqa: BLE001 (the account is already closed; the email is a courtesy)
+        log.error("Could not send the account-closed email: %s", type(e).__name__)
+
+
+def _any_of(field: str, emails: set[str]) -> Q:
+    """field matches any of the addresses, ignoring case."""
+    query = Q()
+    for email in emails:
+        query |= Q(**{f"{field}__iexact": email})
+    return query
