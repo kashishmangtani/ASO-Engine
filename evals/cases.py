@@ -56,9 +56,10 @@ def _response(text):
     return httpx.Response(200, headers={"content-type": "text/html"}, content=text.encode())
 
 
-def _scan(case: dict) -> dict:
-    replies = [_response(case["html"]), _response(case.get("robots")), _response(case.get("llms")),
-               _response(case.get("sitemap"))]
+def scan(html: str, robots: str | None = None, llms: str | None = None, sitemap: str | None = None,
+         url: str = "https://site.example/") -> dict:
+    """Run the real scanner on these files with no network. Missing files answer 404."""
+    replies = [_response(html), _response(robots), _response(llms), _response(sitemap)]
 
     def network(_transport, _request):
         return replies.pop(0)
@@ -68,11 +69,14 @@ def _scan(case: dict) -> dict:
 
     with mock.patch("app.auditor.socket.getaddrinfo", side_effect=dns), \
          mock.patch.object(httpx.HTTPTransport, "handle_request", network):
-        data = auditor.audit("https://site.example/", public=True)
-    data.pop("page_text", None)
-    return data
+        return auditor.audit(url, public=True)
 
 
 def load() -> dict[str, dict]:
     """{case name: audit results}, in a fixed order."""
-    return {name: _scan(case) for name, case in CASES.items()}
+    results = {}
+    for name, case in CASES.items():
+        data = scan(case["html"], case.get("robots"), case.get("llms"), case.get("sitemap"))
+        data.pop("page_text", None)
+        results[name] = data
+    return results
