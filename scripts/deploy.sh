@@ -10,7 +10,11 @@
 # If the new version never becomes healthy or fails scripts/post_deploy_check.py, the previous version is put back
 # and the owner is emailed (item 21). Only the code is rolled back: migrations stay applied, so every migration must
 # keep working with the previous release's code (docs/18-deployment.md, "Rollback").
-# Exit codes: 2-3 refused, 5 rolled back (previous version live), 6 rollback failed too.
+# The server never builds a new release: it runs the image CI built and pushed for that exact commit
+# (ghcr.io/<owner>/aso-engine:sha-<commit>), tagged locally as topnotch-web (staging: topnotch-web-staging), so a
+# manual `docker compose up -d` keeps running the live release. Rolling back re-tags the previous commit's image.
+# Exit codes: 2-3 refused, 4 this commit's image couldn't be pulled (nothing changed), 5 rolled back (previous
+# version live), 6 rollback failed too.
 set -eu
 
 SHA="${SSH_ORIGINAL_COMMAND:-${1:-}}"
@@ -20,8 +24,8 @@ esac
 [ "${#SHA}" -eq 40 ] || { echo "deploy: expected a 40-character commit id" >&2; exit 2; }
 
 case "${DEPLOY_TARGET:-production}" in
-    production) BRANCH=main; ENV_FILE=.env;         COMPOSE_FILE=docker-compose.yml;         WEB=web ;;
-    staging)    BRANCH=dev;  ENV_FILE=staging.env;  COMPOSE_FILE=docker-compose.staging.yml; WEB=staging-web ;;
+    production) BRANCH=main; ENV_FILE=.env;        COMPOSE_FILE=docker-compose.yml;         WEB=web;         TAG=topnotch-web ;;
+    staging)    BRANCH=dev;  ENV_FILE=staging.env; COMPOSE_FILE=docker-compose.staging.yml; WEB=staging-web; TAG=topnotch-web-staging ;;
     *) echo "deploy: unknown DEPLOY_TARGET" >&2; exit 2 ;;
 esac
 
@@ -34,13 +38,18 @@ if ! git merge-base --is-ancestor "$SHA" "origin/$BRANCH"; then
 fi
 PREVIOUS="$(git rev-parse --verify --quiet HEAD || echo none)"
 DOMAIN="$(grep -E '^DOMAIN=' "deploy/$ENV_FILE" | cut -d= -f2-)"
+IMAGE_REPO="ghcr.io/kashishmangtani/aso-engine"
 
 compose() {      # docker compose for this target, run from the deploy folder
     (cd "$REPO/deploy" && docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@")
 }
 
-start() {        # build and start the checked-out commit
-    compose up -d --build --remove-orphans
+use_release() {  # use_release <commit>: point the local tag at the image CI built for that commit
+    docker pull --quiet "$IMAGE_REPO:sha-$1" >/dev/null && docker tag "$IMAGE_REPO:sha-$1" "$TAG"
+}
+
+start() {        # start the checked-out commit's release (the tag already points at it)
+    compose up -d --no-build --remove-orphans
 }
 
 healthy() {      # the web container's health check (it refuses to start on any insecure setting)
@@ -73,7 +82,14 @@ roll_back() {    # roll_back <health|checks>
     fi
     echo "deploy: $SHA failed ($1); rolling back to $PREVIOUS" >&2
     git checkout --quiet --detach "$PREVIOUS"
-    if start && healthy && checks_pass; then
+    if use_release "$PREVIOUS"; then
+        restarted() { start; }
+    else
+        # Releases deployed before CI published images have none: rebuild that commit from source instead.
+        echo "deploy: no CI image for $PREVIOUS; rebuilding it from source" >&2
+        restarted() { compose up -d --build --remove-orphans; }
+    fi
+    if restarted && healthy && checks_pass; then
         alert "$PREVIOUS" "$1"
         echo "deploy: rolled back; $PREVIOUS is live on https://$DOMAIN" >&2
         exit 5
@@ -83,6 +99,10 @@ roll_back() {    # roll_back <health|checks>
     exit 6
 }
 
+if ! use_release "$SHA"; then
+    echo "deploy: no CI-built image $IMAGE_REPO:sha-$SHA (did the build job finish?); nothing changed" >&2
+    exit 4
+fi
 git checkout --quiet --detach "$SHA"
 start || roll_back health
 healthy || roll_back health

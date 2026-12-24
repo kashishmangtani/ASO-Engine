@@ -230,6 +230,9 @@ Staging uses about 0.75 CPU and 1 GB of memory, well within the free server.
 Practise a restore once before launch, and after any change to the database setup.
 
 ## Rollback
+Step-by-step guide: `docs/runbooks/rollback.md`. Each commit runs as its own CI-built image
+(`ghcr.io/kashishmangtani/aso-engine:sha-<commit>`), so rolling back re-uses the previous image instead of rebuilding.
+
 
 `scripts/deploy.sh` remembers the version that was live. After building the new one it waits for the health check,
 then runs `scripts/post_deploy_check.py` (security headers, hidden admin and staff pages, CSRF, health, free-check
