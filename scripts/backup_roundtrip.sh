@@ -31,9 +31,13 @@ psql_host() { psql -X -qtA "${super}/$1" -c "$2"; }
 cleanup() {
   psql_host postgres "DROP DATABASE IF EXISTS ${src}" >/dev/null 2>&1 || true
   psql_host postgres "DROP DATABASE IF EXISTS ${dst}" >/dev/null 2>&1 || true
-  rm -rf "$work"
+  # The backup container wrote the store as its own user, so empty it from a container first.
+  docker run --rm -v "$(host_path "$store"):/store" --entrypoint /bin/sh topnotch-backup-roundtrip \
+    -c 'rm -rf /store/r2 /store/offsite' >/dev/null 2>&1 || true
+  rm -rf "$work" 2>/dev/null || true
 }
-trap cleanup EXIT
+# shellcheck disable=SC2154  # status is set inside the trap itself
+trap 'status=$?; cleanup; exit $status' EXIT
 
 echo "== source database: real migrations and fake data"
 psql_host postgres "DROP DATABASE IF EXISTS ${src}" >/dev/null
