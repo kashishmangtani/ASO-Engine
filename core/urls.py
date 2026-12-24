@@ -18,4 +18,5 @@ urlpatterns = [
     path("webhooks/razorpay", views_audit.razorpay_webhook, name="razorpay_webhook"),
     path("robots.txt", views.robots_txt, name="robots_txt"),
     path("healthz", views.healthz, name="healthz"),
+    path("readyz", views.readyz, name="readyz"),
 ]

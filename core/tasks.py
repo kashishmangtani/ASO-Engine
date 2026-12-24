@@ -130,3 +130,10 @@ def purge_old_data() -> None:
     """Nightly retention clean-up (CELERY_BEAT_SCHEDULE): the purge_old_data command, run by the worker's beat."""
     from django.core.management import call_command
     call_command("purge_old_data")
+
+
+@shared_task(ignore_result=True)
+def worker_heartbeat() -> None:
+    """Every minute (CELERY_BEAT_SCHEDULE): proves the worker and its beat are running, for /readyz."""
+    from . import health
+    health.record_worker_heartbeat()

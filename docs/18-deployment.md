@@ -184,11 +184,14 @@ On a database created before this change, run the script once by hand, then rede
 ## Monitoring and alerts
 - **Error emails:** every server error, failed or mismatched payment, refused AI call and bad webhook signature is
   emailed to `ALERT_EMAILS` (at most `ALERTS_PER_HOUR` per problem; never form data or cookies).
-- **Uptime:** create a free monitor (UptimeRobot or Better Stack) for `https://topnotchlisting.com/healthz`, every
-  1–5 minutes, expecting `200` and the text `ok`, alerting your email and phone. `/healthz` checks the database and
-  Redis, so it catches more than "the server is on".
-- **Backups:** create a free Healthchecks.io check with a 1-day period and 2-hour grace, and put its ping URL in
-  `BACKUP_HEARTBEAT_URL`. A missed or failed nightly backup then emails you.
+- **Uptime:** create a free monitor (UptimeRobot or Better Stack) for `https://topnotchlisting.com/readyz`, every
+  1–5 minutes, expecting `200` and the text `ok`, alerting your email and phone. `/readyz` checks the database,
+  Redis, that every migration is applied, that the background worker checked in within 5 minutes, and that at
+  least one AI model is available (it reads the circuit breakers; it never calls Claude). Which part failed is in
+  the logs and the error email. (`/healthz` is the lighter check Docker and deploys use.)
+- **Backups:** free Healthchecks.io checks, each URL in `deploy/.env`: `BACKUP_HEARTBEAT_URL` (1-day period, 2-hour
+  grace), `BACKUP_HOURLY_HEARTBEAT_URL` (1-hour period, 30-minute grace) and `DRILL_HEARTBEAT_URL` (1-month period,
+  1-day grace). A missed or failed backup or drill then emails you.
 - **AI spending:** `AI_DAILY_BUDGET_USD` (all customers) and `AI_DAILY_BUDGET_PER_ORG_USD` cap each day's AI cost;
   `AI_KILL_SWITCH=true` then `docker compose up -d` stops every AI call at once. Also set a monthly spend limit in
   the Anthropic console.

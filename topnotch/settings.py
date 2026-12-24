@@ -316,6 +316,7 @@ CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 3600}
 CELERY_TIMEZONE = "UTC"
 CELERY_BEAT_SCHEDULE = {
     "nightly-data-clean-up": {"task": "core.tasks.purge_old_data", "schedule": crontab(hour=3, minute=15)},
+    "worker-heartbeat": {"task": "core.tasks.worker_heartbeat", "schedule": 60.0},   # read by /readyz
 }
 # Public address used in emails (the first allowed host).
 SITE_URL = f"https://{ALLOWED_HOSTS[0]}" if IS_PRODUCTION and ALLOWED_HOSTS else "http://localhost:8000"
