@@ -4,8 +4,11 @@
 {% block heading %}Your data{% endblock %}
 {% block card %}
 <h2 class="h3">Download your data</h2>
-<p>A file with everything we hold about you and your company: your account, company details, orders, plans and payments, and your sign-in history.</p>
-<form method="post" action="{{ url('account_data_export') }}">{{ csrf_input }}<button class="btn-line">Download my data</button></form>
+<p>Everything we hold about you and your company: your account, company details, orders and their reports, plans and payments, free checks and messages you sent us, and your sign-in history.</p>
+<form method="post" action="{{ url('account_data_export') }}">{{ csrf_input }}
+  <button class="btn-line" name="format" value="json">Download as JSON</button>
+  <button class="btn-line" name="format" value="csv">Download as spreadsheets (CSV)</button>
+</form>
 <p class="small">We'll ask for your password or a code first.</p>
 
 <h2 class="h3">Close your account</h2>

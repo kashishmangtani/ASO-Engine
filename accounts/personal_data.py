@@ -3,7 +3,11 @@
 Billing records stay (tax law), but without the person's email. Everything else that names them is
 deleted or blanked. `accounts/tests/test_data_rights.py` searches every table afterwards to prove it.
 """
+import csv
+import io
+import json
 import logging
+import zipfile
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -51,6 +55,78 @@ def leads_by_email(emails: set[str]):
     if not emails:
         return Lead.objects.none()
     return Lead.objects.filter(_any_of("email", emails))
+
+
+def export(user, org_ids) -> dict:
+    """Everything we hold about the person: their account, their companies' records (row-level
+    security limits these to their own organisations) and anything bought or sent with their email."""
+    from allauth.account.models import EmailAddress
+    from allauth.mfa.models import Authenticator
+
+    from billing.models import Subscription, SubscriptionCharge
+    from core.models import AuditLog, Order
+
+    from .models import Membership, ServiceProfile
+
+    def rows(queryset, *fields):
+        return [dict(zip(fields, values)) for values in queryset.values_list(*fields)]
+
+    emails = addresses(user)
+    orders = {order.pk: order for order in Order.objects.filter(organisation_id__in=org_ids)}
+    orders.update({order.pk: order for order in orders_by_email(emails)})
+    order_fields = ("reference", "product", "email", "website", "currency", "amount", "status", "created_at",
+                    "paid_at", "report_status", "audit_data", "report")
+    return {
+        "exported_at": timezone.now().isoformat(),
+        "account": {"email": user.email, "name": user.name, "joined": user.date_joined,
+                    "last_sign_in": user.last_login},
+        "email_addresses": rows(EmailAddress.objects.filter(user=user), "email", "verified", "primary"),
+        "two_factor": sorted(Authenticator.objects.filter(user=user).values_list("type", flat=True)),
+        "organisations": rows(Membership.objects.filter(user=user), "organisation__name", "role", "created_at"),
+        "service_profiles": rows(ServiceProfile.objects.filter(organisation_id__in=org_ids),
+                                 "organisation__name", "brand_name", "other_names", "website", "industry",
+                                 "competitors", "locations", "created_at", "updated_at"),
+        "orders": [{field: getattr(order, field) for field in order_fields}
+                   for order in sorted(orders.values(), key=lambda o: o.created_at, reverse=True)],
+        "subscriptions": rows(Subscription.objects.filter(organisation_id__in=org_ids), "plan_key", "period",
+                              "currency", "amount", "status", "current_end", "created_at"),
+        "subscription_payments": rows(SubscriptionCharge.objects.filter(subscription__organisation_id__in=org_ids),
+                                      "razorpay_payment_id", "amount", "currency", "paid_at"),
+        "free_checks_and_messages": rows(leads_by_email(emails), "source", "name", "email", "website", "message",
+                                         "score", "audit_data", "created_at"),
+        "security_log": rows(AuditLog.objects.filter(actor=user)[:1000], "created_at", "action", "ip", "user_agent"),
+    }
+
+
+def csv_zip(data: dict) -> bytes:
+    """The export as a zip of CSV files, one per section, for opening in a spreadsheet."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for section, value in data.items():
+            if section == "exported_at":
+                continue
+            if isinstance(value, dict):
+                value = [value]
+            elif value and not isinstance(value[0], dict):
+                value = [{"value": item} for item in value]
+            out = io.StringIO()
+            columns = list(value[0]) if value else ["(none)"]
+            writer = csv.DictWriter(out, fieldnames=columns)
+            writer.writeheader()
+            for row in value:
+                writer.writerow({key: _cell(item) for key, item in row.items()})
+            archive.writestr(f"{section}.csv", "\ufeff" + out.getvalue())   # BOM so Excel reads UTF-8
+    return buffer.getvalue()
+
+
+def _cell(value) -> str:
+    """One CSV cell. Text that a spreadsheet would run as a formula gets a leading apostrophe."""
+    if value is None:
+        return ""
+    if isinstance(value, (dict, list)):
+        value = json.dumps(value, ensure_ascii=False, default=str)
+    text = str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
 
 
 def close_account(user) -> None:

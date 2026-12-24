@@ -1,5 +1,7 @@
 """Customers can download their data and close their account (India's DPDP Act 2023)."""
+import io
 import json
+import zipfile
 
 from django.apps import apps
 from django.core import mail
@@ -46,7 +48,7 @@ class DataRightsTests(TestCase):
 
     def test_page_needs_sign_in_and_is_not_indexed(self):
         page = self.client.get("/account/data/", secure=True)
-        self.assertContains(page, "Download my data")
+        self.assertContains(page, "Download as spreadsheets (CSV)")
         self.assertContains(page, 'name="robots" content="noindex')
         self.client.logout()
         self.assertEqual(self.client.get("/account/data/", secure=True).status_code, 302)
@@ -69,6 +71,41 @@ class DataRightsTests(TestCase):
         self.assertNotIn("Clinic B", r.content.decode())
         self.assertNotIn("bob@b.example", r.content.decode())
         self.assertTrue(AuditLog.objects.filter(action="data_exported", actor=self.alice).exists())
+
+    def test_export_adds_self_serve_orders_leads_and_reports_for_verified_addresses_only(self):
+        Order.objects.filter(pk=self.order.pk).update(audit_data={"score": 71}, report={"summary": "Fix FAQs"})
+        Order.objects.create(email="ALICE@a.example", currency="INR", amount=99900, website="a.example")
+        EmailAddress.objects.create(user=self.alice, email="pending@x.example", verified=False)
+        Order.objects.create(email="pending@x.example", currency="USD", amount=2900)   # not proven hers
+        Lead.objects.create(email="alice@a.example", source="free_check", score=64)
+        Lead.objects.create(email="pending@x.example", source="contact", message="not hers")
+        self.reauthenticate()
+        data = json.loads(self.post("/account/data/export/", {"format": "json"}).content)
+        self.assertEqual(sorted(o["amount"] for o in data["orders"]), [7999, 99900])
+        self.assertIn({"summary": "Fix FAQs"}, [o["report"] for o in data["orders"]])
+        self.assertEqual([(lead["source"], lead["score"]) for lead in data["free_checks_and_messages"]],
+                         [("free_check", 64)])
+        self.assertNotIn("pending@x.example", json.dumps(data["orders"] + data["free_checks_and_messages"]))
+
+    def test_export_as_csv_zip_with_formulas_defused(self):
+        ServiceProfile.objects.filter(organisation=self.org).update(competitors="=HYPERLINK(\"http://x\")")
+        self.reauthenticate()
+        r = self.post("/account/data/export/", {"format": "csv"})
+        self.assertEqual(r["Content-Type"], "application/zip")
+        self.assertIn(".zip", r["Content-Disposition"])
+        archive = zipfile.ZipFile(io.BytesIO(r.content))
+        self.assertIn("orders.csv", archive.namelist())
+        self.assertIn("free_checks_and_messages.csv", archive.namelist())
+        profiles = archive.read("service_profiles.csv").decode("utf-8-sig")
+        self.assertIn("'=HYPERLINK", profiles)
+        self.assertNotIn(",=HYPERLINK", profiles)
+        self.assertNotIn("bob@b.example", "".join(archive.read(n).decode("utf-8-sig") for n in archive.namelist()))
+
+    def test_unknown_export_format_falls_back_to_json(self):
+        self.reauthenticate()
+        r = self.post("/account/data/export/", {"format": "<script>"})
+        self.assertEqual(r["Content-Type"], "application/json; charset=utf-8")
+        self.assertTrue(AuditLog.objects.filter(action="data_exported", detail__format="json").exists())
 
     def test_closing_the_account_needs_password_and_confirmation(self):
         r = self.post("/account/delete/", {"confirm": "DELETE"})
