@@ -213,6 +213,25 @@ Staging uses about 0.75 CPU and 1 GB of memory, well within the free server.
 
 Practise a restore once before launch, and after any change to the database setup.
 
+## Rollback
+
+`scripts/deploy.sh` remembers the version that was live. After building the new one it waits for the health check,
+then runs `scripts/post_deploy_check.py` (security headers, hidden admin and staff pages, CSRF, health, free-check
+form and CAPTCHA, sign-in page, legal pages). If either fails, it checks out the previous version, rebuilds it, checks
+it the same way, and emails you (exit code 5: rolled back, previous version live). If the previous version fails too,
+the email says the site needs attention (exit code 6). The GitHub deploy job shows as failed in both cases.
+
+**Rolling back by hand:** `scripts/deploy.sh <earlier commit on main>`.
+
+**Only the code is rolled back, never the database.** Migrations that already ran stay applied, because undoing them
+automatically could lose data. So every migration must keep working with the previous release's code:
+- Adding a table, or a column that is nullable or has a default: safe.
+- Renaming or removing a column or table: split it over two releases. First release: stop using it in the code.
+  Second release: remove it.
+- Making a column required: first release adds it as nullable and fills it; a later one adds the constraint.
+
+Each pull request with a migration says in its description that it follows this rule.
+
 ## What was verified before merging
 The full stack was built and run locally with a self-signed stand-in certificate:
 - HTTP → HTTPS (308), www → bare domain (301), unknown host or direct-IP request → 421.

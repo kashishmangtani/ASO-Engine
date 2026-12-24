@@ -1,14 +1,16 @@
-"""Post-deploy security review (rule 17). Run after EVERY deploy:
+"""Post-deploy check (rule 17, production readiness item 21). Run after EVERY deploy:
 
     python scripts/post_deploy_check.py https://topnotchlisting.com
 
-Checks the live site from the outside and exits non-zero if any check fails.
+Checks the live site from the outside, security first, then that the site works for a visitor, and exits
+non-zero if any check fails. scripts/deploy.sh rolls back to the previous version when it does.
 """
 import sys
 
 import httpx2 as httpx
 
-ADMIN_PATHS = ["/app", "/app/leads", "/app/audit-log", "/clients/1"]
+# Django private and staff pages, plus the legacy FastAPI admin paths (gone on Django: 404).
+ADMIN_PATHS = ["/app/", "/account/", "/staff/ai-spend/", "/app/leads", "/app/audit-log", "/clients/1"]
 REQUIRED_HEADERS = {
     "strict-transport-security": "max-age=",
     "content-security-policy": "frame-ancestors 'none'",
@@ -18,7 +20,7 @@ REQUIRED_HEADERS = {
 }
 
 
-def main(base: str) -> int:
+def main(base: str, client: httpx.Client | None = None) -> int:
     base = base.rstrip("/")
     if not base.startswith("https://"):
         print("Give the https:// address of the live site")
@@ -29,7 +31,7 @@ def main(base: str) -> int:
         results.append(ok)
         print(f"{'PASS' if ok else 'FAIL'}  {name}{('  · ' + detail) if detail and not ok else ''}")
 
-    with httpx.Client(timeout=20.0, follow_redirects=False) as c:
+    with client or httpx.Client(timeout=20.0, follow_redirects=False) as c:
         r = c.get("http://" + base[len("https://"):] + "/")
         check("HTTP redirects to HTTPS", r.status_code in (301, 307, 308) and r.headers.get("location", "").startswith("https://"),
               f"status {r.status_code}")
@@ -45,9 +47,12 @@ def main(base: str) -> int:
         for p in ["/docs", "/redoc", "/openapi.json"]:
             check(f"Debug surface {p} hidden", c.get(base + p).status_code == 404)
         for p in ADMIN_PATHS:
-            s = c.get(base + p).status_code
-            check(f"Admin {p} requires login", s in (401, 403, 404), f"status {s}")
-        check("robots.txt hides admin", "Disallow: /app" in c.get(base + "/robots.txt").text)
+            r = c.get(base + p)
+            to_sign_in = r.status_code == 302 and r.headers.get("location", "").startswith("/account/login/")
+            check(f"Admin {p} requires login", r.status_code in (401, 403, 404) or to_sign_in, f"status {r.status_code}")
+        robots = c.get(base + "/robots.txt").text
+        check("robots.txt hides admin", "Disallow: /app" in robots)
+        check("robots.txt hides staff pages", "Disallow: /staff/" in robots)
         check("No wildcard CORS on tracking script", c.get(base + "/t.js").headers.get("access-control-allow-origin") != "*")
         # Django site: a cross-site POST to a real form must be refused by CSRF protection (403).
         # Legacy FastAPI site: /clients needs admin login (401/403); on Django it does not exist (404).
@@ -58,6 +63,22 @@ def main(base: str) -> int:
         check("Cross-site admin POST blocked", legacy.status_code in (401, 403, 404), f"status {legacy.status_code}")
         bad_host = c.get(base + "/", headers={"Host": "evil.example"})
         check("Unknown Host header rejected", bad_host.status_code in (400, 421, 403, 404), f"status {bad_host.status_code}")
+
+        # ---- The site works for a visitor (no forms are submitted, nothing is bought or sent)
+        health = c.get(base + "/healthz")
+        check("Health check is ok", health.status_code == 200 and health.text.strip() == "ok",
+              f"status {health.status_code}")
+        page = home.text
+        check("Free check form is on the home page", 'id="check-website"' in page, "no free-check field")
+        check("Free check form has its CAPTCHA", "cf-turnstile" in page and "challenges.cloudflare.com" in csp,
+              "Turnstile widget or its CSP source missing")
+        check("Pricing is on the home page", 'id="pricing"' in page)
+        login = c.get(base + "/account/login/")
+        check("Sign-in page loads with CSRF protection",
+              login.status_code == 200 and "csrfmiddlewaretoken" in login.text, f"status {login.status_code}")
+        for p in ("/privacy", "/terms", "/refunds"):
+            s = c.get(base + p).status_code
+            check(f"Legal page {p} loads", s == 200, f"status {s}")
 
     failed = results.count(False)
     print(f"\n{len(results) - failed}/{len(results)} checks passed")
