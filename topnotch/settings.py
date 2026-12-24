@@ -116,6 +116,12 @@ ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED = True
 ACCOUNT_LOGIN_BY_CODE_ENABLED = True        # the "magic link": a one-time code by email
 ACCOUNT_LOGIN_BY_CODE_TIMEOUT = 15 * 60     # doc 12: 15-minute single-use
 ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED = True
+# Emailed codes: set explicitly (not left to allauth defaults) and tested in accounts/tests/test_email_codes.py.
+ACCOUNT_EMAIL_VERIFICATION_BY_CODE_TIMEOUT = 15 * 60
+ACCOUNT_EMAIL_VERIFICATION_BY_CODE_MAX_ATTEMPTS = 3
+ACCOUNT_PASSWORD_RESET_BY_CODE_TIMEOUT = 15 * 60
+ACCOUNT_PASSWORD_RESET_BY_CODE_MAX_ATTEMPTS = 3
+ACCOUNT_LOGIN_BY_CODE_MAX_ATTEMPTS = 3
 ACCOUNT_CHANGE_EMAIL = True
 ACCOUNT_MAX_EMAIL_ADDRESSES = 2             # the current address plus one being verified
 ACCOUNT_EMAIL_NOTIFICATIONS = True          # tell people when their password, email or 2FA changes
