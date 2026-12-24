@@ -87,6 +87,7 @@ html { scroll-behavior: smooth; overflow-x: clip; }
 .btn-line { background: transparent; color: var(--poster-ink); border-color: var(--poster-ink); }
 .btn-accent:hover, .btn-ink:hover, .btn-line:hover { transform: translateY(-1px); }
 .btn-sm { min-height: 40px; padding: var(--space-2) var(--space-4); font-size: var(--text-sm); }
+@media (max-width: 640px), (pointer: coarse) { .btn-sm { min-height: 44px; } }   /* 44px tap targets on touch screens */
 .btn-block { display: flex; width: 100%; }
 .btn-accent:disabled, .btn-ink:disabled { opacity: 0.7; cursor: wait; }
 .link-arrow {
