@@ -2,9 +2,10 @@
 # Start-up for the web container. Refuses to start if the production security checks fail (rules 10, 17).
 set -eu
 
-# topnotch/settings.py already refuses to load without secrets; this also fails on any deploy warning.
-python manage.py check --deploy --fail-level WARNING
-python manage.py migrate --noinput
+# topnotch/settings.py already refuses to load without secrets; this also fails on any deploy warning,
+# and (--database) if the database role could skip row-level security (core/checks.py).
+# Migrations already ran in the one-shot `migrate` service, as a different database role.
+python manage.py check --deploy --database default --fail-level WARNING
 python manage.py collectstatic --noinput --clear --verbosity 0
 
 # Only Caddy can reach this port (the container publishes nothing), and Caddy overwrites

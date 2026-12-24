@@ -6,7 +6,7 @@
 
 | # | Rule | Status | How it's met | Proof |
 |---|---|---|---|---|
-| 1 | Row-level security | ⏳ Phase 1–2 (Postgres) | SQLite has no RLS. Today there is one admin and no client logins, so there is no cross-tenant access path. On the move to Postgres, RLS is switched on for every client-owned table (below) | Design below |
+| 1 | Row-level security | ✅ Django (Postgres) | Every table holding an organisation's data has a forced `tenant_isolation` policy; each request is limited to the signed-in user's organisations; the site connects as `topnotch_app`, which can't skip the policies or change tables, and refuses to start as a superuser. The legacy FastAPI app (SQLite, one admin, no customer logins) has no cross-tenant path and retires at the cutover | `accounts/tests/test_rls.py`, `core.checks` (`topnotch.E001`) |
 | 2 | Auth on every API route | ✅ | All admin routes use `Depends(auth)`; auth **fails closed** (503) in production if no password is set | `test_every_non_public_route_requires_auth`, `test_admin_fails_closed_without_password` |
 | 3 | Never trust the frontend | ✅ | Server-side validation; error messages are fixed codes, never echoed text; enum whitelists (lead status, plan name); the tracking endpoint checks Origin itself | `test_error_messages_are_never_reflected`, `test_lead_status_whitelist` |
 | 4 | Rate limiting | ✅ | Free check 5/h, contact 10/h, tracking 600/h per IP; **sign-in locked for 15 min after 10 failures**; uses the proxy-verified IP, so a faked `X-Forwarded-For` can't bypass it | `test_login_brute_force_is_blocked`, `test_rate_limit_ignores_spoofed_forwarded_for` |
@@ -20,10 +20,10 @@
 | 12 | Log admin actions | ✅ | `audit_log` records every admin change, failed sign-in and blocked cross-site request; viewable at `/app/audit-log` | `test_admin_actions_and_failed_logins_are_logged` |
 | 13 | Private storage buckets | ⏳ Phase 2 (R2) | No file storage yet. Rule: bucket private, no public URLs, downloads via 5-minute signed URLs after an auth check | Design below |
 | 14 | Hide admin pages | ✅ | Auth on every admin path, `X-Robots-Tag: noindex`, `Cache-Control: no-store`, disallowed in `robots.txt`, never linked from the public site | `test_admin_hidden_from_search_engines` |
-| 15 | Update vulnerable packages | ✅ | Versions pinned; `pip-audit` clean today; CI runs it on every PR and weekly | `pip-audit -r requirements.txt`, `.github/workflows/security.yml` |
+| 15 | Update vulnerable packages | ✅ | Versions pinned; on every PR and weekly: `pip-audit`, Trivy image scan, Bandit, CodeQL, Gitleaks; Dependabot opens update PRs against `dev`; images pinned by digest, Actions by commit | `.github/workflows/security.yml`, `codeql.yml`, `.github/dependabot.yml` |
 | 16 | Check file upload types | ⏳ when uploads arrive | No uploads exist. Rule: allow-list (e.g. `.csv` and `.pdf` only), check magic bytes, 5 MB cap, random file names, store in a private bucket, never execute or render | Design below |
 | 17 | Security review every step and after deploy | ✅ | Every PR: `pytest -q tests/` + `pip-audit` (CI) + a review of the diff against these rules in the PR description. Every deploy: `python scripts/post_deploy_check.py https://<site>` | CI workflow, post-deploy script |
-| 18 | Security headers | ✅ | CSP (no inline scripts, `frame-ancestors 'none'`), HSTS, `nosniff`, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, COOP | `test_security_headers`, `test_templates_have_no_inline_handlers` |
+| 18 | Security headers | ✅ | CSP (no `unsafe-inline` at all: no inline scripts or styles, `frame-ancestors 'none'`), HSTS, `nosniff`, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, COOP | `test_security_headers`, `test_templates_have_no_inline_handlers` |
 | 19 | Verify webhook signatures | ✅ Cal.com live; Razorpay live (Django) | `security.verify_webhook_signature()` (HMAC-SHA256, constant time). Every webhook route goes under `/webhooks/`, verifies first, then processes idempotently. `/webhooks/cal` checks `X-Cal-Signature-256`, refuses when no secret is set, caps the body at 64 KB, and de-duplicates retries via `booking_events`. Booking links carry a signed lead reference, never the private result-page token. Django `/webhooks/razorpay` (`core/views_audit.py`) checks `X-Razorpay-Signature` against the raw body with `RAZORPAY_WEBHOOK_SECRET`, caps the body at 64 KB, de-duplicates on `X-Razorpay-Event-Id` (`WebhookEvent`, unique), and marks an order paid only when link id, reference, amount and currency all match; the Payment Link callback is also signature-checked but never marks payment. Subscription events (`billing/webhooks.py`) go through the same signature check and event de-duplication, then change a subscription only when its id is ours and its plan id matches the one we created it with; a charge is recorded only when captured for exactly the subscription's amount and currency, unique per payment id | `test_webhook_signature_verification`, `tests/test_booking.py`, `core/tests/test_payments.py` |
 
 ---
@@ -55,19 +55,49 @@ Customer and staff accounts live in the Django app (`accounts/`, built on django
 | 12 · Audit log | `core.AuditLog` records sign-ins, sign-outs, failed sign-ins (email only, never the password), sign-ups, password and email changes, wrong codes, 2FA added/removed/failed and expired staff sessions | `test_wrong_password_is_logged_without_the_password`, 2FA tests |
 | — · Secrets at rest | Passwords: Argon2. Authenticator secrets: encrypted (Fernet, key derived from `DJANGO_SECRET_KEY`; `SECRET_KEY_FALLBACKS` keeps 2FA working while rotating it) | `test_activate_totp_encrypts_secrets_and_makes_recovery_codes` |
 
-## Rule 1: Row-level security design (for the Postgres move)
-Every table holding client data gets RLS, and the app sets the signed-in user's client on each connection:
+## Rule 1: Row-level security (go-live hardening)
+`accounts/tenancy.py` filters every customer query in the app. Postgres row-level security is the second lock:
+even a query that forgets to filter sees only the signed-in user's organisations. Implementation: `accounts/rls.py`.
 
-```sql
-ALTER TABLE runs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE runs FORCE ROW LEVEL SECURITY;
-CREATE POLICY tenant_isolation ON runs
-  USING (client_id = ANY (string_to_array(current_setting('app.client_ids', true), ',')::int[]));
--- repeat for: prompts, results, audits, facts, factcheck_runs, factcheck_results, ai_events, ai_revenue, reports …
+- **Policies.** Each table with an organisation's data has `ENABLE` + `FORCE ROW LEVEL SECURITY` and a policy
+  `tenant_isolation`, created in that app's migration with `accounts.rls.enable_sql()`:
+  organisation, membership, service profile, order, subscription, subscription charge, AI spend.
+  `USING` decides which rows a request sees, `WITH CHECK` which rows it may write. A membership is also visible to
+  its own user (that is how the user's organisations are found), but can only be written for one of them.
+- **Per request.** `RowLevelSecurityMiddleware` (right after authentication) sets `app.user_id`, `app.org_ids` and
+  `app.rls_bypass=off` on the connection, and restores the previous values afterwards. Nothing set = nothing visible.
+- **Reviewed exceptions.** Signed webhooks, private token links, sign-up (creating a new organisation), the AI budget
+  totals and the nightly retention job act across organisations through `system_access("reason")`.
+  `test_system_access_is_used_only_in_reviewed_places` lists every one; adding one fails the tests until it is
+  reviewed and added to the list.
+- **Database roles** (`deploy/db/init-roles.sh`): `topnotch` (superuser: bootstrap and backups only),
+  `topnotch_owner` (owns the tables, runs migrations in the one-shot `migrate` service) and `topnotch_app` (the
+  website: rows only). Neither of the last two is a superuser or has `BYPASSRLS`, so the forced policies apply to
+  both. The website never holds the owner's password, and `check --deploy --database default` refuses to start the
+  site if its role could skip the policies (`topnotch.E001`).
+- **Tests** run as a non-superuser role (CI creates `topnotch_test`), so the policies are active in every test.
+  `test_rls.py` proves cross-organisation reads and writes fail with an unfiltered query, checks every model that
+  points at an organisation has a forced policy (so a new table can't be forgotten), and fails loudly if the tests
+  connect as a superuser. Test set-up code starts with the policies bypassed (`RLS_TEST_SYSTEM_DEFAULT`, test
+  settings only); requests through the test client always run under them.
+- **New table with organisation data?** Add `enable_sql("<table>")` to its migration; `test_rls` fails until you do.
+
+Running the tests locally (Postgres in Docker, once):
+```bash
+docker exec <postgres container> psql -U postgres -c "CREATE ROLE topnotch_test LOGIN PASSWORD 'topnotch_test' NOSUPERUSER NOBYPASSRLS CREATEDB" -c "CREATE DATABASE topnotch_rls OWNER topnotch_test"
 ```
-- The web app connects as a role **without** `BYPASSRLS`. Only migrations and the worker use a privileged role.
-- Per request: `SET LOCAL app.client_ids = '<ids from client_members>'` inside the request's transaction.
-- Admins get all client IDs; client users only their own. Tests attempt to read another client's rows and must get nothing.
+then `TEST_DATABASE_URL=postgres://topnotch_test:topnotch_test@localhost:5432/topnotch_rls`.
+
+## Go-live hardening: alerts, AI spending, your data, scanning
+| Area | What protects it | Proof |
+|---|---|---|
+| Error alerts | Every ERROR log (server errors, failed or mismatched payments, refused AI calls, bad webhook signatures) is emailed to `ALERT_EMAILS` by `topnotch.alerts`: at most `ALERTS_PER_HOUR` per problem, never form data, cookies, headers or query strings | `AlertTests` |
+| Uptime | `/healthz` checks the database and Redis (503 `unavailable` otherwise, details only in the log); an external monitor pings it every minute; backups ping a heartbeat URL (`BACKUP_HEARTBEAT_URL`) | `HealthTests` |
+| AI spending | Every paid AI call goes through `core/ai_budget.py`: it reserves the call's worst-case cost first and refuses when today's total would pass `AI_DAILY_BUDGET_USD` or, per organisation, `AI_DAILY_BUDGET_PER_ORG_USD`. `AI_KILL_SWITCH=true` stops every call; an unpriced model is refused. Each refusal emails an alert | `AiBudgetTests` |
+| Your data (India's DPDP Act 2023) | `/account/data/`: download everything we hold (JSON) and close the account. Both need the password again (allauth reauthentication), are rate limited and audit-logged. Closing deletes personal details and keeps payment and order records (tax law), without the person's details. An owner with an active plan cancels first | `accounts/tests/test_data_rights.py` |
+| Retention | `manage.py purge_old_data` (nightly): free-check leads after 365 days, unpaid orders after 90, webhook records after 400, security log after 365 (never under 180: CERT-In), expired sessions | `RetentionTests` |
+| Scanning (rule 15) | Every PR: `pip-audit`, Bandit (Python security lint), Gitleaks (secrets in the whole history), Trivy (image vulnerabilities and Docker misconfiguration), CodeQL (Python and workflows). Dependabot proposes updates for packages, base images and Actions; Actions are pinned by commit and images by digest | `.github/workflows/security.yml`, `codeql.yml`, `.github/dependabot.yml` |
+| Containers | Read-only file systems, all Linux capabilities dropped (Caddy keeps only port binding), no privilege escalation, memory/CPU/process limits, pip removed from the runtime image, local and private files kept out by `.dockerignore` | `deploy/docker-compose.yml`, image scan |
 
 ## Rule 8: IDOR rules for the client portal
 - Never take a `client_id` from the URL or a form as proof of access. Always intersect it with the signed-in user's `client_members`.
@@ -97,8 +127,27 @@ CREATE POLICY tenant_isolation ON runs
 - Checkout is rate limited (10 an hour per user) and cancel (5 an hour). Checkout started, cancel requested and setup saved are written to `audit_log` (rule 12).
 - Setup form: `max_length` on every field, website regex, at most 10 competitors, no markup in the business name; the team email is plain text.
 
+## Cookies and consent (production readiness item 13)
+Every cookie the site sets is strictly necessary, so no consent banner is needed yet. The list is published in the
+Privacy Policy (`templates/jinja2/legal/privacy.html`) and tested in `core/tests/test_payments.py`:
+
+| Cookie | Set by | Purpose | Lifetime |
+| --- | --- | --- | --- |
+| `__Host-sessionid` (`sessionid` locally) | Django | keeps you signed in | 30 days or sign-out |
+| `__Host-csrftoken` (`csrftoken` locally) | Django | form forgery protection | 1 year |
+| `messages` | Django | one-time notices after a redirect | session |
+| `cur` | `core/pricing.py` | chosen display currency | 1 year |
+| `__cf_bm`, `cf_clearance` | Cloudflare, Turnstile | bot detection | Cloudflare's |
+
+Adding analytics or any non-essential cookie (Phase 6) means adding a consent banner first, and updating this
+table and the Privacy Policy in the same pull request.
+
 ## Known limits (accepted for now, with a plan)
 - Rate limits and the sign-in lockout are kept in memory: they reset on restart and don't share across instances. **Phase 1:** move them to Postgres or Cloudflare rate-limiting rules.
 - The legacy FastAPI admin still uses HTTP Basic (one admin). Django accounts with Argon2 + TOTP 2FA now exist (section above); the admin moves onto them at the cutover.
 - Account emails are sent during the request (no background worker yet), with a 10-second SMTP timeout. They move to Celery in the jobs PR.
-- `style-src` allows inline styles (`'unsafe-inline'`) because templates use style attributes. This is lower risk than inline scripts, which are blocked.
+- Row-level security protects against a query that forgets to filter, not against SQL injection: injected SQL could
+  set `app.rls_bypass` itself. Rule 6 (parameterised queries only) is what stops injection. A later step can make the
+  bypass require a secret only the server knows.
+- Resolved: `style-src` no longer allows `'unsafe-inline'` (the last style attribute became a CSS class); the CSP
+  has no `unsafe-inline` anywhere (`StrictCspTests`).
