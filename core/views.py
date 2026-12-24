@@ -27,7 +27,7 @@ PUBLIC_ERRORS = {
 TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{16,64}")
 ROBOTS_TXT = "User-agent: *\n" + "".join(
     f"Disallow: {p}\n" for p in ("/app/", "/account/", "/portal/", "/check/", "/audit/pay/", "/audit/r/",
-                                  "/audit/callback", "/webhooks/")
+                                  "/audit/callback", "/webhooks/", "/staff/")
 )
 LEGAL_PAGES = {"terms": "legal/terms.html", "privacy": "legal/privacy.html", "refunds": "legal/refunds.html"}
 

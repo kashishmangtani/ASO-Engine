@@ -318,6 +318,15 @@ def _dollars(name: str, default: str) -> float:
 
 AI_DAILY_BUDGET_USD = _dollars("AI_DAILY_BUDGET_USD", "25")
 AI_DAILY_BUDGET_PER_ORG_USD = _dollars("AI_DAILY_BUDGET_PER_ORG_USD", "3")
+# Monthly AI spend per organisation, by its live plan (production readiness item 18). "none" = no live plan.
+# Paid one-off reports (AI_PLAN_EXEMPT_PURPOSES) don't count: each is already paid for.
+AI_MONTHLY_BUDGET_BY_PLAN_USD = {
+    "none": _dollars("AI_MONTHLY_BUDGET_NO_PLAN_USD", "1"),
+    "starter": _dollars("AI_MONTHLY_BUDGET_STARTER_USD", "2"),
+    "pro": _dollars("AI_MONTHLY_BUDGET_PRO_USD", "5"),
+    "enterprise": _dollars("AI_MONTHLY_BUDGET_ENTERPRISE_USD", "20"),
+}
+AI_PLAN_EXEMPT_PURPOSES = {"paid_audit_report"}
 
 # Data retention (manage.py purge_old_data, run nightly). India's CERT-In directions require security
 # logs to be kept for at least 180 days, so the audit log can't be set lower than that.

@@ -10,7 +10,9 @@ Before the call it reserves the call's highest possible cost and refuses (Budget
 - AI_KILL_SWITCH is on (stops every AI call at once),
 - the model has no price in AI_MODEL_PRICES (an unpriced model would make the caps meaningless),
 - today's spend (UTC day, settled plus reserved) would pass AI_DAILY_BUDGET_USD, or for one
-  organisation AI_DAILY_BUDGET_PER_ORG_USD.
+  organisation AI_DAILY_BUDGET_PER_ORG_USD,
+- this month's spend for the organisation would pass its plan's AI_MONTHLY_BUDGET_BY_PLAN_USD (paid one-off
+  reports, AI_PLAN_EXEMPT_PURPOSES, don't count and aren't limited by it).
 After the call the reservation is replaced by the real cost from the token counts. Every refusal is
 logged as an error, which emails the alert addresses (topnotch.alerts).
 """
@@ -34,7 +36,7 @@ ADVISORY_LOCK_KEY = 7342001  # serialises budget checks so two calls can't both 
 
 
 class BudgetExceeded(Exception):
-    """The call was refused. `code`: kill_switch, unpriced_model, daily_budget or org_daily_budget."""
+    """The call was refused. `code`: kill_switch, unpriced_model, daily_budget, org_daily_budget or plan_monthly_budget."""
 
     def __init__(self, code: str):
         super().__init__(code)
@@ -50,11 +52,30 @@ def _start_of_today():
     return datetime.combine(datetime.now(timezone.utc).date(), time.min, tzinfo=timezone.utc)
 
 
+def start_of_month():
+    today = datetime.now(timezone.utc).date()
+    return datetime.combine(today.replace(day=1), time.min, tzinfo=timezone.utc)
+
+
 def spent_today_microusd(organisation=None) -> int:
     with system_access("ai budget: totals across organisations"):
         rows = AiSpend.objects.filter(created_at__gte=_start_of_today())
         if organisation is not None:
             rows = rows.filter(organisation=organisation)
+        return rows.aggregate(total=Sum("cost_microusd"))["total"] or 0
+
+
+def plan_of(organisation) -> str:
+    from billing.models import live_subscription
+    subscription = live_subscription(organisation)
+    return subscription.plan_key if subscription else "none"
+
+
+def plan_spent_this_month_microusd(organisation) -> int:
+    """This month's AI spend that counts against the organisation's plan (exempt purposes left out)."""
+    with system_access("ai budget: totals across organisations"):
+        rows = AiSpend.objects.filter(organisation=organisation, created_at__gte=start_of_month()).exclude(
+            purpose__in=settings.AI_PLAN_EXEMPT_PURPOSES)
         return rows.aggregate(total=Sum("cost_microusd"))["total"] or 0
 
 
@@ -93,6 +114,13 @@ def ai_call(purpose: str, model: str, *, organisation=None, order=None, max_outp
             if spent_today_microusd(organisation) + reserve > org_cap:
                 _refuse("org_daily_budget", "organisation %s would pass AI_DAILY_BUDGET_PER_ORG_USD (%s USD)",
                         organisation.pk, settings.AI_DAILY_BUDGET_PER_ORG_USD)
+        if organisation is not None and purpose not in settings.AI_PLAN_EXEMPT_PURPOSES:
+            plan = plan_of(organisation)
+            limits = settings.AI_MONTHLY_BUDGET_BY_PLAN_USD
+            monthly_cap = round(limits.get(plan, limits["none"]) * 1_000_000)
+            if plan_spent_this_month_microusd(organisation) + reserve > monthly_cap:
+                _refuse("plan_monthly_budget", "organisation %s would pass its %s plan's monthly AI budget",
+                        organisation.pk, plan)
         record = AiSpend.objects.create(purpose=purpose[:40], organisation=organisation, order=order, model=model,
                                         cost_microusd=reserve)
 
