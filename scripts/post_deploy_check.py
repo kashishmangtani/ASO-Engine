@@ -20,6 +20,18 @@ REQUIRED_HEADERS = {
 }
 
 
+TURNSTILE = "https://challenges.cloudflare.com"
+
+
+def csp_sources(csp: str, directive: str) -> set[str]:
+    """The exact sources a CSP directive allows (whole tokens, never substrings)."""
+    for part in csp.split(";"):
+        tokens = part.split()
+        if tokens and tokens[0].lower() == directive:
+            return set(tokens[1:])
+    return set()
+
+
 def main(base: str, client: httpx.Client | None = None) -> int:
     base = base.rstrip("/")
     if not base.startswith("https://"):
@@ -70,7 +82,7 @@ def main(base: str, client: httpx.Client | None = None) -> int:
               f"status {health.status_code}")
         page = home.text
         check("Free check form is on the home page", 'id="check-website"' in page, "no free-check field")
-        check("Free check form has its CAPTCHA", "cf-turnstile" in page and "challenges.cloudflare.com" in csp,
+        check("Free check form has its CAPTCHA", "cf-turnstile" in page and TURNSTILE in csp_sources(csp, "script-src"),
               "Turnstile widget or its CSP source missing")
         check("Pricing is on the home page", 'id="pricing"' in page)
         login = c.get(base + "/account/login/")

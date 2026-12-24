@@ -75,6 +75,7 @@ def _tls_context() -> ssl.SSLContext:
     (folder / "key.pem").write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
                                                        serialization.NoEncryption()))
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2      # no TLS 1.0/1.1, even on a test server
     context.load_cert_chain(folder / "cert.pem", folder / "key.pem")
     return context
 
