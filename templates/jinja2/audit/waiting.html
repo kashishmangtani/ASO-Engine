@@ -1,6 +1,6 @@
 {% extends "_page.html" %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
-{% block head_extra %}{% if not error and order.status != 'rejected' %}<meta http-equiv="refresh" content="6">{% endif %}{% endblock %}
+{% block head_extra %}{% if not error and order.status != 'rejected' %}<meta http-equiv="refresh" content="{{ 30 if delayed else 6 }}">{% endif %}{% endblock %}
 {% block title %}Your audit report{% endblock %}
 {% block content %}
 <article class="paper stapled tilt-s report-sheet narrow" data-pin="0">
@@ -11,10 +11,15 @@
   {% elif error %}
     <h1>Your report isn't ready yet</h1>
     <div class="msg msg--bad" role="alert">{{ error }}</div>
-    <p>Your payment is safe. <a href="">Try again</a>, or <a href="/contact">contact us</a> with your order number above.</p>
+    <p>Your payment is safe. <a href="?retry=1">Try again</a>, or <a href="/contact">contact us</a> with your order number above.</p>
+  {% elif order.status == 'paid' and delayed %}
+    <h1>Your analysis is delayed</h1>
+    <div class="msg" role="status">Our report writer is busy right now. Your report is queued and will be retried automatically.</div>
+    <p>You don't need to keep this page open: <strong>we'll email you the link as soon as your report is ready.</strong> Your payment is safe.</p>
   {% elif order.status == 'paid' %}
     <h1>Writing your report…</h1>
-    <p>We're running the 17 checks and writing your fix plan. This usually takes under a minute; this page refreshes by itself.</p>
+    <p role="status">We're running the 17 checks and writing your fix plan. This usually takes about a minute; this page refreshes by itself.</p>
+    <p class="small muted-ink">You can close this page: we'll also email you the link when your report is ready.</p>
   {% else %}
     <h1>Waiting for payment confirmation…</h1>
     <p>As soon as Razorpay confirms your payment we'll {% if order.product == 'search_audit' %}take you to setup{% else %}start your report{% endif %}. This page refreshes by itself.</p>

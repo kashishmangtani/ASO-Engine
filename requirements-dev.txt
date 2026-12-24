@@ -1,3 +1,7 @@
 -r requirements.txt
 pytest==9.1.1
-pip-audit
+pip-audit==2.10.1
+pre-commit==4.7.0
+coverage==7.18.0        # measures how much code the tests run; CI fails if it drops (Phase 4, item 19)
+ruff==0.17.8            # lint: catches mistakes and unused code in CI (item 25)
+playwright==1.66.1      # browser tests in Chromium, Firefox and WebKit (items 22-24; approved 2026-12-23)

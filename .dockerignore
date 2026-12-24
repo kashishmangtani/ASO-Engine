@@ -12,3 +12,15 @@ staticfiles/
 .pytest_cache/
 design/
 docs/images/
+# Local tooling and private working files never go into an image.
+.venv/
+venv/
+.claude/
+.solofounder/
+exports/
+reports/
+research_notes/
+tests/
+*.xlsx
+deploy/staging.env
+deploy/sites/*.caddy

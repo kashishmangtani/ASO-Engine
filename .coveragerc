@@ -1,0 +1,15 @@
+# Coverage for the Django app (production readiness item 19). CI fails if total coverage drops below fail_under,
+# which is set to today's level; raise it as tests are added, never lower it.
+[run]
+source = accounts, billing, core, topnotch, app/auditor.py, app/llm.py, evals
+omit =
+    */migrations/*
+    */tests/*
+    topnotch/asgi.py
+    topnotch/wsgi.py
+    topnotch/settings_test.py
+
+[report]
+skip_covered = True
+show_missing = True
+fail_under = 94

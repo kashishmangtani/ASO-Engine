@@ -7,7 +7,7 @@ Security notes (rules 2, 3, 4, 8, 12, 19):
 - Subscription status changes only in the signed webhook (billing.webhooks), never here.
 """
 import logging
-from datetime import datetime, timezone as dt_timezone
+from datetime import UTC, datetime
 
 from django.conf import settings
 from django.contrib import messages
@@ -18,13 +18,13 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
-from django_ratelimit.core import is_ratelimited
 
 from accounts.models import Membership, ServiceProfile
 from accounts.signals import record
 from accounts.tenancy import current_membership
 from core import pricing, razorpay
 from core.models import Order
+from core.ratelimits import limit
 
 from . import razorpay_subs
 from .forms import AUDIT, CheckoutForm, SetupForm
@@ -35,7 +35,6 @@ log = logging.getLogger("topnotch.payments")
 CHECKOUT_ERRORS = {
     "invalid": "Something in that form wasn't right. Please check and try again.",
     "terms": "Please accept the Terms and Refund policy to continue.",
-    "rate": "You've tried several times in a short while. Please wait a few minutes and try again.",
     "payment": "We couldn't start the payment just now. Nothing was charged. Please try again in a few minutes.",
 }
 
@@ -95,8 +94,8 @@ def checkout(request):
     if not form.is_valid():
         code = "terms" if list(form.errors) == ["terms"] else "invalid"
         return redirect(f"{back}&error={code}")
-    if is_ratelimited(request, group="checkout", key="user", rate="10/h", method="POST", increment=True):
-        return redirect(f"{back}&error=rate")
+    if limited := limit(request, "checkout", "10/h", key="user"):
+        return limited
     currency = form.cleaned_data["currency"]
     if plan == AUDIT:
         return _start_audit(request, org, currency, back)
@@ -139,7 +138,7 @@ def _start_subscription(request, org, plan: str, period: str, currency: str, bac
         sub.save(update_fields=["status"])
         return redirect(f"{back}&error=payment")
     sub.razorpay_subscription_id, sub.short_url = sub_id, url
-    sub.checkout_expires_at = datetime.fromtimestamp(expires, tz=dt_timezone.utc)
+    sub.checkout_expires_at = datetime.fromtimestamp(expires, tz=UTC)
     sub.save(update_fields=["razorpay_subscription_id", "short_url", "checkout_expires_at"])
     record("checkout_started", request, request.user, product=plan, period=period, currency=currency)
     return redirect("billing")
@@ -175,9 +174,8 @@ def cancel(request):
     membership = _owner_membership(request)
     if membership is None:
         return redirect("billing")
-    if is_ratelimited(request, group="billing-cancel", key="user", rate="5/h", method="POST", increment=True):
-        messages.error(request, CHECKOUT_ERRORS["rate"])
-        return redirect("billing")
+    if limited := limit(request, "billing-cancel", "5/h", key="user"):
+        return limited
     with transaction.atomic():
         sub = (Subscription.objects.select_for_update()
                .filter(organisation=membership.organisation, status__in=Subscription.LIVE).first())

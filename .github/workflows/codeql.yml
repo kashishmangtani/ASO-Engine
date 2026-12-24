@@ -1,0 +1,30 @@
+# GitHub code scanning (SAST): finds injection, unsafe deserialisation, path traversal and similar bugs
+# in the Python code and in these workflow files. Results appear under Security -> Code scanning.
+name: codeql
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  schedule:
+    - cron: "41 3 * * 2"   # weekly, with the latest queries
+permissions:
+  contents: read
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, actions]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: github/codeql-action/init@107d1bed955603d0450c957e04541fd3660ec063 # v3
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-extended
+      - uses: github/codeql-action/analyze@107d1bed955603d0450c957e04541fd3660ec063 # v3
+        with:
+          category: /language:${{ matrix.language }}
