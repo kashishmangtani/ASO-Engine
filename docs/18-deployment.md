@@ -9,15 +9,15 @@ Visitor ──HTTPS──▶ Cloudflare ──HTTPS (origin cert, Full strict)�
                                                                      │  /static/ from disk     │
                                                                      │                         ├─▶ db (Postgres 16)    internal network,
                                                                      │                         └─▶ redis (rate limits)  no internet access
-                                                      nightly cron ─▶ backup ──encrypted dump──▶ Cloudflare R2 (private bucket)
+                                                      scheduler ─▶ hourly+daily backup ─encrypted─▶ Cloudflare R2 (private bucket)
 ```
 
 | Piece | What it does | Security rules |
 |---|---|---|
-| `deploy/docker-compose.yml` | Runs web, db, redis, caddy; `backup` on demand | Only Caddy publishes ports; db and redis are on an internal network (1, 13) |
+| `deploy/docker-compose.yml` | Runs web, worker, db, redis, caddy and the backup scheduler; `backup` on demand | Only Caddy publishes ports; db and redis are on an internal network (1, 13) |
 | `deploy/Dockerfile` | Django image, unprivileged user | Starts only if `check --deploy` passes (10, 17) |
 | `deploy/Caddyfile` | HTTPS, www → bare domain, static files, security headers, refuses unknown hosts | 9, 18; visitor IP trusted only from Cloudflare (4, 11) |
-| `deploy/backup/` | `pg_dump` → AES-256 encryption → R2, 30-day retention; `restore.sh` | 13 |
+| `deploy/backup/` | `pg_dump` → AES-256 encryption → R2 (and an optional second copy): hourly kept 48 h, daily kept 30 days; `schedule.sh`, `drill.sh` (monthly restore drill), `restore.sh` | 13 |
 | `deploy/.env.example` | Every setting the server needs | Real `deploy/.env` is never committed |
 
 **Free-plan caveats.** Oracle reduced the Always Free limits for free-tier accounts in August 2026 (reported:
@@ -104,15 +104,14 @@ sudo iptables -I INPUT 6 -p tcp -m multiport --dports 80,443 -j ACCEPT && sudo n
 4. Start: `docker compose up -d --build`. The one-shot `migrate` service updates the database first; the web
    container starts only if it succeeded, and refuses to start if any production setting is missing, `check --deploy`
    warns, or its database role could skip row-level security. Read why with `docker compose logs migrate web`.
-5. Nightly backup at 02:30 server time:
-   ```bash
-   (crontab -l 2>/dev/null; echo "30 2 * * * cd $HOME/topnotch/deploy && docker compose --profile backup run --rm backup >> $HOME/backup.log 2>&1") | crontab -
-   ```
-   Run it once by hand now and check the file appears in the R2 bucket.
-6. Nightly data clean-up at 03:15 (old free-check leads, unpaid orders, old logs; India's DPDP Act):
-   ```bash
-   (crontab -l 2>/dev/null; echo "15 3 * * * cd $HOME/topnotch/deploy && docker compose exec -T web python manage.py purge_old_data >> $HOME/purge.log 2>&1") | crontab -
-   ```
+5. Backups need no cron entry: the `scheduler` service starts with the rest and runs an encrypted backup every hour
+   at :30 (kept 48 hours) and a daily one at 02:30 UTC (kept `BACKUP_RETENTION_DAYS`), plus a restore drill on the
+   1st of each month (`docs/runbooks/restore.md`). Check it once now:
+   `docker compose --profile backup run --rm backup daily`, then look for the file in the R2 bucket
+   (`postgres/daily/`). `docker compose logs scheduler` shows each run.
+6. The nightly data clean-up (old free-check leads, unpaid orders, old logs; India's DPDP Act) runs at 03:15 UTC
+   inside the worker (Celery beat); no cron entry either. **If you added the old cron entries, remove them**
+   (`crontab -e`), or the backup and clean-up run twice.
 7. Monitoring (free): see "Monitoring and alerts" below. Set it up before announcing the site.
 8. Cloudflare firewall and rate limits: follow `docs/21-cloudflare-waf.md`.
 
@@ -225,8 +224,9 @@ Staging uses about 0.75 CPU and 1 GB of memory, well within the free server.
 | Deploy a new version | Approve the production step in **Actions → deploy** (or by hand: `scripts/deploy.sh <commit on main>`) |
 | Logs | `docker compose logs -f web` (or `caddy`, `db`) |
 | Django management command | `docker compose exec web python manage.py <command>` |
-| List backups | `docker compose --profile backup run --rm --entrypoint rclone backup lsl r2:topnotch-backups/postgres/` |
-| Restore a backup (replaces current data) | `docker compose --profile backup run --rm --entrypoint restore.sh backup topnotch-YYYYMMDDTHHMMSSZ.dump.enc` |
+| List backups | `docker compose --profile backup run --rm --entrypoint rclone backup lsl r2:topnotch-backups/postgres/` (hourly/ and daily/) |
+| Restore a backup (replaces current data) | Follow `docs/runbooks/restore.md` (`restore.sh hourly/topnotch-YYYYMMDDTHHMMSSZ.dump.enc`) |
+| Restore drill (safe: a throwaway database) | `docker compose --profile backup run --rm --entrypoint drill.sh backup` |
 | Rotate a secret | Follow [the key-rotation runbook](runbooks/key-rotation.md) (one section per service) |
 | Stop all AI calls now | Set `AI_KILL_SWITCH=true` in `.env`, then `docker compose up -d web` |
 | See today's AI spend | `docker compose exec web python manage.py shell -c "from core.ai_budget import spent_today_microusd as s; print(s()/1e6, 'USD')"` |

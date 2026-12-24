@@ -123,3 +123,10 @@ def _email_report_ready(order: Order) -> None:
         log.error("Could not email the report link for order %s: %s", order.reference, type(e).__name__)
         return
     Order.objects.filter(pk=order.pk).update(report_emailed_at=timezone.now())
+
+
+@shared_task(ignore_result=True)
+def purge_old_data() -> None:
+    """Nightly retention clean-up (CELERY_BEAT_SCHEDULE): the purge_old_data command, run by the worker's beat."""
+    from django.core.management import call_command
+    call_command("purge_old_data")

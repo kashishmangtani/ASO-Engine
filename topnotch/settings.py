@@ -6,6 +6,7 @@ your own computer. In production the app refuses to start without its secrets (s
 """
 import os
 
+from celery.schedules import crontab
 from csp.constants import NONE, SELF
 from django.core.exceptions import ImproperlyConfigured
 
@@ -310,6 +311,12 @@ CELERY_TASK_SOFT_TIME_LIMIT = 540            # seconds; the report job finishes 
 CELERY_TASK_TIME_LIMIT = 600
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 3600}
+# Scheduled jobs, run by the worker's embedded beat (docker-compose.yml): no cron entry on the server.
+# Backups and the restore drill run in the scheduler service instead (deploy/backup/schedule.sh).
+CELERY_TIMEZONE = "UTC"
+CELERY_BEAT_SCHEDULE = {
+    "nightly-data-clean-up": {"task": "core.tasks.purge_old_data", "schedule": crontab(hour=3, minute=15)},
+}
 # Public address used in emails (the first allowed host).
 SITE_URL = f"https://{ALLOWED_HOSTS[0]}" if IS_PRODUCTION and ALLOWED_HOSTS else "http://localhost:8000"
 

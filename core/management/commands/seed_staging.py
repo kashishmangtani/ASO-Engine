@@ -7,6 +7,7 @@ Refuses to run unless SITE_ENVIRONMENT=staging or APP_ENV=development. Every fak
 (a reserved domain that can't receive email) and has no password, so nobody can sign in as one. To see the
 customer pages, sign up with your own address (it must be on STAGING_EMAIL_ALLOWLIST to get the code).
 """
+import logging
 from datetime import timedelta
 
 from django.conf import settings
@@ -51,6 +52,7 @@ class Command(BaseCommand):
         if not (settings.IS_STAGING or settings.APP_ENV == "development"):
             raise CommandError("seed_staging only runs on staging (SITE_ENVIRONMENT=staging) or in development.")
         from evals.cases import scan  # the real scanner on fixed pages, no network
+        logging.getLogger("httpx2").setLevel(logging.WARNING)  # its stand-in replies would read like real requests
 
         with system_access("seed_staging: fake data on staging"), transaction.atomic():
             if reset:
