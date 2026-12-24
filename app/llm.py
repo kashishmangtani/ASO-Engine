@@ -50,19 +50,38 @@ def messages_api(client: anthropic.Anthropic, model: str):
     return client.messages, {}
 
 
-def structured(prompt: str, schema: dict, system: str, effort: str = "low", model: str | None = None) -> dict:
-    """Ask Claude for JSON that matches `schema`. Raises RuntimeError on refusal or truncation."""
+STRUCTURED_MAX_TOKENS = 16000
+# Every call gives up after this many seconds (the SDK default is 10 minutes). The SDK retries 429 and 5xx
+# responses MAX_RETRIES times with exponential backoff and jitter; the report job retries again later on top.
+TIMEOUT_SECONDS = float(os.getenv("ANTHROPIC_TIMEOUT_SECONDS", "120"))
+MAX_RETRIES = 2
+
+
+def client() -> anthropic.Anthropic:
+    return anthropic.Anthropic(timeout=TIMEOUT_SECONDS, max_retries=MAX_RETRIES)
+
+
+def structured(prompt: str, schema: dict, system: str, effort: str = "low", model: str | None = None,
+               on_usage=None) -> dict:
+    """Ask Claude for JSON that matches `schema`. Raises RuntimeError on refusal or truncation.
+
+    `on_usage(input_tokens, output_tokens)` is called as soon as the response arrives (also before a
+    refusal or truncation is raised), so the cost of every billed call can be recorded.
+    """
     model = model or config.CLAUDE_FAST_MODEL
-    client = anthropic.Anthropic()
-    api, extra = messages_api(client, model)
+    api, extra = messages_api(client(), model)
     response = api.create(
         model=model,
-        max_tokens=16000,
+        max_tokens=STRUCTURED_MAX_TOKENS,
         output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}},
         system=system,
         messages=[{"role": "user", "content": prompt}],
         **extra,
     )
+    if on_usage is not None:
+        usage = response.usage
+        on_usage(int(usage.input_tokens or 0) + int(getattr(usage, "cache_read_input_tokens", 0) or 0)
+                 + int(getattr(usage, "cache_creation_input_tokens", 0) or 0), int(usage.output_tokens or 0))
     if response.stop_reason == "refusal":
         raise RuntimeError("Claude declined this request")
     if response.stop_reason == "max_tokens":

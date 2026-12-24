@@ -104,7 +104,9 @@ class PublicSiteTests(TestCase):
         for _ in range(5):
             self.post("/check", VALID)
         r = self.post("/check", VALID)
-        self.assertIn("error=rate", r["Location"])
+        self.assertEqual(r.status_code, 429)
+        self.assertTrue(0 < int(r["Retry-After"]) <= 3600)
+        self.assertContains(r, "Please wait a moment", status_code=429)
         self.assertEqual(Lead.objects.count(), 5)
 
     def test_report_tokens_are_validated(self):

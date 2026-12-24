@@ -1,22 +1,27 @@
 """Our pages around allauth: the CAPTCHA gate on public forms, the dashboard and the account page."""
+import json
 from functools import wraps
 
 from allauth.account import views as account_views
+from allauth.account.decorators import reauthentication_required
 from allauth.mfa.utils import is_mfa_enabled
 from django.contrib import messages
+from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_GET
-from django_ratelimit.core import is_ratelimited
+from django.views.decorators.http import require_GET, require_POST
 
+from core.ratelimits import limit
 from core.security import client_ip, verify_turnstile
 
 from .models import ServiceProfile
-from .tenancy import current_membership
+from .personal_data import close_account, csv_zip, export
+from .signals import record
+from .tenancy import current_membership, organisation_ids
 
 HUMAN_CHECK_FAILED = "Please complete the verification and try again."
-RATE_LIMITED = "Too many attempts. Please wait a few minutes and try again."
 
 
 def human_checked(view):
@@ -28,9 +33,8 @@ def human_checked(view):
     @wraps(view)
     def wrapped(request, *args, **kwargs):
         if request.method == "POST":
-            if is_ratelimited(request, group="account-forms", key="ip", rate="30/m", method="POST", increment=True):
-                messages.error(request, RATE_LIMITED)
-                return redirect(request.get_full_path())
+            if limited := limit(request, "account-forms", "30/m"):
+                return limited
             bot = bool((request.POST.get("company_url") or "").strip())
             if bot or not verify_turnstile(request.POST.get("cf-turnstile-response", ""), client_ip(request)):
                 messages.error(request, HUMAN_CHECK_FAILED)
@@ -72,3 +76,78 @@ def account_overview(request):
         "membership": current_membership(request.user),
         "mfa_enabled": is_mfa_enabled(request.user),
     })
+
+
+# ------------------------------------------------------------------ your data (India's DPDP Act 2023)
+# Customers can download everything we hold about them and close their account themselves.
+# Both need the password (or a code) again in the last 10 minutes, are rate limited and are audited.
+EXPORT_RATE, DELETE_RATE = "5/h", "5/h"
+EXPORT_FORMATS = {"json", "csv"}
+DELETE_CONFIRMATION = "DELETE"
+
+
+def _user_key(group, request):
+    return str(request.user.pk)
+
+
+@require_GET
+@login_required
+def account_data(request):
+    return render(request, "account/data.html", {"confirmation": DELETE_CONFIRMATION,
+                                                 "blocker": _deletion_blocker(request.user)})
+
+
+@login_required          # first, so signed-out visitors are sent to sign in (rule 2)
+@require_POST
+@reauthentication_required
+def account_data_export(request):
+    if limited := limit(request, "account-export", EXPORT_RATE, key=_user_key):
+        return limited
+    fmt = request.POST.get("format", "json")
+    if fmt not in EXPORT_FORMATS:                      # whitelist (rule 3)
+        fmt = "json"
+    record("data_exported", request, request.user, format=fmt)
+    data = export(request.user, organisation_ids(request.user))
+    if fmt == "csv":
+        response = HttpResponse(csv_zip(data), content_type="application/zip")
+    else:
+        body = json.dumps(data, indent=2, ensure_ascii=False, default=str)
+        response = HttpResponse(body, content_type="application/json; charset=utf-8")
+    name = f"my-data-{timezone.now():%Y-%m-%d}.{'zip' if fmt == 'csv' else 'json'}"
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
+    return response
+
+
+def _deletion_blocker(user) -> str:
+    """Why the account can't be closed yet, or "" if it can."""
+    from billing.models import live_subscription
+
+    from .models import Membership
+    for membership in Membership.objects.filter(user=user, role=Membership.Role.OWNER).select_related("organisation"):
+        org = membership.organisation
+        if live_subscription(org):
+            return "Your company has an active plan. Cancel it on the Billing page first; you can close your account once it has ended."
+        if org.memberships.exclude(user=user).exists():
+            return "Other people use your company's account. Email us to make one of them the owner first."
+    return ""
+
+
+@login_required          # first, so signed-out visitors are sent to sign in (rule 2)
+@require_POST
+@reauthentication_required
+def account_delete(request):
+    if limited := limit(request, "account-delete", DELETE_RATE, key=_user_key):
+        return limited
+    if (request.POST.get("confirm") or "").strip() != DELETE_CONFIRMATION:
+        messages.error(request, f"Type {DELETE_CONFIRMATION} to confirm.")
+        return redirect("account_data")
+    blocker = _deletion_blocker(request.user)
+    if blocker:
+        messages.error(request, blocker)
+        return redirect("account_data")
+    user = request.user
+    record("account_deleted", request, user)
+    logout(request)          # first: signing out writes a log entry, which close_account then scrubs
+    close_account(user)
+    messages.success(request, "Your account is closed and your personal details are deleted.")
+    return redirect("/")
