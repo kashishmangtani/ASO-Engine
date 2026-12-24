@@ -127,6 +127,21 @@ then `TEST_DATABASE_URL=postgres://topnotch_test:topnotch_test@localhost:5432/to
 - Checkout is rate limited (10 an hour per user) and cancel (5 an hour). Checkout started, cancel requested and setup saved are written to `audit_log` (rule 12).
 - Setup form: `max_length` on every field, website regex, at most 10 competitors, no markup in the business name; the team email is plain text.
 
+## Cookies and consent (production readiness item 13)
+Every cookie the site sets is strictly necessary, so no consent banner is needed yet. The list is published in the
+Privacy Policy (`templates/jinja2/legal/privacy.html`) and tested in `core/tests/test_payments.py`:
+
+| Cookie | Set by | Purpose | Lifetime |
+| --- | --- | --- | --- |
+| `__Host-sessionid` (`sessionid` locally) | Django | keeps you signed in | 30 days or sign-out |
+| `__Host-csrftoken` (`csrftoken` locally) | Django | form forgery protection | 1 year |
+| `messages` | Django | one-time notices after a redirect | session |
+| `cur` | `core/pricing.py` | chosen display currency | 1 year |
+| `__cf_bm`, `cf_clearance` | Cloudflare, Turnstile | bot detection | Cloudflare's |
+
+Adding analytics or any non-essential cookie (Phase 6) means adding a consent banner first, and updating this
+table and the Privacy Policy in the same pull request.
+
 ## Known limits (accepted for now, with a plan)
 - Rate limits and the sign-in lockout are kept in memory: they reset on restart and don't share across instances. **Phase 1:** move them to Postgres or Cloudflare rate-limiting rules.
 - The legacy FastAPI admin still uses HTTP Basic (one admin). Django accounts with Argon2 + TOTP 2FA now exist (section above); the admin moves onto them at the cutover.

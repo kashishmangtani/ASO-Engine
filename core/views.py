@@ -135,7 +135,8 @@ def contact(request):
 @require_GET
 def legal_page(request, page: str):
     # `page` comes from the URL pattern, which only routes the three known names.
-    return render(request, LEGAL_PAGES[page], {"updated": "19 December 2026"})
+    # Retention periods come from settings, so the policy always states what the nightly purge does.
+    return render(request, LEGAL_PAGES[page], {"updated": "24 December 2026", "retention": settings.RETENTION_DAYS})
 
 
 @login_not_required     # public on purpose (rule 2): listed in docs/routes.md
