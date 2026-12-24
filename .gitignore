@@ -10,3 +10,6 @@ staticfiles/
 deploy/certs/
 deploy/staging.env
 deploy/sites/*.caddy
+
+# Answers from real-model eval runs (python manage.py run_evals --real)
+evals/results/
