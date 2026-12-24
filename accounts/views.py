@@ -52,7 +52,7 @@ request_login_code = human_checked(account_views.request_login_code)
 @require_GET
 @login_required
 def dashboard(request):
-    from billing.models import Subscription, live_subscription   # billing depends on accounts
+    from billing.models import Subscription, live_subscription  # billing depends on accounts
     from core.models import Order
     from core.pricing import PLANS_BY_KEY
 

@@ -18,7 +18,7 @@ logged as an error, which emails the alert addresses (topnotch.alerts).
 """
 import logging
 from contextlib import contextmanager
-from datetime import datetime, time, timezone
+from datetime import UTC, datetime, time
 
 from django.conf import settings
 from django.db import connection, transaction
@@ -49,12 +49,12 @@ def cost_microusd(model: str, input_tokens: int, output_tokens: int) -> int:
 
 
 def _start_of_today():
-    return datetime.combine(datetime.now(timezone.utc).date(), time.min, tzinfo=timezone.utc)
+    return datetime.combine(datetime.now(UTC).date(), time.min, tzinfo=UTC)
 
 
 def start_of_month():
-    today = datetime.now(timezone.utc).date()
-    return datetime.combine(today.replace(day=1), time.min, tzinfo=timezone.utc)
+    today = datetime.now(UTC).date()
+    return datetime.combine(today.replace(day=1), time.min, tzinfo=UTC)
 
 
 def spent_today_microusd(organisation=None) -> int:

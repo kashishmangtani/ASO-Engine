@@ -8,9 +8,9 @@ class AccountsConfig(AppConfig):
     verbose_name = "Accounts and organisations"
 
     def ready(self):
-        from . import signals  # noqa: F401  (audit log receivers, rule 12)
-
         from django.conf import settings
+
+        from . import signals  # noqa: F401  (audit log receivers, rule 12)
         # Honoured only under the test settings module, so it can never switch on in production.
         if settings.RLS_TEST_SYSTEM_DEFAULT and os.environ.get("DJANGO_SETTINGS_MODULE") == "topnotch.settings_test":
             from django.db.backends.signals import connection_created

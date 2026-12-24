@@ -171,7 +171,8 @@ class RetentionTests(TestCase):
         type(obj).objects.filter(pk=obj.pk).update(**{field: timezone.now() - timedelta(days=days)})
 
     def test_old_personal_data_is_deleted_and_records_we_must_keep_stay(self):
-        old_lead, new_lead = Lead.objects.create(email="old@example.com"), Lead.objects.create(email="new@example.com")
+        old_lead = Lead.objects.create(email="old@example.com")
+        Lead.objects.create(email="new@example.com")
         self.age(old_lead, 400)
         unpaid = Order.objects.create(email="u@example.com", currency="USD", amount=650)
         paid = Order.objects.create(email="p@example.com", currency="USD", amount=650, status=Order.Status.PAID)

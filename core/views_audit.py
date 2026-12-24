@@ -11,9 +11,9 @@ import json
 import logging
 import re
 
+from django.contrib.auth.decorators import login_not_required
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
-from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -215,7 +215,7 @@ def razorpay_webhook(request):
         if event == "payment_link.paid":
             outcome, order = _apply_payment_link_paid(payload)
         elif event.startswith("subscription."):
-            from billing import webhooks as subscription_webhooks   # billing depends on core, not the reverse
+            from billing import webhooks as subscription_webhooks  # billing depends on core, not the reverse
             outcome, order = subscription_webhooks.apply(event, payload), None
         else:
             outcome, order = "ignored", None

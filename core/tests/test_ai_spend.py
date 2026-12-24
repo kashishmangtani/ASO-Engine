@@ -1,6 +1,5 @@
 """Monthly AI limits by plan and the staff spend page (production readiness item 18)."""
 import time
-from unittest import mock
 
 from allauth.mfa.models import Authenticator
 from django.contrib.auth import get_user_model

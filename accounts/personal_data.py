@@ -30,6 +30,7 @@ def placeholder_email(user) -> str:
 def addresses(user) -> set[str]:
     """Every address proven to be this person's: verified ones, plus any they changed away from."""
     from allauth.account.models import EmailAddress
+
     from core.models import AuditLog
 
     found = {user.email}
@@ -69,7 +70,7 @@ def export(user, org_ids) -> dict:
     from .models import Membership, ServiceProfile
 
     def rows(queryset, *fields):
-        return [dict(zip(fields, values)) for values in queryset.values_list(*fields)]
+        return [dict(zip(fields, values, strict=True)) for values in queryset.values_list(*fields)]
 
     emails = addresses(user)
     orders = {order.pk: order for order in Order.objects.filter(organisation_id__in=org_ids)}
