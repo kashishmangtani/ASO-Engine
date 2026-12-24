@@ -45,6 +45,7 @@ def problems() -> list[str]:
     try:
         if models and all(ai_breaker.is_open(m) for m in models):
             found.append("ai_models")
-    except Exception:  # noqa: BLE001
-        pass                         # the cache failure is already reported
+    except Exception:  # noqa: BLE001 (the breakers live in the cache)
+        if "cache" not in found:
+            found.append("cache")
     return found
