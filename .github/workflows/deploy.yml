@@ -1,5 +1,6 @@
 # Two environments (docs/18-deployment.md):
-#   dev  branch -> "development" environment: build the production image for the server's Arm CPU.
+#   dev  branch -> "development" environment: build the production image for the server's Arm CPU, then deploy that
+#                  commit to staging (skipped, with a notice, until the staging deploy secrets are set).
 #   main branch -> "production" environment: waits for the owner's approval, then deploys that exact commit.
 # Secrets live only in the GitHub environments, never in the code. This workflow never runs for pull requests,
 # so code from a fork can't read them.
@@ -23,11 +24,11 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ github.ref_name == 'main' && 'production' || 'development' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Build the production image for Arm (Oracle Ampere)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           file: deploy/Dockerfile
@@ -64,6 +65,41 @@ jobs:
           printf '%s\n' "$KEY" > key
           printf '%s\n' "$KNOWN" > known_hosts
           # The server's authorized_keys entry forces scripts/deploy.sh; the only input is the commit id.
+          ssh -i key -o UserKnownHostsFile=known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes \
+              "deploy@$HOST" "$GITHUB_SHA"
+          rm -f key known_hosts
+
+  deploy-staging:
+    needs: build
+    if: github.ref_name == 'dev'
+    runs-on: ubuntu-latest
+    environment: development
+    steps:
+      - name: Check the staging server is configured
+        id: configured
+        env:
+          HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
+          KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.STAGING_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ] || [ -z "$KNOWN" ]; then
+            echo "::notice::Staging not configured yet: add STAGING_DEPLOY_HOST, STAGING_DEPLOY_SSH_KEY and STAGING_DEPLOY_KNOWN_HOSTS to the 'development' environment (docs/18-deployment.md). Nothing was deployed."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy this commit to staging
+        if: steps.configured.outputs.ready == 'true'
+        env:
+          HOST: ${{ secrets.STAGING_DEPLOY_HOST }}
+          KEY: ${{ secrets.STAGING_DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.STAGING_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          printf '%s\n' "$KEY" > key
+          printf '%s\n' "$KNOWN" > known_hosts
+          # The server's authorized_keys entry for this key forces DEPLOY_TARGET=staging scripts/deploy.sh in staging's
+          # own checkout; the only input is the commit id, which must be on origin/dev.
           ssh -i key -o UserKnownHostsFile=known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes \
               "deploy@$HOST" "$GITHUB_SHA"
           rm -f key known_hosts

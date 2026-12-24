@@ -6,7 +6,7 @@ records before anything changes: the subscription must be ours, on the plan we c
 and a charge must be captured for exactly the subscription's amount and currency.
 """
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from core.razorpay import PAYMENT_ID_RE
 
@@ -23,7 +23,7 @@ EVENTS = frozenset({
 
 
 def _when(value):
-    return datetime.fromtimestamp(value, tz=timezone.utc) if isinstance(value, int) and value > 0 else None
+    return datetime.fromtimestamp(value, tz=UTC) if isinstance(value, int) and value > 0 else None
 
 
 def apply(event: str, payload: dict) -> str:

@@ -1,10 +1,11 @@
+import logging
 import re
 
 from django.conf import settings
+from django.contrib.auth.decorators import login_not_required
 from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
-from django_ratelimit.core import is_ratelimited
 
 from app.auditor import audit as run_audit
 from app.auditor import summarise as summarise_checks
@@ -12,25 +13,23 @@ from app.auditor import summarise as summarise_checks
 from . import pricing
 from .forms import CheckForm, ContactForm
 from .models import Lead
+from .ratelimits import limit
 from .security import is_human
+
+log = logging.getLogger("topnotch.health")
 
 # Only these messages can be shown: the URL carries a code, never free text (rule 3).
 PUBLIC_ERRORS = {
     "invalid": "Please enter a valid website and email.",
     "email": "Please enter a valid email.",
-    "rate": "Too many requests. Please try again later.",
     "captcha": "Please complete the verification and try again.",
 }
 TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{16,64}")
 ROBOTS_TXT = "User-agent: *\n" + "".join(
     f"Disallow: {p}\n" for p in ("/app/", "/account/", "/portal/", "/check/", "/audit/pay/", "/audit/r/",
-                                  "/audit/callback", "/webhooks/")
+                                  "/audit/callback", "/webhooks/", "/staff/")
 )
 LEGAL_PAGES = {"terms": "legal/terms.html", "privacy": "legal/privacy.html", "refunds": "legal/refunds.html"}
-
-
-def _limited(request, group: str, rate: str) -> bool:
-    return is_ratelimited(request, group=group, key="ip", rate=rate, method="POST", increment=True)
 
 
 def pricing_context(request) -> tuple[dict, bool]:
@@ -54,6 +53,7 @@ def render_with_currency(request, template: str, context: dict):
     return response
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
 def landing(request):
     where = "contact" if request.GET.get("where") == "contact" else "check"
@@ -65,13 +65,14 @@ def landing(request):
     })
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_POST
 def free_check(request):
     form = CheckForm(request.POST)
     if not form.is_valid():
         return redirect("/?error=invalid#check")
-    if _limited(request, "check", "5/h"):
-        return redirect("/?error=rate#check")
+    if limited := limit(request, "check", "5/h", message="You've run several free checks in a short time."):
+        return limited
     if not is_human(request, form):
         return redirect("/?error=captcha#check")
     website = form.cleaned_data["website"]
@@ -85,6 +86,7 @@ def free_check(request):
     return redirect("check_result", token=lead.token)
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
 def check_result(request, token: str):
     if not TOKEN_RE.fullmatch(token):
@@ -101,6 +103,7 @@ def check_result(request, token: str):
     })
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_http_methods(["GET", "POST"])
 def contact(request):
     if request.method == "GET":
@@ -115,8 +118,8 @@ def contact(request):
     form = ContactForm(request.POST)
     if not form.is_valid():
         return redirect(f"{back}error=email{anchor}")
-    if _limited(request, "contact", "10/h"):
-        return redirect(f"{back}error=rate{anchor}")
+    if limited := limit(request, "contact", "10/h", message="You've sent several messages in a short time."):
+        return limited
     if not is_human(request, form):
         return redirect(f"{back}error=captcha{anchor}")
     plan = form.cleaned_data["plan"] if form.cleaned_data["plan"] in pricing.PLAN_NAMES else ""
@@ -128,27 +131,48 @@ def contact(request):
     return redirect("/contact?sent=1" if anchor == "" else "/?sent=1#contact")
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
 def legal_page(request, page: str):
     # `page` comes from the URL pattern, which only routes the three known names.
-    return render(request, LEGAL_PAGES[page], {"updated": "19 December 2026"})
+    # Retention periods come from settings, so the policy always states what the nightly purge does.
+    return render(request, LEGAL_PAGES[page], {"updated": "24 December 2026", "retention": settings.RETENTION_DAYS})
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
 def robots_txt(request):
     return HttpResponse(ROBOTS_TXT, content_type="text/plain")
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 def healthz(request):
+    """For the container health check and the external uptime monitor: is the database and cache working?
+
+    The answer is only "ok" or "unavailable"; the reason goes to the log (and an alert email).
+    """
     if request.method != "GET":
         return HttpResponseNotAllowed(["GET"])
+    from django.core.cache import cache
+    from django.db import connection
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        cache.set("healthz", "1", timeout=30)
+        if cache.get("healthz") != "1":
+            raise RuntimeError("cache did not return the value just written")
+    except Exception as e:  # noqa: BLE001 (any failure means "not healthy")
+        log.error("Health check failed: %s", type(e).__name__)
+        return HttpResponse("unavailable", status=503, content_type="text/plain")
     return HttpResponse("ok", content_type="text/plain")
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 def not_found(request, exception=None):
     return HttpResponse("Not found", status=404, content_type="text/plain")
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 def server_error(request):
     # Never show stack traces to users (rule 10).
     return HttpResponse("Something went wrong. Please try again.", status=500, content_type="text/plain")

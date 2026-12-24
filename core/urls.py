@@ -2,7 +2,8 @@ from django.urls import path, re_path
 
 from . import views, views_audit
 
-# Every route here is public by design (rule 2); each is rate limited and covered by tests.
+# Every route here is public by design (rule 2): each view is marked @login_not_required, listed in
+# docs/routes.md, rate limited where it does work, and covered by tests.
 urlpatterns = [
     path("", views.landing, name="landing"),
     path("check", views.free_check, name="free_check"),

@@ -92,6 +92,7 @@ def test_every_section_is_pinned_paper(client):
 def test_check_result_is_a_stamped_case_report(client, score, stamp):
     import json
     import secrets
+
     from app.db import get_db, init_db
     init_db()
     token = secrets.token_urlsafe(16)
@@ -110,6 +111,7 @@ def test_check_result_is_a_stamped_case_report(client, score, stamp):
 def test_check_result_charts_every_check_as_a_question(client):
     import json
     import secrets
+
     from app.auditor import CHECK_QUESTIONS
     from app.db import get_db, init_db
     init_db()
