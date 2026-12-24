@@ -1,9 +1,11 @@
 #!/bin/sh
-# Deploy one commit of `main` to this server. Run by the GitHub "deploy" workflow through a forced SSH command:
+# Deploy one commit to this server. Run by the GitHub "deploy" workflow through a forced SSH command, one key each:
 #   ~deploy/.ssh/authorized_keys:
 #   command="/home/deploy/topnotch/scripts/deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA... github-deploy
-# The key can do nothing except run this script. The only input is the commit id, which must be on origin/main.
-# By hand: scripts/deploy.sh <40-character commit id>
+#   command="DEPLOY_TARGET=staging /home/deploy/topnotch-staging/scripts/deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA... github-staging
+# Each key can do nothing except run this script for its own target. The only input is the commit id, which must be
+# on origin/main (production) or origin/dev (staging). Staging has its own checkout, compose file and env file.
+# By hand: scripts/deploy.sh <40-character commit id>     (staging: DEPLOY_TARGET=staging scripts/deploy.sh <id>)
 #
 # If the new version never becomes healthy or fails scripts/post_deploy_check.py, the previous version is put back
 # and the owner is emailed (item 21). Only the code is rolled back: migrations stay applied, so every migration must
@@ -17,27 +19,37 @@ case "$SHA" in
 esac
 [ "${#SHA}" -eq 40 ] || { echo "deploy: expected a 40-character commit id" >&2; exit 2; }
 
+case "${DEPLOY_TARGET:-production}" in
+    production) BRANCH=main; ENV_FILE=.env;         COMPOSE_FILE=docker-compose.yml;         WEB=web ;;
+    staging)    BRANCH=dev;  ENV_FILE=staging.env;  COMPOSE_FILE=docker-compose.staging.yml; WEB=staging-web ;;
+    *) echo "deploy: unknown DEPLOY_TARGET" >&2; exit 2 ;;
+esac
+
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO"
-git fetch --quiet origin main
-if ! git merge-base --is-ancestor "$SHA" origin/main; then
-    echo "deploy: $SHA is not on origin/main; refusing" >&2
+git fetch --quiet origin "$BRANCH"
+if ! git merge-base --is-ancestor "$SHA" "origin/$BRANCH"; then
+    echo "deploy: $SHA is not on origin/$BRANCH; refusing" >&2
     exit 3
 fi
 PREVIOUS="$(git rev-parse --verify --quiet HEAD || echo none)"
-DOMAIN="$(grep -E '^DOMAIN=' deploy/.env | cut -d= -f2-)"
+DOMAIN="$(grep -E '^DOMAIN=' "deploy/$ENV_FILE" | cut -d= -f2-)"
+
+compose() {      # docker compose for this target, run from the deploy folder
+    (cd "$REPO/deploy" && docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@")
+}
 
 start() {        # build and start the checked-out commit
-    (cd "$REPO/deploy" && docker compose up -d --build --remove-orphans)
+    compose up -d --build --remove-orphans
 }
 
 healthy() {      # the web container's health check (it refuses to start on any insecure setting)
     i=0
-    until [ "$(cd "$REPO/deploy" && docker compose ps --format '{{.Health}}' web)" = "healthy" ]; do
+    until [ "$(compose ps --format '{{.Health}}' "$WEB")" = "healthy" ]; do
         i=$((i + 1))
         if [ "$i" -gt 60 ]; then
             echo "deploy: web did not become healthy; recent logs:" >&2
-            (cd "$REPO/deploy" && docker compose logs --tail 50 web >&2)
+            compose logs --tail 50 "$WEB" >&2
             return 1
         fi
         sleep 5
@@ -45,12 +57,12 @@ healthy() {      # the web container's health check (it refuses to start on any 
 }
 
 checks_pass() {  # rule 17: security and working-site checks, run inside the web image, through Cloudflare
-    (cd "$REPO/deploy" && docker compose exec -T web python scripts/post_deploy_check.py "https://$DOMAIN")
+    compose exec -T "$WEB" python scripts/post_deploy_check.py "https://$DOMAIN"
 }
 
 alert() {        # alert <restored commit or none> <health|checks>; an alert failure never hides the real exit code
-    (cd "$REPO/deploy" && docker compose exec -T web python manage.py deploy_alert \
-        --failed "$SHA" --restored "$1" --reason "$2") || echo "deploy: could not send the alert email" >&2
+    compose exec -T "$WEB" python manage.py deploy_alert --failed "$SHA" --restored "$1" --reason "$2" \
+        || echo "deploy: could not send the alert email" >&2
 }
 
 roll_back() {    # roll_back <health|checks>
