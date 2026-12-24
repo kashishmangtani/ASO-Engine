@@ -50,6 +50,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "topnotch.observability.RequestLogMiddleware",   # first: every request gets an ID and one log line
     "django.middleware.security.SecurityMiddleware",
     "topnotch.middleware.SecurityHeadersMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -239,12 +240,29 @@ try:
     ALERTS_PER_HOUR = int(os.getenv("ALERTS_PER_HOUR", "3"))
 except ValueError:
     raise ImproperlyConfigured("ALERTS_PER_HOUR must be a whole number, e.g. 3") from None
+# Logs (production readiness item 31): JSON lines in production and staging, readable text on your computer.
+# Every line carries the request ID; secrets and emails are blanked before writing (topnotch/observability.py).
+LOG_FORMAT = os.getenv("LOG_FORMAT", "json" if IS_PRODUCTION else "text").strip().lower()
+if LOG_FORMAT not in {"json", "text"}:
+    raise ImproperlyConfigured("LOG_FORMAT must be json or text")
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {
+        "context": {"()": "topnotch.observability.ContextFilter"},
+        "scrub": {"()": "topnotch.observability.ScrubFilter"},
+    },
+    "formatters": {
+        "json": {"()": "topnotch.observability.JsonFormatter", "fmt": "%(asctime)s %(levelname)s %(name)s "
+                 "%(message)s %(request_id)s %(user_id)s",
+                 "rename_fields": {"asctime": "time", "levelname": "level", "name": "logger"}},
+        "text": {"()": "topnotch.observability.TextFormatter",
+                 "format": "%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s"},
+    },
     "handlers": {
-        "console": {"class": "logging.StreamHandler"},
-        "alerts": {"class": "topnotch.alerts.ThrottledAlertHandler", "level": "ERROR"},
+        "console": {"class": "logging.StreamHandler", "formatter": LOG_FORMAT, "filters": ["context", "scrub"]},
+        "alerts": {"class": "topnotch.alerts.ThrottledAlertHandler", "level": "ERROR",
+                   "filters": ["context", "scrub"]},
     },
     "root": {"handlers": ["console", "alerts"], "level": "INFO"},
     # Replace Django's own error emailer (AdminEmailHandler): it would send full request reports, unthrottled,
