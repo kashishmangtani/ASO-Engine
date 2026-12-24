@@ -405,5 +405,6 @@ html { scroll-behavior: smooth; overflow-x: clip; }
 .badge--warn { color: var(--poster-stamp); }
 
 /* Staging only (templates/jinja2/_staging_banner.html): impossible to mistake for the live site. */
-.staging-banner { position: sticky; top: 0; z-index: 100; padding: 6px 16px; background: #7a1f1f; color: #fff;
-  font: 600 13px/1.4 Inter, system-ui, sans-serif; letter-spacing: .04em; text-align: center; }
+.staging-banner { position: sticky; top: 0; z-index: 100; padding: var(--space-2) var(--space-4);
+  background: var(--poster-alarm); color: var(--poster-paper); font-family: var(--font-body); font-weight: 600;
+  letter-spacing: .04em; text-align: center; }
