@@ -11,6 +11,7 @@
 <script src="/static/app.js" defer></script>
 </head>
 <body class="wall-site">
+{% include "_staging_banner.html" %}
 <nav class="wall-nav" aria-label="Main"><div class="wrap bar"><a href="/" class="brand"><span class="brand-mark"></span>{{ agency }}</a>
   <div class="links"><a href="/#pricing">Pricing</a><a href="/#contact" class="btn-accent btn-sm">Talk to us</a></div></div></nav>
 
@@ -57,7 +58,7 @@
         <div class="bd-row">
           <div class="bd-name">{{ cat.name }}</div>
           <div class="bd-bar" role="img" aria-label="{{ cat.name }}: {{ cat.got }} of {{ cat.total }} points, {{ cat.passed }} of {{ cat.checks|length }} checks passed">
-            {% for c in cat.checks %}<span class="seg {{ 'seg--pass' if c.passed else 'seg--fail' }}" style="flex-grow: {{ c.weight|int }}" title="{{ c.question }} {{ 'Yes' if c.passed else 'No' }} ({{ c.weight|int }} pts)"></span>{% endfor %}
+            {% for c in cat.checks %}<span class="seg {{ 'seg--pass' if c.passed else 'seg--fail' }}" data-w="{{ [[c.weight|int, 1]|max, 20]|min }}" title="{{ c.question }} {{ 'Yes' if c.passed else 'No' }} ({{ c.weight|int }} pts)"></span>{% endfor %}
           </div>
           <div class="bd-val num"><b>{{ cat.got }}</b>/{{ cat.total }} pts <span class="muted-ink">· {{ cat.passed }} of {{ cat.checks|length }}</span></div>
         </div>

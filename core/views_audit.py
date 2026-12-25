@@ -11,6 +11,7 @@ import json
 import logging
 import re
 
+from django.contrib.auth.decorators import login_not_required
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
@@ -20,11 +21,13 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django_ratelimit.core import is_ratelimited
 
+from accounts.rls import system_access_view
 from app.auditor import summarise as summarise_checks
 
-from . import pricing, razorpay, report
+from . import funnel, pricing, razorpay, tasks
 from .forms import AuditOrderForm
 from .models import Order, WebhookEvent
+from .ratelimits import limit
 from .security import is_human
 from .views import PUBLIC_ERRORS, render_with_currency
 
@@ -48,6 +51,7 @@ REPORT_ERRORS = {
     "plan_invalid": "The fix plan didn't come out right. Please try again.",
     "plan_incomplete": "The fix plan didn't cover every check. Please try again.",
     "rate": "You've tried several times in a short while. Please wait a few minutes and try again.",
+    "internal": "Something went wrong on our side while writing your report. We've been alerted; please try again.",
 }
 
 
@@ -65,7 +69,9 @@ def _order_or_404(token: str) -> Order:
 
 
 # --------------------------------------------------------------------------- order form
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_http_methods(["GET", "POST"])
+@system_access_view("self-serve audit order: belongs to no organisation, reached by its token")
 def audit_order(request):
     if request.method == "GET":
         return render_with_currency(request, "audit/order.html", {
@@ -77,8 +83,8 @@ def audit_order(request):
     if not form.is_valid():
         code = "terms" if "terms" in form.errors and len(form.errors) == 1 else "invalid"
         return redirect(f"/audit?error={code}")
-    if _limited(request, "audit-order", "5/h"):
-        return redirect("/audit?error=rate")
+    if limited := limit(request, "audit-order", "5/h", message="You've started several orders in a short time."):
+        return limited
     if not is_human(request, form):
         return redirect("/audit?error=captcha")
 
@@ -87,6 +93,7 @@ def audit_order(request):
         email=form.cleaned_data["email"], website=form.cleaned_data["website"],
         currency=price["currency"], amount=price["total"], gst_amount=price["gst"],
     )
+    funnel.record("checkout_started", product=order.product, currency=order.currency)
     callback = request.build_absolute_uri(reverse("audit_callback"))
     try:
         link_id, url = razorpay.create_payment_link(order, callback, f"Website AI-readiness audit ({order.reference})")
@@ -98,11 +105,13 @@ def audit_order(request):
     return redirect("audit_pay", token=order.token)
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
+@system_access_view("private token link: the token is the proof of access (rule 8)")
 def audit_pay(request, token: str):
     """Order summary with a plain link to Razorpay's hosted page (keeps CSP form-action 'self')."""
-    if _limited(request, "audit-view", "60/m", method="GET"):
-        return HttpResponse("Too many requests. Please try again later.", status=429, content_type="text/plain")
+    if limited := limit(request, "audit-view", "60/m", method="GET"):
+        return limited
     order = _order_or_404(token)
     if order.status == Order.Status.PAID:
         return redirect("audit_report", token=order.token)
@@ -114,10 +123,12 @@ def audit_pay(request, token: str):
 
 
 # --------------------------------------------------------------------------- redirect back from Razorpay
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
+@system_access_view("Razorpay redirect: signature-checked, then finds the order by link id and reference")
 def audit_callback(request):
-    if _limited(request, "audit-callback", "30/m", method="GET"):
-        return HttpResponse("Too many requests. Please try again later.", status=429, content_type="text/plain")
+    if limited := limit(request, "audit-callback", "30/m", method="GET"):
+        return limited
     q = request.GET
     link_id = q.get("razorpay_payment_link_id", "")
     reference = q.get("razorpay_payment_link_reference_id", "")
@@ -168,14 +179,17 @@ def _apply_payment_link_paid(payload: dict) -> tuple[str, Order | None]:
     order.paid_at = timezone.now()
     order.save(update_fields=["status", "razorpay_payment_id", "paid_at"])
     log.info("Order %s paid", order.reference)
+    funnel.record("paid", product=order.product, currency=order.currency)
     return "paid", order
 
 
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @csrf_exempt    # authenticated by the HMAC signature instead of a CSRF token
 @require_POST
+@system_access_view("signed Razorpay webhook: updates any organisation's order or subscription (rule 19)")
 def razorpay_webhook(request):
-    if _limited(request, "razorpay-webhook", "300/m"):
-        return HttpResponse(status=429)
+    if limited := limit(request, "razorpay-webhook", "300/m"):
+        return limited                      # Razorpay retries later (Retry-After is set)
     if int(request.META.get("CONTENT_LENGTH") or 0) > MAX_WEBHOOK_BODY:
         return HttpResponse(status=413)
     body = request.body
@@ -203,20 +217,24 @@ def razorpay_webhook(request):
         if event == "payment_link.paid":
             outcome, order = _apply_payment_link_paid(payload)
         elif event.startswith("subscription."):
-            from billing import webhooks as subscription_webhooks   # billing depends on core, not the reverse
+            from billing import webhooks as subscription_webhooks  # billing depends on core, not the reverse
             outcome, order = subscription_webhooks.apply(event, payload), None
         else:
             outcome, order = "ignored", None
         record.outcome, record.order = outcome, order
         record.save(update_fields=["outcome", "order"])
+        if outcome == "paid":
+            tasks.queue_report(order.pk)     # the worker starts once this transaction commits
     return HttpResponse("ok", content_type="text/plain")
 
 
 # --------------------------------------------------------------------------- the private report
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
+@system_access_view("private token link: the token is the proof of access (rule 8)")
 def audit_report(request, token: str):
-    if _limited(request, "audit-view", "60/m", method="GET"):
-        return HttpResponse("Too many requests. Please try again later.", status=429, content_type="text/plain")
+    if limited := limit(request, "audit-view", "60/m", method="GET"):
+        return limited
     order = _order_or_404(token)
     if order.status != Order.Status.PAID:
         return render(request, "audit/waiting.html", {"order": order})
@@ -224,24 +242,19 @@ def audit_report(request, token: str):
         return redirect("service_setup")      # done for you: the next step is the setup form
 
     if order.report is None:
-        error = ""
-        with transaction.atomic():
-            locked = Order.objects.select_for_update(skip_locked=True).filter(pk=order.pk).first()
-            if locked is None:
-                return render(request, "audit/waiting.html", {"order": order, "generating": True})
-            if locked.report is None:
-                if _limited(request, f"audit-generate-{order.pk}", "6/h", method="GET", key=lambda g, r: "order"):
-                    error = "rate"
-                else:
-                    try:
-                        report.generate(locked)
-                    except report.ReportError as e:
-                        locked.report_error = e.code
-                        locked.save(update_fields=["report_error"])
-                        error = e.code
-            order = locked
-        if error:
-            return render(request, "audit/waiting.html", {"order": order, "error": REPORT_ERRORS[error]})
+        # The report is written by a background worker (core/tasks.py): this page only queues it and waits.
+        retry = request.GET.get("retry") == "1" and order.report_status == Order.ReportStatus.FAILED
+        if retry and _limited(request, f"audit-retry-{order.pk}", "6/h", method="GET", key=lambda g, r: "order"):
+            return render(request, "audit/waiting.html", {"order": order, "error": REPORT_ERRORS["rate"]}, status=429)
+        tasks.queue_report(order.pk, retry=retry)        # no-op if already queued, running or done
+        if retry:
+            return redirect("audit_report", token=order.token)   # so a reload doesn't press "Try again" again
+        order.refresh_from_db()
+        if order.report is None:
+            failed = order.report_status == Order.ReportStatus.FAILED
+            return render(request, "audit/waiting.html", {
+                "order": order, "error": REPORT_ERRORS.get(order.report_error, REPORT_ERRORS["ai_unavailable"])
+                if failed else "", "delayed": order.report_status == Order.ReportStatus.RETRYING})
 
     checks = order.audit_data.get("checks", [])
     explanations = {e["check"]: e for e in order.report.get("explanations", [])}

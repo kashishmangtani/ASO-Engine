@@ -5,8 +5,10 @@ Secure by default: APP_ENV defaults to "production" (rule 10). Set APP_ENV=devel
 your own computer. In production the app refuses to start without its secrets (see REQUIRED below).
 """
 import os
+import re
 
-from csp.constants import NONE, SELF, UNSAFE_INLINE
+from celery.schedules import crontab
+from csp.constants import NONE, SELF
 from django.core.exceptions import ImproperlyConfigured
 
 from .env import BASE_DIR, database_from_url, env_list, load_dotenv
@@ -15,6 +17,12 @@ load_dotenv()
 
 APP_ENV = os.getenv("APP_ENV", "production").strip().lower()
 IS_PRODUCTION = APP_ENV == "production"
+# Which copy of the production stack this is. Staging runs APP_ENV=production (same security settings) plus
+# SITE_ENVIRONMENT=staging: a banner on every page, noindex everywhere, and an email allow-list (topnotch/mail.py).
+SITE_ENVIRONMENT = os.getenv("SITE_ENVIRONMENT", "production").strip().lower()
+if SITE_ENVIRONMENT not in {"production", "staging"}:
+    raise ImproperlyConfigured("SITE_ENVIRONMENT must be production or staging")
+IS_STAGING = SITE_ENVIRONMENT == "staging"
 DEBUG = APP_ENV == "development"
 
 # ------------------------------------------------------------------ secrets and hosts
@@ -43,12 +51,15 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "topnotch.observability.RequestLogMiddleware",   # first: every request gets an ID and one log line
     "django.middleware.security.SecurityMiddleware",
     "topnotch.middleware.SecurityHeadersMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.auth.middleware.LoginRequiredMiddleware",  # rule 2: deny by default; public views opt out
+    "accounts.rls.RowLevelSecurityMiddleware",       # rule 1: Postgres sees only this user's organisations
     "allauth.account.middleware.AccountMiddleware",
     "accounts.middleware.AccountSecurityMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -114,6 +125,12 @@ ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED = True
 ACCOUNT_LOGIN_BY_CODE_ENABLED = True        # the "magic link": a one-time code by email
 ACCOUNT_LOGIN_BY_CODE_TIMEOUT = 15 * 60     # doc 12: 15-minute single-use
 ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED = True
+# Emailed codes: set explicitly (not left to allauth defaults) and tested in accounts/tests/test_email_codes.py.
+ACCOUNT_EMAIL_VERIFICATION_BY_CODE_TIMEOUT = 15 * 60
+ACCOUNT_EMAIL_VERIFICATION_BY_CODE_MAX_ATTEMPTS = 3
+ACCOUNT_PASSWORD_RESET_BY_CODE_TIMEOUT = 15 * 60
+ACCOUNT_PASSWORD_RESET_BY_CODE_MAX_ATTEMPTS = 3
+ACCOUNT_LOGIN_BY_CODE_MAX_ATTEMPTS = 3
 ACCOUNT_CHANGE_EMAIL = True
 ACCOUNT_MAX_EMAIL_ADDRESSES = 2             # the current address plus one being verified
 ACCOUNT_EMAIL_NOTIFICATIONS = True          # tell people when their password, email or 2FA changes
@@ -187,15 +204,24 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = True
 
-# Same policy as the FastAPI app: no inline scripts, no third-party scripts except Turnstile.
+# Page views and Core Web Vitals (item 36): Cloudflare Web Analytics, cookieless. The site token is public (it is
+# in every page). Empty means off; when set, the CSP allows exactly Cloudflare's beacon script and its endpoint.
+CLOUDFLARE_WEB_ANALYTICS_TOKEN = os.getenv("CLOUDFLARE_WEB_ANALYTICS_TOKEN", "").strip()
+if CLOUDFLARE_WEB_ANALYTICS_TOKEN and not re.fullmatch(r"[0-9a-f]{32}", CLOUDFLARE_WEB_ANALYTICS_TOKEN):
+    raise ImproperlyConfigured("CLOUDFLARE_WEB_ANALYTICS_TOKEN must be the 32-character token Cloudflare shows")
+CF_ANALYTICS_SCRIPT = "https://static.cloudflareinsights.com"
+CF_ANALYTICS_ENDPOINT = "https://cloudflareinsights.com"
+
+# No inline scripts; third-party scripts only from Turnstile (and Cloudflare's analytics beacon when it's on).
 CONTENT_SECURITY_POLICY = {
     "DIRECTIVES": {
         "default-src": [SELF],
-        "script-src": [SELF, "https://challenges.cloudflare.com"],
-        "style-src": [SELF, UNSAFE_INLINE, "https://fonts.googleapis.com"],
+        "script-src": [SELF, "https://challenges.cloudflare.com",
+                       *([CF_ANALYTICS_SCRIPT] if CLOUDFLARE_WEB_ANALYTICS_TOKEN else [])],
+        "style-src": [SELF, "https://fonts.googleapis.com"],
         "font-src": [SELF, "https://fonts.gstatic.com"],
         "img-src": [SELF, "data:"],
-        "connect-src": [SELF],
+        "connect-src": [SELF, *([CF_ANALYTICS_ENDPOINT] if CLOUDFLARE_WEB_ANALYTICS_TOKEN else [])],
         "frame-src": ["https://challenges.cloudflare.com"],
         "frame-ancestors": [NONE],
         "base-uri": [SELF],
@@ -215,13 +241,52 @@ TIME_ZONE = "UTC"
 USE_I18N = False
 USE_TZ = True
 
-# ------------------------------------------------------------------ logging: never send stack traces to users
+# ------------------------------------------------------------------ logging and alerts
+# Never send stack traces to users (rule 10). Errors are emailed to ALERT_EMAILS instead: server
+# errors, failed or mismatched payments, refused AI calls, bad webhook signatures. topnotch.alerts
+# sends at most ALERTS_PER_HOUR emails for the same problem and never includes form data.
+ADMINS = [("Alerts", e) for e in env_list("ALERT_EMAILS")]
+try:
+    ALERTS_PER_HOUR = int(os.getenv("ALERTS_PER_HOUR", "3"))
+except ValueError:
+    raise ImproperlyConfigured("ALERTS_PER_HOUR must be a whole number, e.g. 3") from None
+# Logs (production readiness item 31): JSON lines in production and staging, readable text on your computer.
+# Every line carries the request ID; secrets and emails are blanked before writing (topnotch/observability.py).
+LOG_FORMAT = os.getenv("LOG_FORMAT", "json" if IS_PRODUCTION else "text").strip().lower()
+if LOG_FORMAT not in {"json", "text"}:
+    raise ImproperlyConfigured("LOG_FORMAT must be json or text")
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
-    "root": {"handlers": ["console"], "level": "INFO"},
+    "filters": {
+        "context": {"()": "topnotch.observability.ContextFilter"},
+        "scrub": {"()": "topnotch.observability.ScrubFilter"},
+    },
+    "formatters": {
+        "json": {"()": "topnotch.observability.JsonFormatter", "fmt": "%(asctime)s %(levelname)s %(name)s "
+                 "%(message)s %(request_id)s %(user_id)s",
+                 "rename_fields": {"asctime": "time", "levelname": "level", "name": "logger"}},
+        "text": {"()": "topnotch.observability.TextFormatter",
+                 "format": "%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s"},
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": LOG_FORMAT, "filters": ["context", "scrub"]},
+        "alerts": {"class": "topnotch.alerts.ThrottledAlertHandler", "level": "ERROR",
+                   "filters": ["context", "scrub"]},
+    },
+    "root": {"handlers": ["console", "alerts"], "level": "INFO"},
+    # Replace Django's own error emailer (AdminEmailHandler): it would send full request reports, unthrottled,
+    # once ADMINS is set. Django's messages still reach the console and the alert handler through the root logger.
+    "loggers": {"django": {"handlers": [], "level": "INFO", "propagate": True}},
 }
+
+# Error tracking (item 32): Sentry, only when SENTRY_DSN is set. Sends no personal data (topnotch/sentry.py).
+# RELEASE is the commit the image was built from (deploy/Dockerfile), so each error names the release.
+SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
+RELEASE = os.getenv("RELEASE", "").strip()
+from .sentry import init as _init_sentry  # noqa: E402 (needs the values above)
+
+SENTRY_ENABLED = _init_sentry(SENTRY_DSN, SITE_ENVIRONMENT, RELEASE)
 
 # ------------------------------------------------------------------ business settings
 AGENCY_NAME = os.getenv("AGENCY_NAME", "Your Agency")
@@ -246,6 +311,10 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "").strip() or f"{AGENCY_NA
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 EMAIL_BACKEND = ("django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST
                  else "django.core.mail.backends.console.EmailBackend")  # local: emails print to the console
+# Staging: only addresses or "@domains" on this list receive email; everything else is dropped (topnotch/mail.py).
+STAGING_EMAIL_ALLOWLIST = [a.lower() for a in env_list("STAGING_EMAIL_ALLOWLIST")]
+if IS_STAGING:
+    STAGING_REAL_EMAIL_BACKEND, EMAIL_BACKEND = EMAIL_BACKEND, "topnotch.mail.StagingAllowListBackend"
 
 # Payments: Razorpay hosted Payment Links (no card data touches this server).
 RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "").strip()
@@ -255,6 +324,78 @@ RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
 # Claude writes the paid audit's fix plan.
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
 AUDIT_REPORT_MODEL = os.getenv("AUDIT_REPORT_MODEL", "claude-haiku-5-5").strip()
+# Used only when the primary model is down or its circuit breaker is open (core/ai_breaker.py). Empty = none.
+AUDIT_REPORT_FALLBACK_MODEL = os.getenv("AUDIT_REPORT_FALLBACK_MODEL", "claude-sonnet-5-5").strip()
+
+# AI spending guard (core.ai_budget). Prices: US dollars per million tokens (input, output), from
+# Anthropic's price list, Dec 2026. Claude Haiku 5.5 costs more above 100K-token prompts; ours are far smaller.
+# A model missing here is refused, so add its price before switching to it.
+AI_MODEL_PRICES = {
+    "claude-haiku-5-5": (0.10, 0.50),
+    "claude-sonnet-5-5": (2.00, 10.00),
+    "claude-opus-5-5": (4.00, 20.00),
+}
+# Background jobs (Celery, topnotch/celery.py). The queue is Redis. Without REDIS_URL (local development only)
+# jobs run immediately in the web process, so the site still works on a laptop.
+CELERY_BROKER_URL = REDIS_URL
+CELERY_TASK_ALWAYS_EAGER = not REDIS_URL
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_ACKS_LATE = True                 # a job a crashed worker was running is picked up again
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_SOFT_TIME_LIMIT = 540            # seconds; the report job finishes well within this
+CELERY_TASK_TIME_LIMIT = 600
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 3600}
+# Scheduled jobs, run by the worker's embedded beat (docker-compose.yml): no cron entry on the server.
+# Backups and the restore drill run in the scheduler service instead (deploy/backup/schedule.sh).
+CELERY_TIMEZONE = "UTC"
+CELERY_BEAT_SCHEDULE = {
+    "nightly-data-clean-up": {"task": "core.tasks.purge_old_data", "schedule": crontab(hour=3, minute=15)},
+    "worker-heartbeat": {"task": "core.tasks.worker_heartbeat", "schedule": 60.0},   # read by /readyz
+    "health-watch": {"task": "core.tasks.health_watch", "schedule": 300.0},   # alerts (core/watch.py)
+}
+# Public address used in emails (the first allowed host).
+SITE_URL = f"https://{ALLOWED_HOSTS[0]}" if IS_PRODUCTION and ALLOWED_HOSTS else "http://localhost:8000"
+
+AI_KILL_SWITCH = os.getenv("AI_KILL_SWITCH", "false").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _dollars(name: str, default: str) -> float:
+    try:
+        value = float(os.getenv(name, default))
+    except ValueError:
+        raise ImproperlyConfigured(f"{name} must be a number of US dollars, e.g. {default}") from None
+    if value <= 0:
+        raise ImproperlyConfigured(f"{name} must be more than 0 (use AI_KILL_SWITCH=true to stop AI calls)")
+    return value
+
+
+AI_DAILY_BUDGET_USD = _dollars("AI_DAILY_BUDGET_USD", "25")
+AI_DAILY_BUDGET_PER_ORG_USD = _dollars("AI_DAILY_BUDGET_PER_ORG_USD", "3")
+# Monthly AI spend per organisation, by its live plan (production readiness item 18). "none" = no live plan.
+# Paid one-off reports (AI_PLAN_EXEMPT_PURPOSES) don't count: each is already paid for.
+AI_MONTHLY_BUDGET_BY_PLAN_USD = {
+    "none": _dollars("AI_MONTHLY_BUDGET_NO_PLAN_USD", "1"),
+    "starter": _dollars("AI_MONTHLY_BUDGET_STARTER_USD", "2"),
+    "pro": _dollars("AI_MONTHLY_BUDGET_PRO_USD", "5"),
+    "enterprise": _dollars("AI_MONTHLY_BUDGET_ENTERPRISE_USD", "20"),
+}
+AI_PLAN_EXEMPT_PURPOSES = {"paid_audit_report"}
+
+# Data retention (manage.py purge_old_data, run nightly). India's CERT-In directions require security
+# logs to be kept for at least 180 days, so the audit log can't be set lower than that.
+RETENTION_DAYS = {
+    "leads": int(os.getenv("RETENTION_LEADS_DAYS", "365")),
+    "unpaid_orders": int(os.getenv("RETENTION_UNPAID_ORDERS_DAYS", "90")),
+    "audit_log": max(180, int(os.getenv("RETENTION_AUDIT_LOG_DAYS", "365"))),
+    "webhook_events": int(os.getenv("RETENTION_WEBHOOK_EVENTS_DAYS", "400")),
+    "ai_spend": int(os.getenv("RETENTION_AI_SPEND_DAYS", "800")),
+}
+
+# Tests only (topnotch/settings_test.py): new database connections start with row-level security
+# bypassed, so test set-up can create any organisation's data; requests still run under the policies.
+RLS_TEST_SYSTEM_DEFAULT = False
 
 # GST: not registered yet, so off. When switched on it is added to INR prices at checkout.
 GST_ENABLED = os.getenv("GST_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
@@ -278,6 +419,7 @@ if IS_PRODUCTION:
         "ANTHROPIC_API_KEY (paid audit fix plan)": bool(ANTHROPIC_API_KEY),
         "EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD and DEFAULT_FROM_EMAIL (account emails)":
             bool(EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD and os.getenv("DEFAULT_FROM_EMAIL", "").strip()),
+        "ALERT_EMAILS (where error and security alerts go)": bool(ADMINS),
     }
     missing = [name for name, ok in REQUIRED.items() if not ok]
     if missing:

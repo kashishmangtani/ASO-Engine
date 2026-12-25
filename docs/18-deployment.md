@@ -9,15 +9,15 @@ Visitor ──HTTPS──▶ Cloudflare ──HTTPS (origin cert, Full strict)�
                                                                      │  /static/ from disk     │
                                                                      │                         ├─▶ db (Postgres 16)    internal network,
                                                                      │                         └─▶ redis (rate limits)  no internet access
-                                                      nightly cron ─▶ backup ──encrypted dump──▶ Cloudflare R2 (private bucket)
+                                                      scheduler ─▶ hourly+daily backup ─encrypted─▶ Cloudflare R2 (private bucket)
 ```
 
 | Piece | What it does | Security rules |
 |---|---|---|
-| `deploy/docker-compose.yml` | Runs web, db, redis, caddy; `backup` on demand | Only Caddy publishes ports; db and redis are on an internal network (1, 13) |
+| `deploy/docker-compose.yml` | Runs web, worker, db, redis, caddy and the backup scheduler; `backup` on demand | Only Caddy publishes ports; db and redis are on an internal network (1, 13) |
 | `deploy/Dockerfile` | Django image, unprivileged user | Starts only if `check --deploy` passes (10, 17) |
 | `deploy/Caddyfile` | HTTPS, www → bare domain, static files, security headers, refuses unknown hosts | 9, 18; visitor IP trusted only from Cloudflare (4, 11) |
-| `deploy/backup/` | `pg_dump` → AES-256 encryption → R2, 30-day retention; `restore.sh` | 13 |
+| `deploy/backup/` | `pg_dump` → AES-256 encryption → R2 (and an optional second copy): hourly kept 48 h, daily kept 30 days; `schedule.sh`, `drill.sh` (monthly restore drill), `restore.sh` | 13 |
 | `deploy/.env.example` | Every setting the server needs | Real `deploy/.env` is never committed |
 
 **Free-plan caveats.** Oracle reduced the Always Free limits for free-tier accounts in August 2026 (reported:
@@ -97,16 +97,23 @@ sudo iptables -I INPUT 6 -p tcp -m multiport --dports 80,443 -j ACCEPT && sudo n
 1. Get the code: `git clone https://github.com/kashishmangtani/ASO-Engine.git topnotch && cd topnotch/deploy`
    (a private repository needs a read-only deploy key).
 2. `cp .env.example .env && chmod 600 .env`, then fill in every value. Generate each password and the secret key
-   with `openssl rand -hex 32`. Store `BACKUP_PASSPHRASE` in your password manager: without it no backup can be restored.
+   with `openssl rand -hex 32`. There are three database passwords, one per role (`POSTGRES_PASSWORD`,
+   `DB_OWNER_PASSWORD`, `DB_APP_PASSWORD`; see "Database roles" below), and `ALERT_EMAILS` is required. Store `BACKUP_PASSPHRASE` in your password manager: without it no backup can be restored.
 3. `mkdir -m 700 certs`, then paste the Cloudflare origin certificate into `certs/origin.pem` and the private key
    into `certs/origin.key`; `chmod 600 certs/*`.
-4. Start: `docker compose up -d --build`. The web container refuses to start if any production setting is missing
-   or `check --deploy` warns; read why with `docker compose logs web`.
-5. Nightly backup at 02:30 server time:
-   ```bash
-   (crontab -l 2>/dev/null; echo "30 2 * * * cd $HOME/topnotch/deploy && docker compose --profile backup run --rm backup >> $HOME/backup.log 2>&1") | crontab -
-   ```
-   Run it once by hand now and check the file appears in the R2 bucket.
+4. Start: `docker compose up -d --build`. The one-shot `migrate` service updates the database first; the web
+   container starts only if it succeeded, and refuses to start if any production setting is missing, `check --deploy`
+   warns, or its database role could skip row-level security. Read why with `docker compose logs migrate web`.
+5. Backups need no cron entry: the `scheduler` service starts with the rest and runs an encrypted backup every hour
+   at :30 (kept 48 hours) and a daily one at 02:30 UTC (kept `BACKUP_RETENTION_DAYS`), plus a restore drill on the
+   1st of each month (`docs/runbooks/restore.md`). Check it once now:
+   `docker compose --profile backup run --rm backup daily`, then look for the file in the R2 bucket
+   (`postgres/daily/`). `docker compose logs scheduler` shows each run.
+6. The nightly data clean-up (old free-check leads, unpaid orders, old logs; India's DPDP Act) runs at 03:15 UTC
+   inside the worker (Celery beat); no cron entry either. **If you added the old cron entries, remove them**
+   (`crontab -e`), or the backup and clean-up run twice.
+7. Monitoring (free): see "Monitoring and alerts" below. Set it up before announcing the site.
+8. Cloudflare firewall and rate limits: follow `docs/21-cloudflare-waf.md`.
 
 ### 4. After every deploy (rule 17)
 From any machine:
@@ -123,16 +130,16 @@ Every check must pass. Also run `docker compose ps` (all services healthy) and l
 |---|---|---|
 | What it is | Where every change lands first and is tested | What the live site runs |
 | How changes arrive | PR from a feature branch; CI must pass | PR from `dev` only (the `branch-flow` check enforces it); CI must pass |
-| On every push | Tests, then the production image is built for Arm | Tests, Arm build, then **waits for the owner's approval**, then deploys that exact commit |
-| Secrets (Settings → Environments) | Razorpay **test** keys, a separate Anthropic key, Turnstile test keys | Live keys, plus `DEPLOY_HOST`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` |
+| On every push | Tests (including browser tests), the production image is built for Arm, then that commit is deployed to **staging** (once connected, below) | Tests, Arm build, then **waits for the owner's approval**, then deploys that exact commit |
+| Secrets (Settings → Environments) | Razorpay **test** keys, a separate Anthropic key, Turnstile test keys, plus `STAGING_DEPLOY_HOST`, `STAGING_DEPLOY_SSH_KEY`, `STAGING_DEPLOY_KNOWN_HOSTS` | Live keys, plus `DEPLOY_HOST`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` |
 | Protection | No force-push or deletion; CI must pass | No force-push or deletion; changes only by PR; CI and `branch-flow` must pass |
 
 **Releasing:** merge feature PRs into `dev`, test, then open a PR `dev` → `main`. After it merges, open
 **Actions → deploy**, review the run and click **Approve and deploy** on the production step. To roll back, revert
 on `dev` and promote again.
 
-Testing before release happens on your computer (`APP_ENV=development python manage.py runserver`) and in CI.
-A hosted dev site (`dev.topnotchlisting.com` on the same server) can be added later if wanted.
+Testing before release happens on your computer (`APP_ENV=development python manage.py runserver`), in CI, and on
+staging, which gets every merge into `dev` automatically once it is connected (below).
 
 ### Connecting the production deploy (once the server exists)
 Until these secrets are set, the production step stops with "Production server not configured yet" and deploys nothing.
@@ -148,7 +155,79 @@ Until these secrets are set, the production step stops with "Production server n
    through a Cloudflare Tunnel. Decide before launch.
 
 `scripts/deploy.sh` accepts only a commit that is on `origin/main`, waits for the web container to be healthy,
-then runs the post-deploy security check (rule 17). A failed check fails the workflow.
+then runs the post-deploy check (rule 17). A failure rolls back to the previous version and fails the workflow
+(see "Rollback").
+
+### Connecting the staging deploy
+Until these secrets are set, the staging step prints "Staging not configured yet" and deploys nothing (the run still
+passes). Do the "Staging" setup below first.
+1. Staging needs **its own checkout**, so deploying `dev` never changes the code production runs:
+   `git clone https://github.com/<owner>/<repo>.git /home/deploy/topnotch-staging` as the `deploy` user. Its
+   `deploy/staging.env` lives in that checkout.
+2. Make a second key, only for staging: `ssh-keygen -t ed25519 -f github-staging -N "" -C github-staging`.
+3. Add `github-staging.pub` to `/home/deploy/.ssh/authorized_keys` with its own forced command:
+   `command="DEPLOY_TARGET=staging /home/deploy/topnotch-staging/scripts/deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA… github-staging`
+   This key can only deploy a commit that is on `origin/dev`, to staging.
+4. In GitHub **Settings → Environments → development**, add `STAGING_DEPLOY_HOST`, `STAGING_DEPLOY_SSH_KEY`
+   (contents of `github-staging`) and `STAGING_DEPLOY_KNOWN_HOSTS`. Then delete the private key from your computer.
+
+## Database roles (row-level security, rule 1)
+`deploy/db/init-roles.sh` runs automatically the first time the database volume is created:
+- `topnotch`: the superuser. Used only for set-up and backups (a backup must contain every organisation's rows).
+- `topnotch_owner`: owns the tables; the one-shot `migrate` service connects as it to apply migrations.
+- `topnotch_app`: what the website connects as. It can read and write rows but can't change tables, and Postgres
+  limits every query to the signed-in customer's organisations. The site refuses to start as a superuser.
+
+On a database created before this change, run the script once by hand, then redeploy:
+`docker compose exec db sh /docker-entrypoint-initdb.d/10-roles.sh`.
+
+## Monitoring and alerts
+What each alert means and what to do: docs/runbooks/incidents.md.
+- **Logs:** JSON lines with a `request_id` on each (also sent as the `X-Request-ID` header). Find one request or
+  job: `docker compose logs --since 2h web worker | grep '<request_id>'`. Emails, keys and tokens are blanked.
+- **Sentry (optional, free):** set `SENTRY_DSN` for grouped errors tagged with the release and environment, browser
+  errors and a 10% timing sample. No personal data is sent (topnotch/sentry.py).
+- **Health watch:** every 5 minutes the worker alerts on stuck paid reports, a high AI failure rate and unusual AI
+  spend (core/watch.py), each at most once an hour.
+- **Analytics:** `/staff/funnel/` (anonymous funnel counts) and, if `CLOUDFLARE_WEB_ANALYTICS_TOKEN` is set,
+  Cloudflare Web Analytics for page views and Core Web Vitals (docs/analytics.md).
+- **Error emails:** every server error, failed or mismatched payment, refused AI call and bad webhook signature is
+  emailed to `ALERT_EMAILS` (at most `ALERTS_PER_HOUR` per problem; never form data or cookies).
+- **Uptime:** create a free monitor (UptimeRobot or Better Stack) for `https://topnotchlisting.com/readyz`, every
+  1–5 minutes, expecting `200` and the text `ok`, alerting your email and phone. `/readyz` checks the database,
+  Redis, that every migration is applied, that the background worker checked in within 5 minutes, and that at
+  least one AI model is available (it reads the circuit breakers; it never calls Claude). Which part failed is in
+  the logs and the error email. (`/healthz` is the lighter check Docker and deploys use.)
+- **Backups:** free Healthchecks.io checks, each URL in `deploy/.env`: `BACKUP_HEARTBEAT_URL` (1-day period, 2-hour
+  grace), `BACKUP_HOURLY_HEARTBEAT_URL` (1-hour period, 30-minute grace) and `DRILL_HEARTBEAT_URL` (1-month period,
+  1-day grace). A missed or failed backup or drill then emails you.
+- **AI spending:** `AI_DAILY_BUDGET_USD` (all customers) and `AI_DAILY_BUDGET_PER_ORG_USD` cap each day's AI cost;
+  `AI_KILL_SWITCH=true` then `docker compose up -d` stops every AI call at once. Also set a monthly spend limit in
+  the Anthropic console.
+
+## Staging (same server, test keys)
+A full second copy of the site at `staging.topnotchlisting.com`, with its own database and Redis and **test** keys
+(Razorpay `rzp_test_`, a separate low-limit Anthropic key), for trying changes before customers see them.
+1. DNS: add `staging` (proxied) in Cloudflare; the origin certificate already covers `*.topnotchlisting.com` if you
+   issued it for the wildcard (otherwise issue one that does).
+2. In staging's own checkout (`~/topnotch-staging/deploy`, see "Connecting the staging deploy"):
+   `cp staging.env.example staging.env && chmod 600 staging.env`, fill it in (new passwords, test keys).
+3. Still there: `docker compose -f docker-compose.staging.yml --env-file staging.env up -d --build`. Staging's
+   image is `topnotch-web-staging`, so it never replaces production's `topnotch-web`.
+4. In production's `.env` (`~/topnotch/deploy`) set `STAGING_DOMAIN`, `STAGING_USER` and `STAGING_PASSWORD_HASH`
+   (`docker compose exec caddy caddy hash-password`), then `cp sites/staging.caddy.example sites/staging.caddy` and
+   `docker compose up -d caddy`.
+5. Put the host behind Cloudflare Access too (`docs/21-cloudflare-waf.md`), so only you can reach it. Staging pages
+   also send `noindex`.
+6. Staging is marked by `SITE_ENVIRONMENT=staging` in `staging.env`: every page shows a red STAGING banner, every
+   response says noindex, and robots.txt disallows everything. **Email:** only addresses or `@domains` listed in
+   `STAGING_EMAIL_ALLOWLIST` receive anything (subject starts with `[STAGING]`); other recipients are dropped and
+   counted in the log. Leave it empty and staging sends no email at all.
+7. Fake data: `docker compose -f docker-compose.staging.yml --env-file staging.env exec staging-web python manage.py
+   seed_staging` adds three fake companies (owners on `@seed.example.com`, no passwords), each with a paid sample
+   report, a pending order and a lead. `--reset` replaces them. It refuses to run on production.
+
+Staging uses about 0.75 CPU and 1 GB of memory, well within the free server.
 
 ## Routine operations
 
@@ -157,13 +236,39 @@ then runs the post-deploy security check (rule 17). A failed check fails the wor
 | Deploy a new version | Approve the production step in **Actions → deploy** (or by hand: `scripts/deploy.sh <commit on main>`) |
 | Logs | `docker compose logs -f web` (or `caddy`, `db`) |
 | Django management command | `docker compose exec web python manage.py <command>` |
-| List backups | `docker compose --profile backup run --rm --entrypoint rclone backup lsl r2:topnotch-backups/postgres/` |
-| Restore a backup (replaces current data) | `docker compose --profile backup run --rm --entrypoint restore.sh backup topnotch-YYYYMMDDTHHMMSSZ.dump.enc` |
-| Rotate a secret | Edit `.env`, then `docker compose up -d` |
+| List backups | `docker compose --profile backup run --rm --entrypoint rclone backup lsl r2:topnotch-backups/postgres/` (hourly/ and daily/) |
+| Restore a backup (replaces current data) | Follow `docs/runbooks/restore.md` (`restore.sh hourly/topnotch-YYYYMMDDTHHMMSSZ.dump.enc`) |
+| Restore drill (safe: a throwaway database) | `docker compose --profile backup run --rm --entrypoint drill.sh backup` |
+| Rotate a secret | Follow [the key-rotation runbook](runbooks/key-rotation.md) (one section per service) |
+| Stop all AI calls now | Set `AI_KILL_SWITCH=true` in `.env`, then `docker compose up -d web` |
+| See today's AI spend | `docker compose exec web python manage.py shell -c "from core.ai_budget import spent_today_microusd as s; print(s()/1e6, 'USD')"` |
+| Preview the nightly clean-up | `docker compose exec web python manage.py purge_old_data --dry-run` |
 | Create a staff account | `docker compose exec web python manage.py createsuperuser` (asks for email and password). At first sign-in they confirm their email with a code and must set up 2FA before any page works |
 | Rotate `DJANGO_SECRET_KEY` | Set the new key and put the old one in `DJANGO_SECRET_KEY_FALLBACKS`, so sessions and 2FA keep working. Keep the old key there: 2FA secrets set up before the change stay encrypted with it |
 
 Practise a restore once before launch, and after any change to the database setup.
+
+## Rollback
+Step-by-step guide: `docs/runbooks/rollback.md`. Each commit runs as its own CI-built image
+(`ghcr.io/kashishmangtani/aso-engine:sha-<commit>`), so rolling back re-uses the previous image instead of rebuilding.
+
+
+`scripts/deploy.sh` remembers the version that was live. After building the new one it waits for the health check,
+then runs `scripts/post_deploy_check.py` (security headers, hidden admin and staff pages, CSRF, health, free-check
+form and CAPTCHA, sign-in page, legal pages). If either fails, it checks out the previous version, rebuilds it, checks
+it the same way, and emails you (exit code 5: rolled back, previous version live). If the previous version fails too,
+the email says the site needs attention (exit code 6). The GitHub deploy job shows as failed in both cases.
+
+**Rolling back by hand:** `scripts/deploy.sh <earlier commit on main>`.
+
+**Only the code is rolled back, never the database.** Migrations that already ran stay applied, because undoing them
+automatically could lose data. So every migration must keep working with the previous release's code:
+- Adding a table, or a column that is nullable or has a default: safe.
+- Renaming or removing a column or table: split it over two releases. First release: stop using it in the code.
+  Second release: remove it.
+- Making a column required: first release adds it as nullable and fills it; a later one adds the constraint.
+
+Each pull request with a migration says in its description that it follows this rule.
 
 ## What was verified before merging
 The full stack was built and run locally with a self-signed stand-in certificate:
@@ -176,7 +281,15 @@ The full stack was built and run locally with a self-signed stand-in certificate
 
 Not yet verified (needs the real accounts): the Cloudflare origin certificate, R2 uploads, and an Arm (Ampere) build.
 
+## Background jobs (the `worker` service)
+Paid reports are written by a Celery worker (`core/tasks.py`), so no web request waits on Claude. It uses the same
+image, database role and row-level security as the website, publishes no port, and takes jobs from the existing Redis.
+- Check it: `docker compose ps worker` shows `healthy`; `docker compose logs --tail 50 worker`.
+- If it is down, paid reports wait (the page says "writing your report"); once it is back, queued jobs run and a job
+  stuck for 30 minutes is queued again the next time the buyer opens the page.
+- Temporary Claude failures retry by themselves (about 1, 2, 4, 8, 16 minutes apart); after 6 attempts the owner gets an
+  ERROR alert and the buyer sees "Try again".
+
 ## Not included yet
-- Background jobs (Celery worker): added in the Celery PR.
 - Payments (Razorpay): its own PR, after prices are confirmed.
-- Uptime monitoring and error alerts: to be proposed separately.
+- A pre-launch penetration test, load test and a timed restore drill (go-live step C).

@@ -89,6 +89,20 @@ class Order(models.Model):
     report_generated_at = models.DateTimeField(null=True, blank=True)
     report_error = models.CharField(max_length=40, blank=True)
 
+    class ReportStatus(models.TextChoices):
+        NONE = "", "Not started"
+        QUEUED = "queued", "Waiting for the worker"
+        RUNNING = "running", "Being written"
+        RETRYING = "retrying", "Delayed: will retry automatically"
+        DONE = "done", "Ready"
+        FAILED = "failed", "Failed"
+
+    # The background job that writes the report (core/tasks.py).
+    report_status = models.CharField(max_length=10, choices=ReportStatus.choices, default="", blank=True)
+    report_attempts = models.PositiveSmallIntegerField(default=0)
+    report_status_at = models.DateTimeField(null=True, blank=True, help_text="When report_status last changed")
+    report_emailed_at = models.DateTimeField(null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -134,3 +148,62 @@ class AuditLog(models.Model):
 
     def __str__(self) -> str:
         return f"{self.created_at:%Y-%m-%d %H:%M} {self.action}"
+
+
+class AiSpend(models.Model):
+    """One paid AI call: reserved before the call at its highest possible cost, settled afterwards.
+
+    `core.ai_budget` refuses a call when today's total (settled plus reserved) would pass the
+    daily caps, so a bug or abuse can't run up an unlimited bill.
+    """
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    purpose = models.CharField(max_length=40)
+    organisation = models.ForeignKey("accounts.Organisation", null=True, blank=True, on_delete=models.SET_NULL,
+                                     related_name="ai_spend")
+    order = models.ForeignKey("Order", null=True, blank=True, on_delete=models.SET_NULL, related_name="ai_spend",
+                              help_text="The paid order this call was for, so each job's cost is known")
+    model = models.CharField(max_length=60)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    cost_microusd = models.BigIntegerField(help_text="US dollars x 1,000,000; the reservation until settled")
+    settled = models.BooleanField(default=False)
+    latency_ms = models.PositiveIntegerField(null=True, blank=True,
+                                             help_text="How long the call took; empty for calls before this was kept")
+    succeeded = models.BooleanField(null=True, blank=True,
+                                    help_text="Whether a reply arrived; the health watch alerts on a high failure rate")
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["organisation", "created_at"])]
+
+    def __str__(self) -> str:
+        return f"{self.created_at:%Y-%m-%d %H:%M} {self.purpose} {self.model} {self.cost_microusd / 1e6:.4f} USD"
+
+
+class FunnelEvent(models.Model):
+    """One step of the sales funnel (production readiness item 36; docs/analytics.md).
+
+    Deliberately anonymous: no user, organisation, email, IP address, website or cookie, only which step
+    happened, for which product and currency, and when. Counting these needs no consent banner.
+    """
+
+    class Name(models.TextChoices):
+        CHECK_STARTED = "check_started", "Free check started"
+        CHECK_COMPLETED = "check_completed", "Free check completed"
+        SIGNUP = "signup", "Account created"
+        CHECKOUT_STARTED = "checkout_started", "Checkout started"
+        PAID = "paid", "Paid"
+        REPORT_DELIVERED = "report_delivered", "Report delivered"
+
+    name = models.CharField(max_length=20, choices=Name.choices)
+    product = models.CharField(max_length=30, blank=True,
+                               help_text="website_audit, search_audit or a plan key; empty for steps without one")
+    currency = models.CharField(max_length=3, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["name", "created_at"])]
+
+    def __str__(self) -> str:
+        return f"{self.created_at:%Y-%m-%d %H:%M} {self.name} {self.product}"

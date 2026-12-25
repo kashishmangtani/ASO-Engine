@@ -9,6 +9,8 @@ from django.urls import reverse
 from jinja2 import Environment
 from markdown_it import MarkdownIt
 
+from .analytics import web_analytics_token
+
 _md = MarkdownIt("commonmark", {"html": False}).enable("table")  # rule 5: never render raw HTML
 
 
@@ -20,7 +22,9 @@ def _fromjson(value):
 
 
 def environment(**options) -> Environment:
-    env = Environment(**options)
+    # Autoescape is always on (rule 5), whatever the backend passes: every value is HTML-escaped unless marked safe.
+    options.pop("autoescape", None)
+    env = Environment(autoescape=True, **options)
     env.globals.update(
         static=static,
         get_messages=get_messages,
@@ -28,6 +32,8 @@ def environment(**options) -> Environment:
         agency=settings.AGENCY_NAME,
         agency_email=settings.AGENCY_EMAIL,
         turnstile_site_key=settings.TURNSTILE_SITE_KEY,
+        is_staging=lambda: settings.IS_STAGING,     # read per page, so tests can switch it
+        web_analytics_token=web_analytics_token,
         year=time.strftime("%Y"),
     )
     env.filters["fromjson"] = _fromjson

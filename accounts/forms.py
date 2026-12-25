@@ -13,6 +13,7 @@ from django.core.validators import MaxLengthValidator
 from django.db import transaction
 
 from .models import Membership, Organisation
+from .rls import system_access
 
 FIELD_LIMIT = 256  # long enough for any password manager, short enough to stop abuse
 
@@ -47,8 +48,12 @@ class SignupForm(LengthLimited, account_forms.SignupForm):
         # The user, their organisation and their owner membership are created together or not at all.
         with transaction.atomic():
             user = super().save(request)
-            organisation = Organisation.objects.create(name=self.cleaned_data["organisation"])
-            Membership.objects.create(user=user, organisation=organisation, role=Membership.Role.OWNER)
+            # The new organisation isn't one of the visitor's yet, so row-level security would refuse it.
+            with system_access("sign-up: create the new organisation and its owner"):
+                organisation = Organisation.objects.create(name=self.cleaned_data["organisation"])
+                Membership.objects.create(user=user, organisation=organisation, role=Membership.Role.OWNER)
+        from core import funnel
+        funnel.record("signup")
         return user
 
 
