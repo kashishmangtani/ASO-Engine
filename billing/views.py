@@ -22,7 +22,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from accounts.models import Membership, ServiceProfile
 from accounts.signals import record
 from accounts.tenancy import current_membership
-from core import pricing, razorpay
+from core import funnel, pricing, razorpay
 from core.models import Order
 from core.ratelimits import limit
 
@@ -108,6 +108,7 @@ def _start_audit(request, org, currency: str, back: str):
         product=Order.Product.SEARCH_AUDIT, organisation=org, email=request.user.email,
         currency=currency, amount=price["total"], gst_amount=price["gst"],
     )
+    funnel.record("checkout_started", product=order.product, currency=currency)
     callback = request.build_absolute_uri(reverse("audit_callback"))
     try:
         link_id, url = razorpay.create_payment_link(order, callback, f"AI Search Audit ({order.reference})")
@@ -129,6 +130,7 @@ def _start_subscription(request, org, plan: str, period: str, currency: str, bac
         return redirect(f"{back}&error=payment")
     sub = Subscription.objects.create(organisation=org, created_by=request.user, plan_key=plan, period=period,
                                       currency=currency, amount=price["total"], razorpay_plan=rp_plan)
+    funnel.record("checkout_started", product=plan, currency=currency)
     try:
         sub_id, url, expires = razorpay_subs.create_subscription(
             rp_plan.razorpay_plan_id, period, {"organisation": org.pk, "subscription": sub.pk})

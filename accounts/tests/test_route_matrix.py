@@ -111,6 +111,7 @@ OWNER = {
     "mfa_generate_recovery_codes": (200, None),
     "mfa_download_recovery_codes": (404, None),
     "staff_ai_spend": (404, None),                # customers never see staff pages (staff: core/tests/test_ai_spend.py)
+    "staff_funnel": (404, None),                  # customers never see staff pages (staff: core/tests/test_funnel.py)
 }
 
 

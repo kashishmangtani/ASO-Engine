@@ -1,18 +1,20 @@
 """Staff-only pages (rule 14): sign-in plus 2FA (accounts.middleware), staff flag checked here, a 404 for
 everyone else so the pages' existence isn't revealed, noindex, and disallowed in robots.txt."""
+from datetime import timedelta
 from functools import wraps
 
 from django.conf import settings
 from django.db.models import Count, Sum
 from django.http import Http404
 from django.shortcuts import render
+from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from accounts.rls import system_access
 from accounts.signals import record
 
 from . import ai_breaker, ai_budget
-from .models import AiSpend
+from .models import AiSpend, FunnelEvent
 
 RECENT_CALLS = 50
 
@@ -61,3 +63,31 @@ def ai_spend(request):
 def _grouped(rows, field: str, limit: int = 10) -> list[dict]:
     return [{"name": row[field], "calls": row["calls"], "usd": _dollars(row["usd"])}
             for row in rows.values(field).annotate(calls=Count("id"), usd=Sum("cost_microusd")).order_by("-usd")[:limit]]
+
+
+FUNNEL_WINDOWS = (7, 30, 90)
+
+
+@require_GET
+@staff_only
+def funnel(request):
+    """The sales funnel (item 36): how many reached each step in the last 7, 30 and 90 days. Anonymous counts."""
+    record("staff_viewed_funnel", request, request.user)
+    now = timezone.now()
+    steps = list(FunnelEvent.Name.choices)
+    columns = []
+    for days in FUNNEL_WINDOWS:
+        counts = dict(FunnelEvent.objects.filter(created_at__gte=now - timedelta(days=days))
+                      .values_list("name").annotate(n=Count("id")).values_list("name", "n"))
+        columns.append({"days": days, "counts": [counts.get(name, 0) for name, _ in steps]})
+    rows = []
+    for i, (_name, label) in enumerate(steps):
+        cells = []
+        for column in columns:
+            n = column["counts"][i]
+            before = column["counts"][i - 1] if i else 0
+            cells.append({"n": n, "rate": round(100 * n / before) if i and before else None})
+        rows.append({"label": label, "cells": cells})
+    paid = (FunnelEvent.objects.filter(name=FunnelEvent.Name.PAID, created_at__gte=now - timedelta(days=30))
+            .values("product", "currency").annotate(n=Count("id")).order_by("-n"))
+    return render(request, "staff/funnel.html", {"windows": FUNNEL_WINDOWS, "rows": rows, "paid": list(paid)})

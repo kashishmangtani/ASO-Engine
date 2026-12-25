@@ -179,3 +179,31 @@ class AiSpend(models.Model):
 
     def __str__(self) -> str:
         return f"{self.created_at:%Y-%m-%d %H:%M} {self.purpose} {self.model} {self.cost_microusd / 1e6:.4f} USD"
+
+
+class FunnelEvent(models.Model):
+    """One step of the sales funnel (production readiness item 36; docs/analytics.md).
+
+    Deliberately anonymous: no user, organisation, email, IP address, website or cookie, only which step
+    happened, for which product and currency, and when. Counting these needs no consent banner.
+    """
+
+    class Name(models.TextChoices):
+        CHECK_STARTED = "check_started", "Free check started"
+        CHECK_COMPLETED = "check_completed", "Free check completed"
+        SIGNUP = "signup", "Account created"
+        CHECKOUT_STARTED = "checkout_started", "Checkout started"
+        PAID = "paid", "Paid"
+        REPORT_DELIVERED = "report_delivered", "Report delivered"
+
+    name = models.CharField(max_length=20, choices=Name.choices)
+    product = models.CharField(max_length=30, blank=True,
+                               help_text="website_audit, search_audit or a plan key; empty for steps without one")
+    currency = models.CharField(max_length=3, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["name", "created_at"])]
+
+    def __str__(self) -> str:
+        return f"{self.created_at:%Y-%m-%d %H:%M} {self.name} {self.product}"

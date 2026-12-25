@@ -5,6 +5,7 @@ Secure by default: APP_ENV defaults to "production" (rule 10). Set APP_ENV=devel
 your own computer. In production the app refuses to start without its secrets (see REQUIRED below).
 """
 import os
+import re
 
 from celery.schedules import crontab
 from csp.constants import NONE, SELF
@@ -203,15 +204,24 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = True
 
-# Same policy as the FastAPI app: no inline scripts, no third-party scripts except Turnstile.
+# Page views and Core Web Vitals (item 36): Cloudflare Web Analytics, cookieless. The site token is public (it is
+# in every page). Empty means off; when set, the CSP allows exactly Cloudflare's beacon script and its endpoint.
+CLOUDFLARE_WEB_ANALYTICS_TOKEN = os.getenv("CLOUDFLARE_WEB_ANALYTICS_TOKEN", "").strip()
+if CLOUDFLARE_WEB_ANALYTICS_TOKEN and not re.fullmatch(r"[0-9a-f]{32}", CLOUDFLARE_WEB_ANALYTICS_TOKEN):
+    raise ImproperlyConfigured("CLOUDFLARE_WEB_ANALYTICS_TOKEN must be the 32-character token Cloudflare shows")
+CF_ANALYTICS_SCRIPT = "https://static.cloudflareinsights.com"
+CF_ANALYTICS_ENDPOINT = "https://cloudflareinsights.com"
+
+# No inline scripts; third-party scripts only from Turnstile (and Cloudflare's analytics beacon when it's on).
 CONTENT_SECURITY_POLICY = {
     "DIRECTIVES": {
         "default-src": [SELF],
-        "script-src": [SELF, "https://challenges.cloudflare.com"],
+        "script-src": [SELF, "https://challenges.cloudflare.com",
+                       *([CF_ANALYTICS_SCRIPT] if CLOUDFLARE_WEB_ANALYTICS_TOKEN else [])],
         "style-src": [SELF, "https://fonts.googleapis.com"],
         "font-src": [SELF, "https://fonts.gstatic.com"],
         "img-src": [SELF, "data:"],
-        "connect-src": [SELF],
+        "connect-src": [SELF, *([CF_ANALYTICS_ENDPOINT] if CLOUDFLARE_WEB_ANALYTICS_TOKEN else [])],
         "frame-src": ["https://challenges.cloudflare.com"],
         "frame-ancestors": [NONE],
         "base-uri": [SELF],

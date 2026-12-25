@@ -24,7 +24,7 @@ from django_ratelimit.core import is_ratelimited
 from accounts.rls import system_access_view
 from app.auditor import summarise as summarise_checks
 
-from . import pricing, razorpay, tasks
+from . import funnel, pricing, razorpay, tasks
 from .forms import AuditOrderForm
 from .models import Order, WebhookEvent
 from .ratelimits import limit
@@ -93,6 +93,7 @@ def audit_order(request):
         email=form.cleaned_data["email"], website=form.cleaned_data["website"],
         currency=price["currency"], amount=price["total"], gst_amount=price["gst"],
     )
+    funnel.record("checkout_started", product=order.product, currency=order.currency)
     callback = request.build_absolute_uri(reverse("audit_callback"))
     try:
         link_id, url = razorpay.create_payment_link(order, callback, f"Website AI-readiness audit ({order.reference})")
@@ -178,6 +179,7 @@ def _apply_payment_link_paid(payload: dict) -> tuple[str, Order | None]:
     order.paid_at = timezone.now()
     order.save(update_fields=["status", "razorpay_payment_id", "paid_at"])
     log.info("Order %s paid", order.reference)
+    funnel.record("paid", product=order.product, currency=order.currency)
     return "paid", order
 
 

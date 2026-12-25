@@ -8,6 +8,7 @@ and a charge must be captured for exactly the subscription's amount and currency
 import logging
 from datetime import UTC, datetime
 
+from core import funnel
 from core.razorpay import PAYMENT_ID_RE
 
 from .models import Subscription, SubscriptionCharge
@@ -63,4 +64,6 @@ def apply(event: str, payload: dict) -> str:
     sub.current_end = _when(entity.get("current_end")) or sub.current_end
     sub.save(update_fields=["status", "current_end", "updated_at"])
     log.info("Subscription %s is now %s (%s)", sub.pk, status, event)
+    if event == "subscription.activated":         # webhook events are applied once (WebhookEvent)
+        funnel.record("paid", product=sub.plan_key, currency=sub.currency)
     return f"subscription_{status}"

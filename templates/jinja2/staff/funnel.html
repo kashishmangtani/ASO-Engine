@@ -1,0 +1,17 @@
+{% extends "account/_manage.html" %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block title %}Sales funnel{% endblock %}
+{% block card_label %}STAFF · FUNNEL{% endblock %}
+{% block heading %}Sales funnel{% endblock %}
+{% block card %}
+<p class="small">Anonymous counts of each step (docs/analytics.md). The percentage is the share of the step above.
+Page views and Core Web Vitals are in Cloudflare Web Analytics.</p>
+<table><tr><th>Step</th>{% for days in windows %}<th>Last {{ days }} days</th>{% endfor %}</tr>
+{% for row in rows %}<tr><td>{{ row.label }}</td>{% for cell in row.cells %}<td class="num">{{ cell.n }}{% if cell.rate is not none %} <span class="small">({{ cell.rate }}%)</span>{% endif %}</td>{% endfor %}</tr>
+{% endfor %}</table>
+<h2 class="h3">Paid in the last 30 days, by product</h2>
+{% if paid %}<table><tr><th>Product</th><th>Currency</th><th>Count</th></tr>
+{% for row in paid %}<tr><td>{{ row.product }}</td><td>{{ row.currency }}</td><td class="num">{{ row.n }}</td></tr>{% endfor %}
+</table>{% else %}<p>No payments yet.</p>{% endif %}
+<p><a class="link-arrow" href="/staff/ai-spend/">AI spend</a></p>
+{% endblock %}
