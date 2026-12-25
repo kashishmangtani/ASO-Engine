@@ -54,4 +54,31 @@
       navigator.clipboard.writeText(text).then(done, select);
     } else { select(); }
   });
+  /* Report JavaScript errors from our own scripts (not browser extensions) to /client-errors:
+     at most 5 per page view, only these capped fields (core/views_telemetry.py). */
+  var reported = 0;
+  function reportError(message, source, line, column) {
+    if (reported >= 5 || !window.fetch) return;
+    var origin = window.location.origin;
+    if (!source || source.indexOf(origin + "/static/") !== 0) return;
+    reported += 1;
+    var body = JSON.stringify({
+      message: String(message || "Error").slice(0, 300),
+      source: source.slice(origin.length).split(/[?#]/)[0].slice(0, 150),
+      line: line || 0, column: column || 0,
+      page: window.location.pathname.slice(0, 150)
+    });
+    try {
+      window.fetch("/client-errors", { method: "POST", body: body, keepalive: true, credentials: "omit",
+        headers: { "Content-Type": "application/json" } }).catch(function () {});
+    } catch (ignored) { /* reporting must never cause another error */ }
+  }
+  window.addEventListener("error", function (e) {
+    reportError(e.message, e.filename, e.lineno, e.colno);
+  });
+  window.addEventListener("unhandledrejection", function (e) {
+    var reason = e.reason || {};
+    var where = String(reason.stack || "").match(/(https?:\/\/[^\s)]+?):(\d+):(\d+)/);
+    if (where) reportError(reason.message || reason, where[1], Number(where[2]), Number(where[3]));
+  });
 })();

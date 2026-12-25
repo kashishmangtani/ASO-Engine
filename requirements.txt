@@ -29,3 +29,5 @@ cryptography==51.0.1
 # Observability (production readiness, phase 6).
 # python-json-logger: writes each log line as one JSON object, so logs can be searched by request ID.
 python-json-logger==4.2.0
+# sentry-sdk: groups errors and tags them with the release and environment (free plan; off without SENTRY_DSN).
+sentry-sdk==3.1.0

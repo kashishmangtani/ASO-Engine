@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from . import views, views_audit
+from . import views, views_audit, views_telemetry
 
 # Every route here is public by design (rule 2): each view is marked @login_not_required, listed in
 # docs/routes.md, rate limited where it does work, and covered by tests.
@@ -19,4 +19,5 @@ urlpatterns = [
     path("robots.txt", views.robots_txt, name="robots_txt"),
     path("healthz", views.healthz, name="healthz"),
     path("readyz", views.readyz, name="readyz"),
+    path("client-errors", views_telemetry.client_errors, name="client_errors"),
 ]

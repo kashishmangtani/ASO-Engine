@@ -270,6 +270,14 @@ LOGGING = {
     "loggers": {"django": {"handlers": [], "level": "INFO", "propagate": True}},
 }
 
+# Error tracking (item 32): Sentry, only when SENTRY_DSN is set. Sends no personal data (topnotch/sentry.py).
+# RELEASE is the commit the image was built from (deploy/Dockerfile), so each error names the release.
+SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
+RELEASE = os.getenv("RELEASE", "").strip()
+from .sentry import init as _init_sentry  # noqa: E402 (needs the values above)
+
+SENTRY_ENABLED = _init_sentry(SENTRY_DSN, SITE_ENVIRONMENT, RELEASE)
+
 # ------------------------------------------------------------------ business settings
 AGENCY_NAME = os.getenv("AGENCY_NAME", "Your Agency")
 AGENCY_EMAIL = os.getenv("AGENCY_EMAIL", "hello@youragency.com")

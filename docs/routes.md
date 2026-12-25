@@ -35,6 +35,7 @@ underneath. Public links to paid reports use 40–64 character random tokens (ru
 | `robots_txt` | `/robots.txt` | GET | — | — |
 | `healthz` | `/healthz` | GET | answers only "ok" or "unavailable" | — |
 | `readyz` | `/readyz` | GET | answers only "ok" or "unavailable"; never calls Claude | 60/minute per IP |
+| `client_errors` | `/client-errors` | POST (JSON) | JavaScript errors from our own pages; fixed capped fields, 4 KB body, no CSRF token (changes no data), always an empty 204 | 20/minute per IP |
 
 ## Public sign-in steps (allauth; our CAPTCHA wrapper on the forms people type into)
 
