@@ -25,11 +25,12 @@
 {% endfor %}
 
 <h2 class="h3">Last {{ recent|length }} calls</h2>
-<table><tr><th>When (UTC)</th><th>Purpose</th><th>Model</th><th>Company</th><th>Order</th><th>Tokens in / out</th><th>US$</th></tr>
+<table><tr><th>When (UTC)</th><th>Purpose</th><th>Model</th><th>Company</th><th>Order</th><th>Tokens in / out</th><th>Time</th><th>US$</th></tr>
 {% for call in recent %}
 <tr><td>{{ call.created_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ call.purpose }}</td><td>{{ call.model }}</td>
 <td>{{ call.organisation.name if call.organisation else "—" }}</td><td>{{ call.order.reference if call.order else "—" }}</td>
 <td class="num">{{ call.input_tokens }} / {{ call.output_tokens }}</td>
+<td class="num">{% if call.latency_ms is not none %}{{ "%.1f"|format(call.latency_ms / 1000) }} s{% if call.succeeded == false %} (failed){% endif %}{% else %}—{% endif %}</td>
 <td class="num">{{ "%.4f"|format(dollars(call.cost_microusd)) }}{% if not call.settled %} (reserved){% endif %}</td></tr>
 {% endfor %}
 </table>

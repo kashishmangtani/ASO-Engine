@@ -168,6 +168,10 @@ class AiSpend(models.Model):
     output_tokens = models.PositiveIntegerField(default=0)
     cost_microusd = models.BigIntegerField(help_text="US dollars x 1,000,000; the reservation until settled")
     settled = models.BooleanField(default=False)
+    latency_ms = models.PositiveIntegerField(null=True, blank=True,
+                                             help_text="How long the call took; empty for calls before this was kept")
+    succeeded = models.BooleanField(null=True, blank=True,
+                                    help_text="Whether a reply arrived; the health watch alerts on a high failure rate")
 
     class Meta:
         ordering = ["-created_at"]
