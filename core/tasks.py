@@ -137,3 +137,10 @@ def worker_heartbeat() -> None:
     """Every minute (CELERY_BEAT_SCHEDULE): proves the worker and its beat are running, for /readyz."""
     from . import health
     health.record_worker_heartbeat()
+
+
+@shared_task(ignore_result=True)
+def health_watch() -> None:
+    """Every 5 minutes (CELERY_BEAT_SCHEDULE): stuck reports, AI failure rate, AI spend (core/watch.py)."""
+    from . import watch
+    watch.run()

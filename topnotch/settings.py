@@ -343,6 +343,7 @@ CELERY_TIMEZONE = "UTC"
 CELERY_BEAT_SCHEDULE = {
     "nightly-data-clean-up": {"task": "core.tasks.purge_old_data", "schedule": crontab(hour=3, minute=15)},
     "worker-heartbeat": {"task": "core.tasks.worker_heartbeat", "schedule": 60.0},   # read by /readyz
+    "health-watch": {"task": "core.tasks.health_watch", "schedule": 300.0},   # alerts (core/watch.py)
 }
 # Public address used in emails (the first allowed host).
 SITE_URL = f"https://{ALLOWED_HOSTS[0]}" if IS_PRODUCTION and ALLOWED_HOSTS else "http://localhost:8000"

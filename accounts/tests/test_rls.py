@@ -25,6 +25,7 @@ ROOT = Path(settings.BASE_DIR)
 # Every place allowed to act across organisations, with its reason. Adding one is a security review
 # decision (rule 17): add it here in the same PR and explain it in the PR's Security review section.
 ALLOWED_SYSTEM_ACCESS = {
+    ("core/watch.py", "health watch: counts across organisations for alerts"),
     ("accounts/forms.py", "sign-up: create the new organisation and its owner"),
     ("core/views_audit.py", "self-serve audit order: belongs to no organisation, reached by its token"),
     ("core/views_audit.py", "private token link: the token is the proof of access (rule 8)"),
