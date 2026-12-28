@@ -1,14 +1,12 @@
 # Pinned versions: update deliberately and re-run `pip-audit -r requirements.txt` (rule 15).
-fastapi==0.165.0
-uvicorn==0.54.0
-jinja2==3.1.6
-python-multipart==0.0.32
+uvicorn==0.54.0          # serves Django in production (deploy/entrypoint.sh: topnotch.asgi)
+jinja2==3.1.6            # Django templates (templates/jinja2/)
 anthropic==2.12.0
 httpx2==2.13.1
 beautifulsoup4==4.15.0
 markdown-it-py==4.3.0
 
-# Django (migration approved 2026-12-19). FastAPI above stays until the cutover PR.
+# Django (migration approved 2026-12-19; the FastAPI app was retired 2026-12-26).
 Django==5.2.20
 psycopg[binary]==3.3.10
 django-csp==4.0

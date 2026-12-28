@@ -50,8 +50,6 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
             -c "CREATE ROLE topnotch_test LOGIN PASSWORD 'topnotch_test' NOSUPERUSER NOBYPASSRLS CREATEDB" \
             -c "CREATE DATABASE topnotch_rls OWNER topnotch_test"
-      - name: Security tests (auth on every route, CSRF, CORS, headers, CAPTCHA, rate limits…)
-        run: python -m pytest -q tests/
       - name: Django tests (production settings, Postgres), with coverage
         env:
           DJANGO_SETTINGS_MODULE: topnotch.settings_test
@@ -78,7 +76,7 @@ jobs:
       - name: Python security scan (Bandit, medium and high severity)
         run: |
           pip install bandit==1.8.6
-          bandit -q -r topnotch core accounts billing app -x "*/tests/*,*/migrations/*" -ll
+          bandit -q -r topnotch core accounts billing -x "*/tests/*,*/migrations/*" -ll
 
   # Browser tests (e2e/): the main journeys in Chromium, Firefox and WebKit, phones and tablets, slow networks.
   # Outside services are stand-ins inside the browser; nothing is sent to Cloudflare, Razorpay or Anthropic.
