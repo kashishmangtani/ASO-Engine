@@ -1,6 +1,6 @@
 """Check a sending domain's SPF, DKIM and DMARC records (docs/email-security.md).
 
-    python scripts/check_email_dns.py topnotchlisting.com --dkim-selector resend --spf-domain send.topnotchlisting.com
+    python scripts/check_email_dns.py example.com --dkim-selector resend --spf-domain send.example.com --spf-include amazonses.com
 
 Looks the records up over DNS-over-HTTPS (Cloudflare's public resolver, https://cloudflare-dns.com), so it needs no
 extra packages. Only the domain names are sent. Exits non-zero if a required record is missing or unsafe.
@@ -84,14 +84,14 @@ def check_dmarc(domain: str, client) -> list[tuple[bool, str]]:
 
 def main(argv=None, client: httpx.Client | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("domain", help="the domain in your From address, e.g. topnotchlisting.com")
+    parser.add_argument("domain", help="the domain in your From address, e.g. example.com")
     parser.add_argument("--dkim-selector", action="append", default=[], help="DKIM selector(s) from your provider")
     parser.add_argument("--spf-domain", help="where your provider wants SPF (its return-path domain); default: domain")
     parser.add_argument("--spf-include", help="the provider's SPF include, e.g. amazonses.com")
     args = parser.parse_args(argv)
     domain = args.domain.strip().lower().rstrip(".")
     if not domain or "/" in domain or " " in domain:
-        print("Give a bare domain name, e.g. topnotchlisting.com")
+        print("Give a bare domain name, e.g. example.com")
         return 2
     if not args.dkim_selector:
         print("Give at least one --dkim-selector (your provider shows it with the DKIM record)")
