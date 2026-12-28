@@ -110,6 +110,11 @@ class CalWebhookTests(TestCase):
     def test_oversized_bodies_are_refused(self):
         self.assertEqual(self.post(None, raw=b"{" + b" " * (64 * 1024 + 1) + b"}").status_code, 413)
 
+    def test_other_cal_events_change_nothing(self):
+        self.assertEqual(self.post(booking("MEETING_ENDED")).content, b"ignored")
+        self.assertFalse(DiscoveryCall.objects.exists())
+        self.assertFalse(WebhookEvent.objects.exists())
+
     def test_only_post_is_allowed(self):
         self.assertEqual(self.client.get("/webhooks/cal", secure=True).status_code, 405)
 
