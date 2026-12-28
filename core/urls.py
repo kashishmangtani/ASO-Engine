@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from . import views, views_audit, views_telemetry
+from . import views, views_audit, views_calls, views_telemetry
 
 # Every route here is public by design (rule 2): each view is marked @login_not_required, listed in
 # docs/routes.md, rate limited where it does work, and covered by tests.
@@ -16,6 +16,9 @@ urlpatterns = [
     path("audit/callback", views_audit.audit_callback, name="audit_callback"),
     path("audit/r/<str:token>", views_audit.audit_report, name="audit_report"),
     path("webhooks/razorpay", views_audit.razorpay_webhook, name="razorpay_webhook"),
+    # Free discovery call
+    path("call/", views_calls.call_page, name="call_page"),
+    path("webhooks/cal", views_calls.cal_webhook, name="cal_webhook"),
     path("robots.txt", views.robots_txt, name="robots_txt"),
     path("healthz", views.healthz, name="healthz"),
     path("readyz", views.readyz, name="readyz"),

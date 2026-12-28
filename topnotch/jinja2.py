@@ -21,6 +21,12 @@ def _fromjson(value):
         return {}
 
 
+def _when(value) -> str:
+    """A date and time for staff pages, in the site's time zone (UTC), e.g. "Tue 29 Dec 2026, 14:30 UTC"."""
+    from django.utils import timezone
+    return timezone.localtime(value).strftime("%a %d %b %Y, %H:%M %Z") if value else ""
+
+
 def environment(**options) -> Environment:
     # Autoescape is always on (rule 5), whatever the backend passes: every value is HTML-escaped unless marked safe.
     options.pop("autoescape", None)
@@ -38,4 +44,5 @@ def environment(**options) -> Environment:
     )
     env.filters["fromjson"] = _fromjson
     env.filters["markdown"] = _md.render
+    env.filters["localtime_format"] = _when
     return env

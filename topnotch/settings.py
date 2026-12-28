@@ -294,7 +294,13 @@ AGENCY_EMAIL = os.getenv("AGENCY_EMAIL", "hello@youragency.com")
 MFA_TOTP_ISSUER = AGENCY_NAME
 TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "")
 TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "")
+# Free discovery call (core/views_calls.py). The booking page is a Cal.com event link; bookings come back through
+# the signed webhook at /webhooks/cal (rule 19). Without the secret the webhook refuses everything.
 CAL_BOOKING_URL = os.getenv("CAL_BOOKING_URL", "").strip().rstrip("/")
+if CAL_BOOKING_URL and not re.fullmatch(r"https://cal\.com/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)?", CAL_BOOKING_URL):
+    raise ImproperlyConfigured("CAL_BOOKING_URL must be a Cal.com event link, e.g. https://cal.com/name/discovery-call")
+CAL_WEBHOOK_SECRET = os.getenv("CAL_WEBHOOK_SECRET", "").strip()
+DISCOVERY_CALL_MINUTES = 20
 
 # Email (sign-up codes, sign-in codes, password reset). Any SMTP provider: Resend or Postmark (doc 12).
 EMAIL_HOST = os.getenv("EMAIL_HOST", "").strip()
@@ -391,6 +397,7 @@ RETENTION_DAYS = {
     "audit_log": max(180, int(os.getenv("RETENTION_AUDIT_LOG_DAYS", "365"))),
     "webhook_events": int(os.getenv("RETENTION_WEBHOOK_EVENTS_DAYS", "400")),
     "ai_spend": int(os.getenv("RETENTION_AI_SPEND_DAYS", "800")),
+    "discovery_calls": int(os.getenv("RETENTION_DISCOVERY_CALLS_DAYS", "365")),
 }
 
 # Tests only (topnotch/settings_test.py): new database connections start with row-level security

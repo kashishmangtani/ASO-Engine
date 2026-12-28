@@ -58,6 +58,14 @@ def leads_by_email(emails: set[str]):
     return Lead.objects.filter(_any_of("email", emails))
 
 
+def calls_by_email(emails: set[str]):
+    from core.models import DiscoveryCall
+
+    if not emails:
+        return DiscoveryCall.objects.none()
+    return DiscoveryCall.objects.filter(_any_of("email", emails))
+
+
 def export(user, org_ids) -> dict:
     """Everything we hold about the person: their account, their companies' records (row-level
     security limits these to their own organisations) and anything bought or sent with their email."""
@@ -95,6 +103,8 @@ def export(user, org_ids) -> dict:
                                       "razorpay_payment_id", "amount", "currency", "paid_at"),
         "free_checks_and_messages": rows(leads_by_email(emails), "source", "name", "email", "website", "message",
                                          "score", "audit_data", "created_at"),
+        "discovery_calls": rows(calls_by_email(emails), "start_at", "status", "name", "email", "website",
+                                "business_type", "notes", "outcome", "created_at"),
         "security_log": rows(AuditLog.objects.filter(actor=user)[:1000], "created_at", "action", "ip", "user_agent"),
     }
 
@@ -159,6 +169,7 @@ def close_account(user) -> None:
         with system_access("personal data: orders bought with the person's own verified email"):
             Order.objects.filter(pk__in=order_ids).update(email=placeholder_email(user))
         leads_by_email(emails).delete()
+        calls_by_email(emails).delete()
         _scrub_security_log(user, emails)
 
         EmailAddress.objects.filter(user=user).delete()

@@ -15,11 +15,11 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.rls import system_access
-from core.models import AiSpend, AuditLog, Lead, Order, WebhookEvent
+from core.models import AiSpend, AuditLog, DiscoveryCall, Lead, Order, WebhookEvent
 
 
 class Command(BaseCommand):
-    help = "Delete free-check leads, unpaid orders, old logs and expired sessions past their retention period."
+    help = "Delete free-check leads, discovery-call bookings, unpaid orders, old logs and expired sessions past their retention period."
 
     def add_arguments(self, parser):
         parser.add_argument("--dry-run", action="store_true", help="Count what would be deleted, delete nothing.")
@@ -39,6 +39,7 @@ class Command(BaseCommand):
                 "webhook records": WebhookEvent.objects.filter(received_at__lt=before("webhook_events")),
                 "security log entries": AuditLog.objects.filter(created_at__lt=before("audit_log")),
                 "AI spending records": AiSpend.objects.filter(created_at__lt=before("ai_spend")),
+                "discovery-call bookings": DiscoveryCall.objects.filter(start_at__lt=before("discovery_calls")),
                 "expired sessions": Session.objects.filter(expire_date__lt=now),
             }
             for label, queryset in targets.items():
