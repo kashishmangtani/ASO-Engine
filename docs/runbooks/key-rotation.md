@@ -92,6 +92,8 @@ It signs sessions, CSRF tokens and sign-in codes, and encrypts two-factor secret
 4. Check: the webhook's **Recent deliveries** in Razorpay show `200` again after the next payment event.
 
 ## Email (SMTP): `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`
+
+With Resend the password is an API key: revoke it under **API Keys** and create a new one with sending access only (`docs/email-security.md`).
 1. The provider's dashboard (Resend: **API Keys**; Postmark: **Server → API Tokens**) → create a new token with
    sending access only.
 2. Put it in `.env`, `docker compose up -d`.
