@@ -14,6 +14,14 @@ def organisation_ids(user) -> list[int]:
     return list(Membership.objects.filter(user=user).values_list("organisation_id", flat=True))
 
 
+def owned_organisation_ids(user) -> list[int]:
+    """The organisations the user owns. Billing records are for owners only (docs/access-inventory.md)."""
+    if not getattr(user, "is_authenticated", False):
+        return []
+    return list(Membership.objects.filter(user=user, role=Membership.Role.OWNER)
+                .values_list("organisation_id", flat=True))
+
+
 def scoped(queryset, user, field: str = "organisation"):
     """Filter any queryset down to rows owned by the user's organisations."""
     lookup = "pk__in" if queryset.model is Organisation else f"{field}__in"

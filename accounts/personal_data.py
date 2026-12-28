@@ -66,9 +66,12 @@ def calls_by_email(emails: set[str]):
     return DiscoveryCall.objects.filter(_any_of("email", emails))
 
 
-def export(user, org_ids) -> dict:
+def export(user, org_ids, owned_org_ids=None) -> dict:
     """Everything we hold about the person: their account, their companies' records (row-level
-    security limits these to their own organisations) and anything bought or sent with their email."""
+    security limits these to their own organisations) and anything bought or sent with their email.
+
+    A company's orders, subscriptions and payments are included only for the companies the person owns
+    (`owned_org_ids`); members see their company's service details and their own purchases."""
     from allauth.account.models import EmailAddress
     from allauth.mfa.models import Authenticator
 
@@ -81,7 +84,8 @@ def export(user, org_ids) -> dict:
         return [dict(zip(fields, values, strict=True)) for values in queryset.values_list(*fields)]
 
     emails = addresses(user)
-    orders = {order.pk: order for order in Order.objects.filter(organisation_id__in=org_ids)}
+    owned = list(org_ids) if owned_org_ids is None else [pk for pk in owned_org_ids if pk in org_ids]
+    orders = {order.pk: order for order in Order.objects.filter(organisation_id__in=owned)}
     orders.update({order.pk: order for order in orders_by_email(emails)})
     order_fields = ("reference", "product", "email", "website", "currency", "amount", "status", "created_at",
                     "paid_at", "report_status", "audit_data", "report")
@@ -97,9 +101,9 @@ def export(user, org_ids) -> dict:
                                  "competitors", "locations", "created_at", "updated_at"),
         "orders": [{field: getattr(order, field) for field in order_fields}
                    for order in sorted(orders.values(), key=lambda o: o.created_at, reverse=True)],
-        "subscriptions": rows(Subscription.objects.filter(organisation_id__in=org_ids), "plan_key", "period",
+        "subscriptions": rows(Subscription.objects.filter(organisation_id__in=owned), "plan_key", "period",
                               "currency", "amount", "status", "current_end", "created_at"),
-        "subscription_payments": rows(SubscriptionCharge.objects.filter(subscription__organisation_id__in=org_ids),
+        "subscription_payments": rows(SubscriptionCharge.objects.filter(subscription__organisation_id__in=owned),
                                       "razorpay_payment_id", "amount", "currency", "paid_at"),
         "free_checks_and_messages": rows(leads_by_email(emails), "source", "name", "email", "website", "message",
                                          "score", "audit_data", "created_at"),
