@@ -38,6 +38,7 @@
 ## Change log
 | Date | Change |
 |---|---|
+| 2026-12-28 | Free 20-minute discovery call before the paid service: `/call/`, booked on Cal.com (free plan), signed webhook, staff calls page with website scan, outcome and follow-up (`docs/discovery-call.md`) |
 | 2026-12-26 | Retired the legacy FastAPI app (`app/`): it never ran in production. Scanner and Claude helpers moved to `core/`, static files to `static/`; the Cal.com webhook, the OpenAI / Perplexity / Gemini engines and the shared admin login went with it. The platform is Django only |
 | 2026-12-21 | Starter price raised to $14.99 / ₹1,499 a month ($13.99 / ₹1,399 half-yearly, $12.99 / ₹1,299 yearly) after revising the costing sheet (doc 05) |
 | 2026-12-20 | Starter price raised to $12.50 / ₹1,149 a month ($10.99 / ₹999 half-yearly, $9.99 / ₹899 yearly) after costing the SEO / GEO / AEO work (doc 05) |
