@@ -61,7 +61,7 @@ def landing(request):
         "sent": request.GET.get("sent") == "1",
         "error": PUBLIC_ERRORS.get(request.GET.get("error", ""), ""),
         "where": where,
-        "booking_url": "",  # Cal.com booking moves over in the booking PR
+        "call_url": "/call/",
     })
 
 
@@ -138,7 +138,7 @@ def contact(request):
 def legal_page(request, page: str):
     # `page` comes from the URL pattern, which only routes the three known names.
     # Retention periods come from settings, so the policy always states what the nightly purge does.
-    return render(request, LEGAL_PAGES[page], {"updated": "24 December 2026", "retention": settings.RETENTION_DAYS})
+    return render(request, LEGAL_PAGES[page], {"updated": "28 December 2026", "retention": settings.RETENTION_DAYS})
 
 
 @login_not_required     # public on purpose (rule 2): listed in docs/routes.md
