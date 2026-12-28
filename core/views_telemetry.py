@@ -1,6 +1,6 @@
 """Browser telemetry (production readiness item 32): JavaScript errors from our own pages.
 
-app/static/app.js sends at most 5 errors per page view, and only errors thrown by our own scripts (not browser
+static/app.js sends at most 5 errors per page view, and only errors thrown by our own scripts (not browser
 extensions). This endpoint is public (no sign-in, no CSRF token: the pages that report errors may have no
 form), so it is strict: POST only, a small JSON body, a fixed set of capped fields, 20 reports a minute per
 address, and it only writes a log line (and a Sentry event when Sentry is on). It changes no data and always

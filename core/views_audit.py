@@ -22,7 +22,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from django_ratelimit.core import is_ratelimited
 
 from accounts.rls import system_access_view
-from app.auditor import summarise as summarise_checks
+from core.auditor import summarise as summarise_checks
 
 from . import funnel, pricing, razorpay, tasks
 from .forms import AuditOrderForm

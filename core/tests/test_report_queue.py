@@ -12,8 +12,7 @@ from django.db import connection
 from django.test import SimpleTestCase, TransactionTestCase
 from django.utils import timezone
 
-from app import llm
-from core import report, tasks
+from core import llm, report, tasks
 from core.models import Order
 from core.tests.test_payments import AUDIT, PLAN, Base
 

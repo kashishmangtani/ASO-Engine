@@ -1,9 +1,6 @@
 """Shared Claude helpers: model choice, model-specific request options, refusal handling, structured output.
 
-Two model settings (config.py / .env):
-- CLAUDE_FAST_MODEL (default Claude Haiku 5.5): high-volume work: visibility tracking, Fact-Check
-  grading, fact-sheet drafting, lead-generator messages.
-- CLAUDE_MODEL (default Claude Opus 5.5): low-volume reasoning: action plans, prompt suggestions.
+Callers choose the model (the paid report reads AUDIT_REPORT_MODEL and AUDIT_REPORT_FALLBACK_MODEL from settings).
 """
 from __future__ import annotations
 
@@ -12,8 +9,6 @@ import os
 from datetime import date
 
 import anthropic
-
-from . import config
 
 # Models that support the newer web search tool (dynamic filtering). Others use the basic version.
 _DYNAMIC_SEARCH_PREFIXES = ("claude-opus-5", "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6",
@@ -61,14 +56,13 @@ def client() -> anthropic.Anthropic:
     return anthropic.Anthropic(timeout=TIMEOUT_SECONDS, max_retries=MAX_RETRIES)
 
 
-def structured(prompt: str, schema: dict, system: str, effort: str = "low", model: str | None = None,
+def structured(prompt: str, schema: dict, system: str, effort: str = "low", *, model: str,
                on_usage=None) -> dict:
     """Ask Claude for JSON that matches `schema`. Raises RuntimeError on refusal or truncation.
 
     `on_usage(input_tokens, output_tokens)` is called as soon as the response arrives (also before a
     refusal or truncation is raised), so the cost of every billed call can be recorded.
     """
-    model = model or config.CLAUDE_FAST_MODEL
     api, extra = messages_api(client(), model)
     response = api.create(
         model=model,
