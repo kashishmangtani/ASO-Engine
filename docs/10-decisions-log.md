@@ -38,6 +38,7 @@
 ## Change log
 | Date | Change |
 |---|---|
+| 2026-12-28 | Load test: `scripts/load_test.py` (staging only, GET-only, capped; existing HTTP library) and `docs/load-test.md`. Launch target: 30 visitors at once, 95% of pages under 1 s |
 | 2026-12-28 | Pen-test pack: `seed_pentest` (staging only; two companies with owner and member, staff with 2FA; passwords only to a redirected file) and `docs/pentest-pack.md` (preparation, scope, Razorpay test mode, clean-up) |
 | 2026-12-28 | Privacy data map (`docs/privacy-data-map.md`, test-checked): retention, deletion exceptions, processors and the data download. Account closures now leave a log line so they can be re-run after a backup restore |
 | 2026-12-28 | Email provider recommendation: Resend free plan (no footer; upgrade to Pro at about 80 emails a day). SPF, DKIM and DMARC steps and `scripts/check_email_dns.py` (DNS-over-HTTPS, no new package) in `docs/email-security.md` |
