@@ -66,6 +66,11 @@ def _grouped(rows, field: str, limit: int = 10) -> list[dict]:
 
 
 FUNNEL_WINDOWS = (7, 30, 90)
+# Each step's rate is out of the step before it on its path. A discovery call is a side path from the free check.
+N = FunnelEvent.Name
+FUNNEL_PREVIOUS = {N.CHECK_COMPLETED: N.CHECK_STARTED, N.CALL_BOOKED: N.CHECK_COMPLETED, N.CALL_HELD: N.CALL_BOOKED,
+                   N.SIGNUP: N.CHECK_COMPLETED, N.CHECKOUT_STARTED: N.SIGNUP, N.PAID: N.CHECKOUT_STARTED,
+                   N.REPORT_DELIVERED: N.PAID}
 
 
 @require_GET
@@ -79,14 +84,14 @@ def funnel(request):
     for days in FUNNEL_WINDOWS:
         counts = dict(FunnelEvent.objects.filter(created_at__gte=now - timedelta(days=days))
                       .values_list("name").annotate(n=Count("id")).values_list("name", "n"))
-        columns.append({"days": days, "counts": [counts.get(name, 0) for name, _ in steps]})
+        columns.append({"days": days, "counts": counts})
     rows = []
-    for i, (_name, label) in enumerate(steps):
+    for name, label in steps:
         cells = []
         for column in columns:
-            n = column["counts"][i]
-            before = column["counts"][i - 1] if i else 0
-            cells.append({"n": n, "rate": round(100 * n / before) if i and before else None})
+            n = column["counts"].get(name, 0)
+            before = column["counts"].get(FUNNEL_PREVIOUS.get(name), 0)
+            cells.append({"n": n, "rate": round(100 * n / before) if before else None})
         rows.append({"label": label, "cells": cells})
     paid = (FunnelEvent.objects.filter(name=FunnelEvent.Name.PAID, created_at__gte=now - timedelta(days=30))
             .values("product", "currency").annotate(n=Count("id")).order_by("-n"))

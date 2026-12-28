@@ -116,6 +116,9 @@ def _notify_staff(call: DiscoveryCall, rescheduled: bool = False) -> None:
         log.error("Could not email the discovery-call notice: %s", type(e).__name__)
 
 
+TRIGGERS = ("BOOKING_CREATED", "BOOKING_RESCHEDULED", "BOOKING_CANCELLED")
+
+
 def _apply(trigger: str, payload: dict) -> str:
     uid = str(payload.get("uid") or "")
     if not UID_RE.fullmatch(uid):
@@ -123,8 +126,6 @@ def _apply(trigger: str, payload: dict) -> str:
     if trigger == "BOOKING_CANCELLED":
         updated = DiscoveryCall.objects.filter(booking_uid=uid).update(status=DiscoveryCall.Status.CANCELLED)
         return "cancelled" if updated else "unknown booking"
-    if trigger not in ("BOOKING_CREATED", "BOOKING_RESCHEDULED"):
-        return "ignored"
 
     fields = {**_caller(payload), "start_at": _start(payload), "status": DiscoveryCall.Status.BOOKED}
     rescheduled = trigger == "BOOKING_RESCHEDULED"
@@ -167,6 +168,8 @@ def cal_webhook(request):
         uid = str(payload.get("uid") or "")[:58]
     except (ValueError, KeyError, TypeError):
         return HttpResponse(status=400)
+    if trigger not in TRIGGERS:                          # whitelist (rule 3): other Cal.com events change nothing
+        return HttpResponse("ignored", content_type="text/plain")
 
     try:
         with transaction.atomic():
