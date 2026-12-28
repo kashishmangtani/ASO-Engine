@@ -151,5 +151,6 @@ These aren't in `.env`, but a leak of their passwords or recovery codes is worse
 
 ## Not used yet
 No OAuth / social sign-in is used (accounts are email and password with 2FA), so there are no OAuth client secrets to rotate.
-The legacy FastAPI app's `ADMIN_PASSWORD`, `CAL_WEBHOOK_SECRET` and engine keys (OpenAI, Perplexity, Gemini) are not
-deployed. They go away at the Django cutover.
+The legacy FastAPI app was retired on 2026-12-26 and never ran in production, so its `ADMIN_PASSWORD`,
+`CAL_WEBHOOK_SECRET` and engine keys (OpenAI, Perplexity, Gemini) are no longer read by anything. If you ever created
+real values for them, revoke those at the provider and delete them from any `.env` file.

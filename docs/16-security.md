@@ -6,7 +6,7 @@
 
 | # | Rule | Status | How it's met | Proof |
 |---|---|---|---|---|
-| 1 | Row-level security | ✅ Django (Postgres) | Every table holding an organisation's data has a forced `tenant_isolation` policy; each request is limited to the signed-in user's organisations; the site connects as `topnotch_app`, which can't skip the policies or change tables, and refuses to start as a superuser. The legacy FastAPI app (SQLite, one admin, no customer logins) has no cross-tenant path and retires at the cutover | `accounts/tests/test_rls.py`, `core.checks` (`topnotch.E001`) |
+| 1 | Row-level security | ✅ Django (Postgres) | Every table holding an organisation's data has a forced `tenant_isolation` policy; each request is limited to the signed-in user's organisations; the site connects as `topnotch_app`, which can't skip the policies or change tables, and refuses to start as a superuser. | `accounts/tests/test_rls.py`, `core.checks` (`topnotch.E001`) |
 | 2 | Auth on every API route | ✅ | All admin routes use `Depends(auth)`; auth **fails closed** (503) in production if no password is set | `test_every_non_public_route_requires_auth`, `test_admin_fails_closed_without_password` |
 | 3 | Never trust the frontend | ✅ | Server-side validation; error messages are fixed codes, never echoed text; enum whitelists (lead status, plan name); the tracking endpoint checks Origin itself | `test_error_messages_are_never_reflected`, `test_lead_status_whitelist` |
 | 4 | Rate limiting | ✅ | Free check 5/h, contact 10/h, tracking 600/h per IP; **sign-in locked for 15 min after 10 failures**; uses the proxy-verified IP, so a faked `X-Forwarded-For` can't bypass it | `test_login_brute_force_is_blocked`, `test_rate_limit_ignores_spoofed_forwarded_for` |
@@ -15,16 +15,16 @@
 | 7 | Lock down CORS | ✅ | No `*` anywhere; tracking CORS echoes only the client's own verified domain; CSRF origin check on every state-changing request | `test_no_wildcard_cors_anywhere`, `test_tracking_cors_only_for_client_domain`, `test_csrf_cross_site_admin_post_blocked` |
 | 8 | Stop IDOR | ✅ now / rule for portal | Public results and tracking keys are random 96-bit tokens; sequential IDs are admin-only | `test_public_results_need_unguessable_token` |
 | 9 | HTTPS everywhere | ✅ | Production redirects HTTP→HTTPS (308) and sends HSTS (2 years, preload); `PUBLIC_URL` must be https | `test_http_redirects_to_https` |
-| 10 | Debug off in production | ✅ | `APP_ENV=production` by default; `/docs`, `/redoc`, `/openapi.json` disabled; app refuses to start with unsafe config; no server banner | `test_api_docs_disabled`, `test_unsafe_production_config_detected` |
-| 11 | CAPTCHA on public forms | ✅ | Cloudflare Turnstile on the free check and contact form (fails closed) + hidden honeypot field | `test_public_forms_require_captcha`, `test_honeypot_blocks_bots`, `test_turnstile_fails_closed_without_network` |
-| 12 | Log admin actions | ✅ | `audit_log` records every admin change, failed sign-in and blocked cross-site request; viewable at `/app/audit-log` | `test_admin_actions_and_failed_logins_are_logged` |
+| 10 | Debug off in production | ✅ Django | `APP_ENV=production` by default, `DEBUG` off, no API docs pages; `topnotch/settings.py` refuses to start without its secrets; `manage.py check --deploy` runs in CI; no server banner | `core/tests/test_settings.py` |
+| 11 | CAPTCHA on public forms | ✅ Django | Cloudflare Turnstile (fails closed) + hidden honeypot (`core/security.is_human`) on every public form, plus Django CSRF | `core/tests/test_public.py`, `accounts/tests/test_accounts.py` |
+| 12 | Log admin actions | ✅ Django | `AuditLog` records staff page views, sign-ins and failed sign-ins, data downloads and account closures, plan changes; read it in the Django admin or the database (no viewer page yet) | `core/tests/test_hardening.py`, `accounts/tests/test_accounts.py`, `billing/tests/test_billing.py` |
 | 13 | Private storage buckets | ⏳ Phase 2 (R2) | No file storage yet. Rule: bucket private, no public URLs, downloads via 5-minute signed URLs after an auth check | Design below |
-| 14 | Hide admin pages | ✅ | Auth on every admin path, `X-Robots-Tag: noindex`, `Cache-Control: no-store`, disallowed in `robots.txt`, never linked from the public site | `test_admin_hidden_from_search_engines` |
+| 14 | Hide admin pages | ✅ Django | Staff pages under `/staff/` need sign-in, 2FA and the staff flag (others get 404); `noindex`, `Cache-Control: no-store`, disallowed in `robots.txt`, never linked from the public site | `accounts/tests/test_route_matrix.py`, `core/tests/test_ai_spend.py` |
 | 15 | Update vulnerable packages | ✅ | Versions pinned; on every PR and weekly: `pip-audit`, Trivy image scan, Bandit, CodeQL, Gitleaks; Dependabot opens update PRs against `dev`; images pinned by digest, Actions by commit | `.github/workflows/security.yml`, `codeql.yml`, `.github/dependabot.yml` |
 | 16 | Check file upload types | ⏳ when uploads arrive | No uploads exist. Rule: allow-list (e.g. `.csv` and `.pdf` only), check magic bytes, 5 MB cap, random file names, store in a private bucket, never execute or render | Design below |
-| 17 | Security review every step and after deploy | ✅ | Every PR: `pytest -q tests/` + `pip-audit` (CI) + a review of the diff against these rules in the PR description. Every deploy: `python scripts/post_deploy_check.py https://<site>` | CI workflow, post-deploy script |
+| 17 | Security review every step and after deploy | ✅ | Every PR: the Django tests + `pip-audit` (CI) + a review of the diff against these rules in the PR description. Every deploy: `python scripts/post_deploy_check.py https://<site>` | CI workflow, post-deploy script |
 | 18 | Security headers | ✅ | CSP (no `unsafe-inline` at all: no inline scripts or styles, `frame-ancestors 'none'`), HSTS, `nosniff`, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, COOP | `test_security_headers`, `test_templates_have_no_inline_handlers` |
-| 19 | Verify webhook signatures | ✅ Cal.com live; Razorpay live (Django) | `security.verify_webhook_signature()` (HMAC-SHA256, constant time). Every webhook route goes under `/webhooks/`, verifies first, then processes idempotently. `/webhooks/cal` checks `X-Cal-Signature-256`, refuses when no secret is set, caps the body at 64 KB, and de-duplicates retries via `booking_events`. Booking links carry a signed lead reference, never the private result-page token. Django `/webhooks/razorpay` (`core/views_audit.py`) checks `X-Razorpay-Signature` against the raw body with `RAZORPAY_WEBHOOK_SECRET`, caps the body at 64 KB, de-duplicates on `X-Razorpay-Event-Id` (`WebhookEvent`, unique), and marks an order paid only when link id, reference, amount and currency all match; the Payment Link callback is also signature-checked but never marks payment. Subscription events (`billing/webhooks.py`) go through the same signature check and event de-duplication, then change a subscription only when its id is ours and its plan id matches the one we created it with; a charge is recorded only when captured for exactly the subscription's amount and currency, unique per payment id | `test_webhook_signature_verification`, `tests/test_booking.py`, `core/tests/test_payments.py` |
+| 19 | Verify webhook signatures | ✅ Razorpay (Django) | Django `/webhooks/razorpay` (`core/views_audit.py`) checks `X-Razorpay-Signature` against the raw body with `RAZORPAY_WEBHOOK_SECRET` in constant time, caps the body at 64 KB, de-duplicates on `X-Razorpay-Event-Id` (`WebhookEvent`, unique), and marks an order paid only when link id, reference, amount and currency all match; the Payment Link callback is also signature-checked but never marks payment. Subscription events (`billing/webhooks.py`) go through the same signature check and event de-duplication, then change a subscription only when its id is ours and its plan id matches the one we created it with; a charge is recorded only when captured for exactly the subscription's amount and currency, unique per payment id. (The Cal.com booking webhook lived in the FastAPI app, which never ran in production, and was retired with it on 2026-12-26; a booking feature in Django brings its own verified webhook.) | `core/tests/test_payments.py`, `billing/tests/test_billing.py` |
 
 ---
 
@@ -112,15 +112,15 @@ then `TEST_DATABASE_URL=postgres://topnotch_test:topnotch_test@localhost:5432/to
 
 ## Rule 17: the review routine
 **Every change (before commit / in the PR):**
-1. `python -m pytest -q tests/` (all security tests must pass).
+1. `DJANGO_SETTINGS_MODULE=topnotch.settings_test python manage.py test` (all tests must pass).
 2. `pip-audit -r requirements.txt` (no known vulnerabilities).
 3. Review the diff against all 19 rules; write a short "Security review" section in the PR.
 4. New route? Add it to a test. New public route? Rate limit + validation + CAPTCHA if it's a form.
 
 **Every deploy:**
 1. `python scripts/post_deploy_check.py https://app.yourbrand.com` (must report all checks passing).
-2. Glance at `/app/audit-log` for unexpected failed sign-ins.
-3. Monthly: check Dependabot/CI alerts and rotate `ADMIN_PASSWORD` if anyone else ever had it.
+2. Glance at the audit log (`core.AuditLog`) for unexpected failed sign-ins.
+3. Monthly: check Dependabot/CI alerts.
 
 ## Subscriptions and checkout (phase 2)
 - Every checkout, billing, cancel and setup view requires sign-in; only an organisation's **owner** can buy or cancel. All queries go through the signed-in user's organisation (rule 8); another organisation's subscription is invisible.
@@ -146,7 +146,6 @@ table and the Privacy Policy in the same pull request.
 
 ## Known limits (accepted for now, with a plan)
 - Rate limits and the sign-in lockout are kept in memory: they reset on restart and don't share across instances. **Phase 1:** move them to Postgres or Cloudflare rate-limiting rules.
-- The legacy FastAPI admin still uses HTTP Basic (one admin). Django accounts with Argon2 + TOTP 2FA now exist (section above); the admin moves onto them at the cutover.
 - Account emails are sent during the request (no background worker yet), with a 10-second SMTP timeout. They move to Celery in the jobs PR.
 - Row-level security protects against a query that forgets to filter, not against SQL injection: injected SQL could
   set `app.rls_bypass` itself. Rule 6 (parameterised queries only) is what stops injection. A later step can make the
