@@ -3,6 +3,10 @@
 from django.db import migrations, models
 
 
+ROLLBACK_SAFE = ("The AlterField only adds two funnel step choices; choices are checked in Python, not by the "
+                 "database, so the previous release still writes its own step names.")
+
+
 class Migration(migrations.Migration):
 
     dependencies = [

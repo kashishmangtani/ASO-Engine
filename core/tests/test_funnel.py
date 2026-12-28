@@ -13,7 +13,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 
 from accounts.signals import AUTH_AT
-from core import funnel
+from core import funnel, views_staff
 from core.models import AuditLog, FunnelEvent
 
 from .test_public import AUDIT, VALID
@@ -69,6 +69,7 @@ class FunnelPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "(80%)")       # 8 of 10 completed the check
         self.assertContains(response, "(25%)")       # 2 of 8 signed up
+        self.assertTrue(set(views_staff.FUNNEL_PREVIOUS) | {"check_started"} == set(FunnelEvent.Name.values))
         self.assertContains(response, "starter")
         self.assertEqual(response["X-Robots-Tag"], "noindex, nofollow")
         self.assertTrue(AuditLog.objects.filter(action="staff_viewed_funnel", actor=user).exists())
