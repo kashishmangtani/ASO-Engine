@@ -117,6 +117,7 @@ def _notify_staff(call: DiscoveryCall, rescheduled: bool = False) -> None:
 
 
 TRIGGERS = ("BOOKING_CREATED", "BOOKING_RESCHEDULED", "BOOKING_CANCELLED")
+TRIGGER_LABELS = {"BOOKING_CREATED": "created", "BOOKING_RESCHEDULED": "rescheduled", "BOOKING_CANCELLED": "cancelled"}
 
 
 def _apply(trigger: str, payload: dict) -> str:
@@ -170,6 +171,7 @@ def cal_webhook(request):
         return HttpResponse(status=400)
     if trigger not in TRIGGERS:                          # whitelist (rule 3): other Cal.com events change nothing
         return HttpResponse("ignored", content_type="text/plain")
+    trigger = TRIGGERS[TRIGGERS.index(trigger)]          # our own constant from here on, never the request's text
 
     try:
         with transaction.atomic():
@@ -181,7 +183,7 @@ def cal_webhook(request):
             delivery.outcome = _apply(trigger, payload)
             delivery.save(update_fields=["outcome"])
     except (ValueError, KeyError, TypeError, ValidationError):
-        log.warning("Cal.com webhook %s had a booking we could not read", trigger)
+        log.warning("Cal.com webhook had a booking we could not read (%s)", TRIGGER_LABELS[trigger])
         return HttpResponse(status=400)
     return HttpResponse("ok", content_type="text/plain")
 
