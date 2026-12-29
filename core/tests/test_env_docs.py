@@ -19,6 +19,7 @@ NOT_IN_EXAMPLE = {
     "DJANGO_SETTINGS_MODULE": "set by manage.py, asgi.py and the test command",
     "TEST_DATABASE_URL": "tests only",
     "ANTHROPIC_AUTH_TOKEN": "Anthropic SDK sign-in for local development; production uses ANTHROPIC_API_KEY",
+    "RELEASE": "set inside the image from the commit it was built from (deploy/Dockerfile)",
 }
 
 # Staging runs the same production settings, so it needs every value production refuses to start without.

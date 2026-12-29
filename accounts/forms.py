@@ -52,6 +52,8 @@ class SignupForm(LengthLimited, account_forms.SignupForm):
             with system_access("sign-up: create the new organisation and its owner"):
                 organisation = Organisation.objects.create(name=self.cleaned_data["organisation"])
                 Membership.objects.create(user=user, organisation=organisation, role=Membership.Role.OWNER)
+        from core import funnel
+        funnel.record("signup")
         return user
 
 

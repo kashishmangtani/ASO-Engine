@@ -10,7 +10,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from app.auditor import audit as run_audit
 from app.auditor import summarise as summarise_checks
 
-from . import pricing
+from . import funnel, pricing
 from .forms import CheckForm, ContactForm
 from .models import Lead
 from .ratelimits import limit
@@ -76,6 +76,7 @@ def free_check(request):
     if not is_human(request, form):
         return redirect("/?error=captcha#check")
     website = form.cleaned_data["website"]
+    funnel.record("check_started")
     data = run_audit(website, public=True)  # SSRF-guarded fetch (public=True)
     data.pop("page_text", None)
     lead = Lead.objects.create(
@@ -83,6 +84,7 @@ def free_check(request):
         website=(data.get("url") or website)[:300], source="free-check",
         score=data.get("score"), audit_data=data,
     )
+    funnel.record("check_completed")
     return redirect("check_result", token=lead.token)
 
 

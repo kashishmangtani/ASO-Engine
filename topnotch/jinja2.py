@@ -9,6 +9,8 @@ from django.urls import reverse
 from jinja2 import Environment
 from markdown_it import MarkdownIt
 
+from .analytics import web_analytics_token
+
 _md = MarkdownIt("commonmark", {"html": False}).enable("table")  # rule 5: never render raw HTML
 
 
@@ -31,6 +33,7 @@ def environment(**options) -> Environment:
         agency_email=settings.AGENCY_EMAIL,
         turnstile_site_key=settings.TURNSTILE_SITE_KEY,
         is_staging=lambda: settings.IS_STAGING,     # read per page, so tests can switch it
+        web_analytics_token=web_analytics_token,
         year=time.strftime("%Y"),
     )
     env.filters["fromjson"] = _fromjson

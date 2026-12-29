@@ -1,0 +1,1 @@
+{% set cf_token = web_analytics_token(request) %}{% if cf_token %}<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ cf_token }}"}'></script>{% endif %}

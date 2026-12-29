@@ -14,6 +14,8 @@ import traceback
 
 from django.conf import settings
 
+from .observability import scrub
+
 SUBJECT_MAX = 120
 
 
@@ -30,7 +32,7 @@ class ThrottledAlertHandler(logging.Handler):
     @staticmethod
     def _allowed(record: logging.LogRecord) -> bool:
         from django.core.cache import cache
-        key_source = f"{record.name}|{record.msg}".encode("utf-8", "replace")
+        key_source = f"{record.name}|{getattr(record, 'log_template', record.msg)}".encode("utf-8", "replace")
         key = "alert:" + hashlib.sha256(key_source).hexdigest()[:32]
         cache.add(key, 0, timeout=3600)      # starts the one-hour window for this problem
         try:
@@ -52,6 +54,6 @@ class ThrottledAlertHandler(logging.Handler):
         if request is not None:
             lines.append(f"Request: {getattr(request, 'method', '?')} {getattr(request, 'path', '?')}")
         if record.exc_info:
-            lines += ["", "".join(traceback.format_exception(*record.exc_info))]
+            lines += ["", scrub("".join(traceback.format_exception(*record.exc_info)))]
         lines += ["", f"At most {settings.ALERTS_PER_HOUR} emails an hour are sent for the same problem."]
         return "\n".join(lines)

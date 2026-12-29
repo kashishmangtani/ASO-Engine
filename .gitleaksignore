@@ -2,3 +2,7 @@
 # Add an entry only after checking the value is not a real secret, and say what it is.
 # Made-up password for the data-rights tests (accounts/tests/test_data_rights.py), never used anywhere real.
 3cb215d25731a53c006c58bea17e4f963250c67b:accounts/tests/test_data_rights.py:generic-api-key:13
+# Made-up strings the log scrubber must blank out (core/tests/test_observability.py), never real secrets.
+4bf827c51594df54b45cab753a8a0abd5dc301b2:core/tests/test_observability.py:generic-api-key:28
+# Placeholder Cloudflare Web Analytics token "0123456789abcdef..." (core/tests/test_funnel.py); the real token is public anyway.
+89ca6e83e539a0ddaabde7a684dfa205a6ef5b1a:core/tests/test_funnel.py:generic-api-key:21

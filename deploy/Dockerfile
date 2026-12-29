@@ -6,6 +6,9 @@ FROM python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a2
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     APP_ENV=production DJANGO_SETTINGS_MODULE=topnotch.settings
 WORKDIR /app
+# The commit this image was built from (CI passes it); Sentry tags every error with it.
+ARG GIT_SHA=
+ENV RELEASE=${GIT_SHA}
 COPY requirements.txt .
 # pip is removed after installing: the site never needs it, and its bundled libraries would only add
 # vulnerabilities for the image scan (Trivy) to report.

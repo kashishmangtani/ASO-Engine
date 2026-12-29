@@ -19,7 +19,7 @@ from django.utils import timezone
 
 from accounts.rls import system_access
 
-from . import report
+from . import funnel, report
 from .models import Order
 
 log = logging.getLogger(__name__)
@@ -89,6 +89,7 @@ def generate_report(order_pk: int) -> None:
             return
         Order.objects.filter(pk=order_pk).update(report_status=S.DONE, report_status_at=timezone.now())
         _email_report_ready(order)
+        funnel.record("report_delivered", product=order.product, currency=order.currency)
 
 
 def _failed(order: Order, code: str) -> None:
@@ -137,3 +138,10 @@ def worker_heartbeat() -> None:
     """Every minute (CELERY_BEAT_SCHEDULE): proves the worker and its beat are running, for /readyz."""
     from . import health
     health.record_worker_heartbeat()
+
+
+@shared_task(ignore_result=True)
+def health_watch() -> None:
+    """Every 5 minutes (CELERY_BEAT_SCHEDULE): stuck reports, AI failure rate, AI spend (core/watch.py)."""
+    from . import watch
+    watch.run()

@@ -182,6 +182,15 @@ On a database created before this change, run the script once by hand, then rede
 `docker compose exec db sh /docker-entrypoint-initdb.d/10-roles.sh`.
 
 ## Monitoring and alerts
+What each alert means and what to do: docs/runbooks/incidents.md.
+- **Logs:** JSON lines with a `request_id` on each (also sent as the `X-Request-ID` header). Find one request or
+  job: `docker compose logs --since 2h web worker | grep '<request_id>'`. Emails, keys and tokens are blanked.
+- **Sentry (optional, free):** set `SENTRY_DSN` for grouped errors tagged with the release and environment, browser
+  errors and a 10% timing sample. No personal data is sent (topnotch/sentry.py).
+- **Health watch:** every 5 minutes the worker alerts on stuck paid reports, a high AI failure rate and unusual AI
+  spend (core/watch.py), each at most once an hour.
+- **Analytics:** `/staff/funnel/` (anonymous funnel counts) and, if `CLOUDFLARE_WEB_ANALYTICS_TOKEN` is set,
+  Cloudflare Web Analytics for page views and Core Web Vitals (docs/analytics.md).
 - **Error emails:** every server error, failed or mismatched payment, refused AI call and bad webhook signature is
   emailed to `ALERT_EMAILS` (at most `ALERTS_PER_HOUR` per problem; never form data or cookies).
 - **Uptime:** create a free monitor (UptimeRobot or Better Stack) for `https://topnotchlisting.com/readyz`, every

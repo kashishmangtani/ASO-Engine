@@ -35,6 +35,7 @@ underneath. Public links to paid reports use 40–64 character random tokens (ru
 | `robots_txt` | `/robots.txt` | GET | — | — |
 | `healthz` | `/healthz` | GET | answers only "ok" or "unavailable" | — |
 | `readyz` | `/readyz` | GET | answers only "ok" or "unavailable"; never calls Claude | 60/minute per IP |
+| `client_errors` | `/client-errors` | POST (JSON) | JavaScript errors from our own pages; fixed capped fields, 4 KB body, no CSRF token (changes no data), always an empty 204 | 20/minute per IP |
 
 ## Public sign-in steps (allauth; our CAPTCHA wrapper on the forms people type into)
 
@@ -62,6 +63,7 @@ underneath. Public links to paid reports use 40–64 character random tokens (ru
 | `service_setup` | `/app/setup/` | GET, POST | owner of own organisation | |
 | `billing` | `/account/billing/` | GET | own organisation | |
 | `staff_ai_spend` | `/staff/ai-spend/` | GET | staff only (others get 404); shows every organisation's AI spend | staff 2FA; noindex; robots.txt disallow; each view audit-logged |
+| `staff_funnel` | `/staff/funnel/` | GET | staff only (others get 404); anonymous sales-funnel counts | staff 2FA; noindex; robots.txt disallow; each view audit-logged |
 | `billing_cancel` | `/account/billing/cancel/` | POST | owner of own organisation | 5/hour per user |
 | `account_overview` | `/account/` | GET | self | |
 | `account_data` | `/account/data/` | GET | self | |

@@ -19,6 +19,7 @@ logged as an error, which emails the alert addresses (topnotch.alerts).
 import logging
 from contextlib import contextmanager
 from datetime import UTC, datetime, time
+from time import perf_counter
 
 from django.conf import settings
 from django.db import connection, transaction
@@ -125,9 +126,16 @@ def ai_call(purpose: str, model: str, *, organisation=None, order=None, max_outp
                                         cost_microusd=reserve)
 
     usage = Usage()
+    started = perf_counter()
     try:
         yield usage
     finally:
+        record.latency_ms = round((perf_counter() - started) * 1000)
+        record.succeeded = usage.input_tokens is not None
+        log.info("AI call %s on %s took %s ms (%s)", purpose, model, record.latency_ms,
+                 "ok" if record.succeeded else "failed",
+                 extra={"ai_purpose": purpose, "ai_model": model, "latency_ms": record.latency_ms,
+                        "succeeded": record.succeeded})
         with system_access("ai budget: settle a call"):
             if usage.input_tokens is None:
                 # No response arrived (network or API error): the provider bills nothing.
@@ -136,4 +144,5 @@ def ai_call(purpose: str, model: str, *, organisation=None, order=None, max_outp
                 record.input_tokens, record.output_tokens = usage.input_tokens, usage.output_tokens
                 record.cost_microusd = cost_microusd(model, usage.input_tokens, usage.output_tokens)
             record.settled = True
-            record.save(update_fields=["input_tokens", "output_tokens", "cost_microusd", "settled"])
+            record.save(update_fields=["input_tokens", "output_tokens", "cost_microusd", "settled", "latency_ms",
+                                       "succeeded"])

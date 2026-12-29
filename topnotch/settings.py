@@ -5,6 +5,7 @@ Secure by default: APP_ENV defaults to "production" (rule 10). Set APP_ENV=devel
 your own computer. In production the app refuses to start without its secrets (see REQUIRED below).
 """
 import os
+import re
 
 from celery.schedules import crontab
 from csp.constants import NONE, SELF
@@ -50,6 +51,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "topnotch.observability.RequestLogMiddleware",   # first: every request gets an ID and one log line
     "django.middleware.security.SecurityMiddleware",
     "topnotch.middleware.SecurityHeadersMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -202,15 +204,24 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = True
 
-# Same policy as the FastAPI app: no inline scripts, no third-party scripts except Turnstile.
+# Page views and Core Web Vitals (item 36): Cloudflare Web Analytics, cookieless. The site token is public (it is
+# in every page). Empty means off; when set, the CSP allows exactly Cloudflare's beacon script and its endpoint.
+CLOUDFLARE_WEB_ANALYTICS_TOKEN = os.getenv("CLOUDFLARE_WEB_ANALYTICS_TOKEN", "").strip()
+if CLOUDFLARE_WEB_ANALYTICS_TOKEN and not re.fullmatch(r"[0-9a-f]{32}", CLOUDFLARE_WEB_ANALYTICS_TOKEN):
+    raise ImproperlyConfigured("CLOUDFLARE_WEB_ANALYTICS_TOKEN must be the 32-character token Cloudflare shows")
+CF_ANALYTICS_SCRIPT = "https://static.cloudflareinsights.com"
+CF_ANALYTICS_ENDPOINT = "https://cloudflareinsights.com"
+
+# No inline scripts; third-party scripts only from Turnstile (and Cloudflare's analytics beacon when it's on).
 CONTENT_SECURITY_POLICY = {
     "DIRECTIVES": {
         "default-src": [SELF],
-        "script-src": [SELF, "https://challenges.cloudflare.com"],
+        "script-src": [SELF, "https://challenges.cloudflare.com",
+                       *([CF_ANALYTICS_SCRIPT] if CLOUDFLARE_WEB_ANALYTICS_TOKEN else [])],
         "style-src": [SELF, "https://fonts.googleapis.com"],
         "font-src": [SELF, "https://fonts.gstatic.com"],
         "img-src": [SELF, "data:"],
-        "connect-src": [SELF],
+        "connect-src": [SELF, *([CF_ANALYTICS_ENDPOINT] if CLOUDFLARE_WEB_ANALYTICS_TOKEN else [])],
         "frame-src": ["https://challenges.cloudflare.com"],
         "frame-ancestors": [NONE],
         "base-uri": [SELF],
@@ -239,18 +250,43 @@ try:
     ALERTS_PER_HOUR = int(os.getenv("ALERTS_PER_HOUR", "3"))
 except ValueError:
     raise ImproperlyConfigured("ALERTS_PER_HOUR must be a whole number, e.g. 3") from None
+# Logs (production readiness item 31): JSON lines in production and staging, readable text on your computer.
+# Every line carries the request ID; secrets and emails are blanked before writing (topnotch/observability.py).
+LOG_FORMAT = os.getenv("LOG_FORMAT", "json" if IS_PRODUCTION else "text").strip().lower()
+if LOG_FORMAT not in {"json", "text"}:
+    raise ImproperlyConfigured("LOG_FORMAT must be json or text")
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {
+        "context": {"()": "topnotch.observability.ContextFilter"},
+        "scrub": {"()": "topnotch.observability.ScrubFilter"},
+    },
+    "formatters": {
+        "json": {"()": "topnotch.observability.JsonFormatter", "fmt": "%(asctime)s %(levelname)s %(name)s "
+                 "%(message)s %(request_id)s %(user_id)s",
+                 "rename_fields": {"asctime": "time", "levelname": "level", "name": "logger"}},
+        "text": {"()": "topnotch.observability.TextFormatter",
+                 "format": "%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s"},
+    },
     "handlers": {
-        "console": {"class": "logging.StreamHandler"},
-        "alerts": {"class": "topnotch.alerts.ThrottledAlertHandler", "level": "ERROR"},
+        "console": {"class": "logging.StreamHandler", "formatter": LOG_FORMAT, "filters": ["context", "scrub"]},
+        "alerts": {"class": "topnotch.alerts.ThrottledAlertHandler", "level": "ERROR",
+                   "filters": ["context", "scrub"]},
     },
     "root": {"handlers": ["console", "alerts"], "level": "INFO"},
     # Replace Django's own error emailer (AdminEmailHandler): it would send full request reports, unthrottled,
     # once ADMINS is set. Django's messages still reach the console and the alert handler through the root logger.
     "loggers": {"django": {"handlers": [], "level": "INFO", "propagate": True}},
 }
+
+# Error tracking (item 32): Sentry, only when SENTRY_DSN is set. Sends no personal data (topnotch/sentry.py).
+# RELEASE is the commit the image was built from (deploy/Dockerfile), so each error names the release.
+SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
+RELEASE = os.getenv("RELEASE", "").strip()
+from .sentry import init as _init_sentry  # noqa: E402 (needs the values above)
+
+SENTRY_ENABLED = _init_sentry(SENTRY_DSN, SITE_ENVIRONMENT, RELEASE)
 
 # ------------------------------------------------------------------ business settings
 AGENCY_NAME = os.getenv("AGENCY_NAME", "Your Agency")
@@ -317,6 +353,7 @@ CELERY_TIMEZONE = "UTC"
 CELERY_BEAT_SCHEDULE = {
     "nightly-data-clean-up": {"task": "core.tasks.purge_old_data", "schedule": crontab(hour=3, minute=15)},
     "worker-heartbeat": {"task": "core.tasks.worker_heartbeat", "schedule": 60.0},   # read by /readyz
+    "health-watch": {"task": "core.tasks.health_watch", "schedule": 300.0},   # alerts (core/watch.py)
 }
 # Public address used in emails (the first allowed host).
 SITE_URL = f"https://{ALLOWED_HOSTS[0]}" if IS_PRODUCTION and ALLOWED_HOSTS else "http://localhost:8000"
