@@ -3,18 +3,17 @@ import io
 import json
 import zipfile
 
+from allauth.account.models import EmailAddress
 from django.apps import apps
+from django.contrib.auth import get_user_model
 from django.core import mail
 from django.db import models
 from django.db.models.functions import Cast
-
-from allauth.account.models import EmailAddress
-from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from accounts.models import Membership, Organisation, ServiceProfile
-from billing.models import RazorpayPlan, Subscription
 from accounts.rls import system_access
+from billing.models import RazorpayPlan, Subscription
 from core.models import AuditLog, Lead, Order
 
 User = get_user_model()

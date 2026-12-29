@@ -14,7 +14,7 @@
       <dt>Email</dt><dd><a href="mailto:{{ agency_email }}">{{ agency_email }}</a></dd>
     </dl>
   </div>
-  <form class="paper paper--card taped tilt-l slip" method="post" action="/contact" data-pin="0">
+  <form class="paper paper--card taped tilt-l slip" method="post" action="/contact" data-busy="Sending…" data-pin="0">
     {{ csrf_input }}
     <span class="typed">MESSAGE · WE REPLY WITHIN ONE BUSINESS DAY</span>
     {% if error %}<div class="msg msg--bad" role="alert">{{ error }}</div>{% endif %}

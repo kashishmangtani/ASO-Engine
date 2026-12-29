@@ -41,6 +41,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements-dev.txt
+      - name: Lint (Ruff, ruff.toml)
+        run: ruff check .
       - name: Database role that obeys row-level security (tests must never run as a superuser, rule 1)
         env:
           PGPASSWORD: postgres
@@ -50,11 +52,15 @@ jobs:
             -c "CREATE DATABASE topnotch_rls OWNER topnotch_test"
       - name: Security tests (auth on every route, CSRF, CORS, headers, CAPTCHA, rate limits…)
         run: python -m pytest -q tests/
-      - name: Django tests (production settings, Postgres)
+      - name: Django tests (production settings, Postgres), with coverage
         env:
           DJANGO_SETTINGS_MODULE: topnotch.settings_test
           TEST_DATABASE_URL: postgres://topnotch_test:topnotch_test@localhost:5432/topnotch_rls
-        run: python manage.py test --noinput
+        run: python -m coverage run manage.py test --noinput
+      - name: Coverage must not drop (fail_under in .coveragerc)
+        run: |
+          python -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+          python -m coverage report
       - name: Django deploy checks
         env:
           DJANGO_SETTINGS_MODULE: topnotch.settings_test
@@ -73,6 +79,42 @@ jobs:
         run: |
           pip install bandit==1.8.6
           bandit -q -r topnotch core accounts billing app -x "*/tests/*,*/migrations/*" -ll
+
+  # Browser tests (e2e/): the main journeys in Chromium, Firefox and WebKit, phones and tablets, slow networks.
+  # Outside services are stand-ins inside the browser; nothing is sent to Cloudflare, Razorpay or Anthropic.
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: topnotch
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-dev.txt
+      - name: Browsers (versions pinned by the playwright package)
+        run: python -m playwright install --with-deps chromium firefox webkit
+      - name: Database role that obeys row-level security
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE topnotch_test LOGIN PASSWORD 'topnotch_test' NOSUPERUSER NOBYPASSRLS CREATEDB" \
+            -c "CREATE DATABASE topnotch_rls OWNER topnotch_test"
+      - name: Browser tests
+        env:
+          E2E: "1"
+          DJANGO_SETTINGS_MODULE: topnotch.settings_test
+          TEST_DATABASE_URL: postgres://topnotch_test:topnotch_test@localhost:5432/topnotch_rls
+        run: python manage.py test --noinput e2e
 
   # Secrets must never reach the repository (it is public). Scans every commit in the history.
   secret-scan:

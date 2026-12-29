@@ -131,16 +131,16 @@ Every check must pass. Also run `docker compose ps` (all services healthy) and l
 |---|---|---|
 | What it is | Where every change lands first and is tested | What the live site runs |
 | How changes arrive | PR from a feature branch; CI must pass | PR from `dev` only (the `branch-flow` check enforces it); CI must pass |
-| On every push | Tests, then the production image is built for Arm | Tests, Arm build, then **waits for the owner's approval**, then deploys that exact commit |
-| Secrets (Settings → Environments) | Razorpay **test** keys, a separate Anthropic key, Turnstile test keys | Live keys, plus `DEPLOY_HOST`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` |
+| On every push | Tests (including browser tests), the production image is built for Arm, then that commit is deployed to **staging** (once connected, below) | Tests, Arm build, then **waits for the owner's approval**, then deploys that exact commit |
+| Secrets (Settings → Environments) | Razorpay **test** keys, a separate Anthropic key, Turnstile test keys, plus `STAGING_DEPLOY_HOST`, `STAGING_DEPLOY_SSH_KEY`, `STAGING_DEPLOY_KNOWN_HOSTS` | Live keys, plus `DEPLOY_HOST`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` |
 | Protection | No force-push or deletion; CI must pass | No force-push or deletion; changes only by PR; CI and `branch-flow` must pass |
 
 **Releasing:** merge feature PRs into `dev`, test, then open a PR `dev` → `main`. After it merges, open
 **Actions → deploy**, review the run and click **Approve and deploy** on the production step. To roll back, revert
 on `dev` and promote again.
 
-Testing before release happens on your computer (`APP_ENV=development python manage.py runserver`) and in CI.
-A hosted dev site (`dev.topnotchlisting.com` on the same server) can be added later if wanted.
+Testing before release happens on your computer (`APP_ENV=development python manage.py runserver`), in CI, and on
+staging, which gets every merge into `dev` automatically once it is connected (below).
 
 ### Connecting the production deploy (once the server exists)
 Until these secrets are set, the production step stops with "Production server not configured yet" and deploys nothing.
@@ -156,7 +156,21 @@ Until these secrets are set, the production step stops with "Production server n
    through a Cloudflare Tunnel. Decide before launch.
 
 `scripts/deploy.sh` accepts only a commit that is on `origin/main`, waits for the web container to be healthy,
-then runs the post-deploy security check (rule 17). A failed check fails the workflow.
+then runs the post-deploy check (rule 17). A failure rolls back to the previous version and fails the workflow
+(see "Rollback").
+
+### Connecting the staging deploy
+Until these secrets are set, the staging step prints "Staging not configured yet" and deploys nothing (the run still
+passes). Do the "Staging" setup below first.
+1. Staging needs **its own checkout**, so deploying `dev` never changes the code production runs:
+   `git clone https://github.com/<owner>/<repo>.git /home/deploy/topnotch-staging` as the `deploy` user. Its
+   `deploy/staging.env` lives in that checkout.
+2. Make a second key, only for staging: `ssh-keygen -t ed25519 -f github-staging -N "" -C github-staging`.
+3. Add `github-staging.pub` to `/home/deploy/.ssh/authorized_keys` with its own forced command:
+   `command="DEPLOY_TARGET=staging /home/deploy/topnotch-staging/scripts/deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA… github-staging`
+   This key can only deploy a commit that is on `origin/dev`, to staging.
+4. In GitHub **Settings → Environments → development**, add `STAGING_DEPLOY_HOST`, `STAGING_DEPLOY_SSH_KEY`
+   (contents of `github-staging`) and `STAGING_DEPLOY_KNOWN_HOSTS`. Then delete the private key from your computer.
 
 ## Database roles (row-level security, rule 1)
 `deploy/db/init-roles.sh` runs automatically the first time the database volume is created:
@@ -185,9 +199,11 @@ A full second copy of the site at `staging.topnotchlisting.com`, with its own da
 (Razorpay `rzp_test_`, a separate low-limit Anthropic key), for trying changes before customers see them.
 1. DNS: add `staging` (proxied) in Cloudflare; the origin certificate already covers `*.topnotchlisting.com` if you
    issued it for the wildcard (otherwise issue one that does).
-2. `cp staging.env.example staging.env && chmod 600 staging.env`, fill it in (new passwords, test keys).
-3. `docker compose -f docker-compose.staging.yml --env-file staging.env up -d --build`
-4. In `.env` set `STAGING_DOMAIN`, `STAGING_USER` and `STAGING_PASSWORD_HASH`
+2. In staging's own checkout (`~/topnotch-staging/deploy`, see "Connecting the staging deploy"):
+   `cp staging.env.example staging.env && chmod 600 staging.env`, fill it in (new passwords, test keys).
+3. Still there: `docker compose -f docker-compose.staging.yml --env-file staging.env up -d --build`. Staging's
+   image is `topnotch-web-staging`, so it never replaces production's `topnotch-web`.
+4. In production's `.env` (`~/topnotch/deploy`) set `STAGING_DOMAIN`, `STAGING_USER` and `STAGING_PASSWORD_HASH`
    (`docker compose exec caddy caddy hash-password`), then `cp sites/staging.caddy.example sites/staging.caddy` and
    `docker compose up -d caddy`.
 5. Put the host behind Cloudflare Access too (`docs/21-cloudflare-waf.md`), so only you can reach it. Staging pages
@@ -212,6 +228,25 @@ Staging uses about 0.75 CPU and 1 GB of memory, well within the free server.
 | Rotate `DJANGO_SECRET_KEY` | Set the new key and put the old one in `DJANGO_SECRET_KEY_FALLBACKS`, so sessions and 2FA keep working. Keep the old key there: 2FA secrets set up before the change stay encrypted with it |
 
 Practise a restore once before launch, and after any change to the database setup.
+
+## Rollback
+
+`scripts/deploy.sh` remembers the version that was live. After building the new one it waits for the health check,
+then runs `scripts/post_deploy_check.py` (security headers, hidden admin and staff pages, CSRF, health, free-check
+form and CAPTCHA, sign-in page, legal pages). If either fails, it checks out the previous version, rebuilds it, checks
+it the same way, and emails you (exit code 5: rolled back, previous version live). If the previous version fails too,
+the email says the site needs attention (exit code 6). The GitHub deploy job shows as failed in both cases.
+
+**Rolling back by hand:** `scripts/deploy.sh <earlier commit on main>`.
+
+**Only the code is rolled back, never the database.** Migrations that already ran stay applied, because undoing them
+automatically could lose data. So every migration must keep working with the previous release's code:
+- Adding a table, or a column that is nullable or has a default: safe.
+- Renaming or removing a column or table: split it over two releases. First release: stop using it in the code.
+  Second release: remove it.
+- Making a column required: first release adds it as nullable and fills it; a later one adds the constraint.
+
+Each pull request with a migration says in its description that it follows this rule.
 
 ## What was verified before merging
 The full stack was built and run locally with a self-signed stand-in certificate:

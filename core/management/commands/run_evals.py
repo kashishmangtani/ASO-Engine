@@ -5,7 +5,7 @@ answers under evals/results/ (not committed), and stops before the run could cos
 It reads ANTHROPIC_API_KEY like the app does and makes no database writes.
 """
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from django.conf import settings
@@ -52,7 +52,7 @@ class Command(BaseCommand):
             tokens = {}
             try:
                 plan = llm.structured(prompt, report.SCHEMA, report.SYSTEM, effort="low", model=model,
-                                      on_usage=lambda i, o: tokens.update(input=i, output=o))
+                                      on_usage=lambda i, o, tokens=tokens: tokens.update(input=i, output=o))
                 problems = score.score(plan, data)
             except Exception as e:  # noqa: BLE001 (an eval run reports every failure and carries on)
                 plan, problems = None, [f"no usable answer: {type(e).__name__}: {e}"]
@@ -63,7 +63,7 @@ class Command(BaseCommand):
             self.stdout.write(f"{mark} {name}" + "".join(f"\n     - {p}" for p in problems))
 
         RESULTS.mkdir(exist_ok=True)
-        out = RESULTS / f"{datetime.now(timezone.utc):%Y%m%d-%H%M%S}-{model}.json"
+        out = RESULTS / f"{datetime.now(UTC):%Y%m%d-%H%M%S}-{model}.json"
         out.write_text(json.dumps({"model": model, "spent_usd": spent / 1e6, "answers": answers}, indent=1,
                                   ensure_ascii=False), encoding="utf-8")
         self.stdout.write(f"{len(answers) - failures}/{len(answers)} passed; spent about ${spent / 1e6:.4f}; "

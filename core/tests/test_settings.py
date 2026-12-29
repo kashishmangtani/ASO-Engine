@@ -11,7 +11,7 @@ class ProductionSettingsTests(SimpleTestCase):
         self.assertFalse(settings.DEBUG)
         self.assertTrue(settings.SECURE_SSL_REDIRECT)
         self.assertTrue(settings.SESSION_COOKIE_SECURE and settings.CSRF_COOKIE_SECURE)
-        from topnotch import settings as base   # the test module swaps in a fast hasher
+        from topnotch import settings as base  # the test module swaps in a fast hasher
         self.assertEqual(base.PASSWORD_HASHERS[0], "django.contrib.auth.hashers.Argon2PasswordHasher")
         self.assertNotIn("django.contrib.admindocs", settings.INSTALLED_APPS)
 

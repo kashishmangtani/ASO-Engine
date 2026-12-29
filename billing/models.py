@@ -64,12 +64,12 @@ class Subscription(models.Model):
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["organisation", "status"])]
 
+    def __str__(self):
+        return f"{self.organisation_id} {self.plan_key} {self.status}"
+
     @property
     def is_live(self) -> bool:
         return self.status in self.LIVE
-
-    def __str__(self):
-        return f"{self.organisation_id} {self.plan_key} {self.status}"
 
 
 class SubscriptionCharge(models.Model):
@@ -83,6 +83,9 @@ class SubscriptionCharge(models.Model):
 
     class Meta:
         ordering = ["-paid_at"]
+
+    def __str__(self) -> str:
+        return f"{self.razorpay_payment_id} on subscription {self.subscription_id}"
 
 
 def live_subscription(organisation):

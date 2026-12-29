@@ -1,0 +1,31 @@
+# Lint (production readiness item 25). CI runs `ruff check .`; run it locally before committing.
+# A small, high-signal rule set on the Django code. The legacy FastAPI app (app/, except the scanner, which Django
+# uses) and the old service/ scripts are excluded because they are retired at the cutover.
+target-version = "py312"
+line-length = 120
+extend-exclude = ["app/[!a]*", "app/static/*", "service/*", "run_all.py", "*/migrations/*", "exports/*", "reports/*",
+                  "research_notes/*", "staticfiles/*", "design/*"]
+force-exclude = true
+
+[lint]
+select = [
+    "F",      # pyflakes: undefined names, unused imports and variables
+    "E9",     # syntax errors
+    "B",      # bugbear: likely bugs (mutable defaults, loop variables in closures, ...)
+    "S",      # bandit-style security checks (CI also runs Bandit)
+    "DJ",     # Django: null=True on text fields, raw SQL patterns, missing __str__ order, ...
+    "UP",     # newer-Python syntax where it is clearer
+    "I",      # import order
+]
+ignore = [
+    "S101",   # assert is fine in tests and in invariant checks
+    "S105", "S106",   # "hardcoded password": these rules fire on test fixtures and setting names
+    "B904",   # raise ... from err: not required everywhere
+    "DJ001",  # CharField null=True is used deliberately in a few migrations-era fields
+]
+
+[lint.per-file-ignores]
+"*/tests/*" = ["S", "B"]
+"tests/*" = ["S", "B"]
+"e2e/*" = ["S", "B"]
+"evals/*" = ["S311"]

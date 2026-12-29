@@ -2,8 +2,8 @@ import logging
 import re
 
 from django.conf import settings
-from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.contrib.auth.decorators import login_not_required
+from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 

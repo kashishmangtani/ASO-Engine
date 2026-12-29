@@ -24,7 +24,7 @@ class ThrottledAlertHandler(logging.Handler):
                 return
             from django.core.mail import mail_admins
             mail_admins(self._subject(record), self._body(record), fail_silently=True)
-        except Exception:  # noqa: BLE001 (an alert must never break the request that raised it)
+        except Exception:  # noqa: BLE001, S110 (an alert must never break the request that raised it)
             pass
 
     @staticmethod

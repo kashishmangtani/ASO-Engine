@@ -13,3 +13,7 @@ deploy/sites/*.caddy
 
 # Answers from real-model eval runs (python manage.py run_evals --real)
 evals/results/
+
+# coverage.py data and reports
+.coverage
+htmlcov/

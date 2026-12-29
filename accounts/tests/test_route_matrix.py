@@ -1,4 +1,10 @@
-"""Checklist item 3: every private route, called by ANOTHER customer, shows and changes nothing of yours.
+"""Every private route x every kind of visitor (checklist items 3 and 20).
+
+- Signed out: test_routes.py (every private route redirects to sign-in).
+- Another customer: AnotherCustomerMatrixTests below.
+- The owner: OwnerMatrixTests below, driven by the OWNER table, which must list every private route.
+
+Every private route, called by ANOTHER customer, shows and changes nothing of yours.
 
 Private pages are scoped to the signed-in person's organisation (no other organisation's IDs appear in any URL),
 so "user A can never read, edit or delete user B's data" is tested by signing in as Bob, calling every private
@@ -77,3 +83,63 @@ class AnotherCustomerMatrixTests(TestCase):
         self.assertTrue(Membership.objects.filter(user=self.alice, organisation=self.org_a).exists())
         self.assertTrue(ServiceProfile.objects.filter(organisation=self.org_a).exists())
         self.assertTrue(Order.objects.filter(pk=self.order.pk, email="alice-marker@a.example").exists())
+
+
+# What the signed-in owner gets from a plain GET of each private route: (status, text that must appear, or None).
+# Adding a private route fails test_every_private_route_is_in_the_owner_table until it is listed here.
+OWNER = {
+    "dashboard": (200, "Alpha Marker Clinic"),
+    "service_setup": (200, "Alpha Marker Clinic"),
+    "account_overview": (200, "Alpha Marker Clinic"),
+    "checkout": (302, None),                      # no plan chosen: back to pricing
+    "billing": (200, None),
+    "billing_cancel": (405, None),                # POST only
+    "account_data": (200, None),
+    "account_data_export": (405, None),           # POST only
+    "account_delete": (405, None),                # POST only
+    "account_email": (200, "alice-marker@a.example"),
+    "account_change_password": (200, None),
+    "account_set_password": (302, None),          # she already has a password: to "change password"
+    "account_reauthenticate": (200, None),
+    "account_request_reauthentication_code": (200, None),
+    "account_confirm_reauthentication_code": (302, None),   # no code requested yet
+    "mfa_index": (200, None),
+    "mfa_reauthenticate": (302, None),
+    "mfa_activate_totp": (200, None),
+    "mfa_deactivate_totp": (404, None),           # no authenticator app set up
+    "mfa_view_recovery_codes": (404, None),       # no codes yet
+    "mfa_generate_recovery_codes": (200, None),
+    "mfa_download_recovery_codes": (404, None),
+    "staff_ai_spend": (404, None),                # customers never see staff pages (staff: core/tests/test_ai_spend.py)
+}
+
+
+class OwnerMatrixTests(AnotherCustomerMatrixTests):
+    """Alice, signed in, on her own pages: each answers as the table says and shows her own details."""
+
+    def setUp(self):
+        super().setUp()
+        EmailAddress.objects.create(user=self.alice, email=self.alice.email, primary=True, verified=True)
+        self.client.logout()
+        self.client.force_login(self.alice)
+        self.assertEqual(self.client.post("/account/reauthenticate/", {"password": "pw-alice-matrix-123456"},
+                                          secure=True).status_code, 302)
+
+    def test_every_private_route_is_in_the_owner_table(self):
+        names = {name for name, _ in self.private_routes()}
+        self.assertEqual(sorted(names - OWNER.keys()), [], "add these routes to OWNER")
+        self.assertEqual(sorted(OWNER.keys() - names), [], "these OWNER entries no longer exist")
+
+    def test_owner_gets_what_the_table_says(self):
+        for name, route in self.private_routes():
+            status, text = OWNER[name]
+            response = self.client.get(route, secure=True)
+            self.assertEqual(response.status_code, status, f"GET {name}")
+            if response.status_code == 302:
+                self.assertFalse(response["Location"].startswith("/account/login/"), f"{name} signed her out")
+            if text:
+                self.assertIn(text, response.content.decode(), f"{name} should show {text!r}")
+
+    # The other-customer tests don't apply to the owner.
+    test_every_private_page_shows_bob_nothing_of_alice = None
+    test_every_private_action_changes_nothing_of_alice = None

@@ -36,7 +36,7 @@ def retry_delay(attempt: int) -> int:
     """Seconds before attempt number `attempt` + 1: 60, 120, 240, 480, 960 (capped), each +/- 25% so retries
     from many orders don't arrive at Claude at the same moment."""
     base = min(60 * 2 ** (attempt - 1), 960)
-    return int(base * random.uniform(0.75, 1.25))
+    return int(base * random.uniform(0.75, 1.25))  # noqa: S311 (retry jitter, not security)
 
 
 def _stale(now):

@@ -7,7 +7,7 @@ Security notes (rules 2, 3, 4, 8, 12, 19):
 - Subscription status changes only in the signed webhook (billing.webhooks), never here.
 """
 import logging
-from datetime import datetime, timezone as dt_timezone
+from datetime import UTC, datetime
 
 from django.conf import settings
 from django.contrib import messages
@@ -138,7 +138,7 @@ def _start_subscription(request, org, plan: str, period: str, currency: str, bac
         sub.save(update_fields=["status"])
         return redirect(f"{back}&error=payment")
     sub.razorpay_subscription_id, sub.short_url = sub_id, url
-    sub.checkout_expires_at = datetime.fromtimestamp(expires, tz=dt_timezone.utc)
+    sub.checkout_expires_at = datetime.fromtimestamp(expires, tz=UTC)
     sub.save(update_fields=["razorpay_subscription_id", "short_url", "checkout_expires_at"])
     record("checkout_started", request, request.user, product=plan, period=period, currency=currency)
     return redirect("billing")

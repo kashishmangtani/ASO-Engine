@@ -1,6 +1,8 @@
 # Staging: a full copy of the site on the same server, with TEST keys and its own database and Redis,
 # at https://staging.<domain>. Try every change here before it reaches customers (docs/18-deployment.md).
 #   docker compose -f docker-compose.staging.yml --env-file staging.env up -d --build
+# Run it from staging's OWN checkout (~/topnotch-staging), never production's: scripts/deploy.sh checks out the
+# commit being deployed, and production must not run that code.
 # The production stack must be running: staging joins its front network so the production Caddy can
 # reach it. Turn on the staging site in Caddy: copy sites/staging.caddy.example to sites/staging.caddy.
 name: topnotch-staging
@@ -9,7 +11,7 @@ x-app: &app
   build:
     context: ..
     dockerfile: deploy/Dockerfile
-  image: topnotch-web
+  image: topnotch-web-staging   # never production's tag: a staging build must not replace production's image
   env_file: staging.env
   read_only: true
   tmpfs: ["/tmp:size=64m,mode=1777"]

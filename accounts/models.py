@@ -98,5 +98,8 @@ class ServiceProfile(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    def __str__(self) -> str:
+        return f"Setup for organisation {self.organisation_id}"
+
     def competitor_list(self) -> list[str]:
         return [c.strip() for c in self.competitors.splitlines() if c.strip()]
