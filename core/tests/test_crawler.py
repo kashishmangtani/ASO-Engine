@@ -9,7 +9,7 @@ from unittest import mock
 import httpx2 as httpx
 from django.test import SimpleTestCase
 
-from app import auditor
+from core import auditor
 
 PUBLIC_IP = "93.184.216.34"
 DNS = {
@@ -53,7 +53,7 @@ def redirect(location):
     return httpx.Response(302, headers={"location": location})
 
 
-@mock.patch("app.auditor.socket.getaddrinfo", side_effect=fake_getaddrinfo)
+@mock.patch("core.auditor.socket.getaddrinfo", side_effect=fake_getaddrinfo)
 class CrawlerSafetyTests(SimpleTestCase):
     def get(self, url, network):
         with mock.patch.object(httpx.HTTPTransport, "handle_request", network), auditor._client(public=True) as c:

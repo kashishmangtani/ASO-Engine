@@ -11,8 +11,8 @@ import anthropic
 from django.conf import settings
 from django.utils import timezone
 
-from app import llm
-from app.auditor import audit as run_audit
+from core import llm
+from core.auditor import audit as run_audit
 
 from . import ai_breaker, ai_budget
 

@@ -8,8 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DEPLOY = ROOT / "deploy"
 
 # Code that runs in production: the Django project, its apps and the two shared modules it imports.
-SOURCES = [ROOT / "topnotch", ROOT / "core", ROOT / "accounts", ROOT / "billing",
-           ROOT / "app" / "llm.py", ROOT / "app" / "auditor.py"]
+SOURCES = [ROOT / "topnotch", ROOT / "core", ROOT / "accounts", ROOT / "billing"]
 READ = re.compile(r"""(?:getenv|environ\.get|_dollars|_seconds)\(\s*["']([A-Z][A-Z0-9_]+)["']|environ\[\s*["']([A-Z][A-Z0-9_]+)["']\]""")
 
 # Read by the code but deliberately not in deploy/.env.example, each for a stated reason.

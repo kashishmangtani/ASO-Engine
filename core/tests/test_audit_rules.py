@@ -4,7 +4,7 @@ Every check is tested on a page that passes, one that fails, and the boundary be
 by the real scanner with no network (evals/cases.scan)."""
 from django.test import SimpleTestCase
 
-from app import auditor
+from core import auditor
 from evals.cases import scan
 
 WORDS = "<p>" + "word " * 320 + "</p>"

@@ -108,7 +108,7 @@
 }
 
 /* Illustration: the "Missing" poster hero (a dark wall with a paper poster).
-   Used only by the poster hero; app/static/poster-hero.css mirrors these values
+   Used only by the poster hero; static/poster-hero.css mirrors these values
    and tests/test_landing.py keeps the two in sync. */
 :root {
   --poster-wall: #0B0F1A;         /* wall behind the poster */

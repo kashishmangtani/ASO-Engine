@@ -83,6 +83,4 @@ underneath. Public links to paid reports use 40–64 character random tokens (ru
 | `mfa_generate_recovery_codes` | `/account/2fa/recovery-codes/generate/` | GET, POST | self | password re-entry |
 | `mfa_download_recovery_codes` | `/account/2fa/recovery-codes/download/` | GET | self | password re-entry |
 
-## Legacy FastAPI app (`app/`)
-Not deployed. Its routes are protected by one shared admin login (`Depends(auth)`, `tests/test_security.py`) and go
-away at the Django cutover.
+The legacy FastAPI app (`app/`) was retired on 2026-12-26; every route is in the tables above.

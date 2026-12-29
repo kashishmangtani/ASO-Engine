@@ -7,8 +7,8 @@ from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from app.auditor import audit as run_audit
-from app.auditor import summarise as summarise_checks
+from core.auditor import audit as run_audit
+from core.auditor import summarise as summarise_checks
 
 from . import funnel, pricing
 from .forms import CheckForm, ContactForm

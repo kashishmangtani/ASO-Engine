@@ -43,7 +43,7 @@ class ReadyzTests(TestCase):
         self.assert_unavailable("ai_models")
 
     def test_never_calls_claude_and_only_answers_get(self):
-        with mock.patch("app.llm.structured") as claude:
+        with mock.patch("core.llm.structured") as claude:
             self.get()
         claude.assert_not_called()
         self.assertEqual(self.client.post("/readyz", secure=True).status_code, 405)

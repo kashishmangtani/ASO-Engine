@@ -11,8 +11,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from app import llm
-from core import ai_budget, report
+from core import ai_budget, llm, report
 from evals import cases, score
 
 RESULTS = Path(settings.BASE_DIR) / "evals" / "results"

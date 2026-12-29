@@ -65,19 +65,19 @@ class RunEvalsCommandTests(SimpleTestCase):
         return out.getvalue()
 
     def test_without_real_it_calls_nothing(self):
-        with mock.patch("app.llm.structured") as claude:
+        with mock.patch("core.llm.structured") as claude:
             output = self.run_command()
         claude.assert_not_called()
         self.assertIn("Scan only", output)
 
-    @mock.patch("app.llm.claude_enabled", return_value=True)
+    @mock.patch("core.llm.claude_enabled", return_value=True)
     def test_real_run_scores_and_stops_before_the_limit(self, _key):
         def answer(prompt, *args, on_usage=None, **kwargs):
             on_usage(6000, 3000)
             data = next(d for d in cases.load().values() if cases_prompt(d) == prompt)
             return reference.good_plan(data)
 
-        with mock.patch("app.llm.structured", side_effect=answer) as claude, \
+        with mock.patch("core.llm.structured", side_effect=answer) as claude, \
              mock.patch("core.management.commands.run_evals.RESULTS") as results:
             output = self.run_command("--real", "--max-usd", "0.02")
         self.assertIn("Stopped before", output)
@@ -85,9 +85,9 @@ class RunEvalsCommandTests(SimpleTestCase):
         self.assertLess(claude.call_count, 10)
         results.mkdir.assert_called_once()
 
-    @mock.patch("app.llm.claude_enabled", return_value=True)
+    @mock.patch("core.llm.claude_enabled", return_value=True)
     def test_a_failing_answer_fails_the_run(self, _key):
-        with mock.patch("app.llm.structured", return_value={"summary": "", "explanations": [], "priorities": []}), \
+        with mock.patch("core.llm.structured", return_value={"summary": "", "explanations": [], "priorities": []}), \
              mock.patch("core.management.commands.run_evals.RESULTS"):
             with self.assertRaises(CommandError):
                 self.run_command("--real")
