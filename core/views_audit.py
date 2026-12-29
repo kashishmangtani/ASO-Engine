@@ -11,6 +11,7 @@ import json
 import logging
 import re
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
@@ -73,6 +74,8 @@ def _order_or_404(token: str) -> Order:
 @require_http_methods(["GET", "POST"])
 @system_access_view("self-serve audit order: belongs to no organisation, reached by its token")
 def audit_order(request):
+    if not settings.PAYMENTS_ENABLED:      # online payment off: no orders are created
+        return redirect("/?where=contact#contact")
     if request.method == "GET":
         return render_with_currency(request, "audit/order.html", {
             "error": AUDIT_ERRORS.get(request.GET.get("error", ""), ""),

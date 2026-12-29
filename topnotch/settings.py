@@ -323,6 +323,9 @@ if IS_STAGING:
     STAGING_REAL_EMAIL_BACKEND, EMAIL_BACKEND = EMAIL_BACKEND, "topnotch.mail.StagingAllowListBackend"
 
 # Payments: Razorpay hosted Payment Links (no card data touches this server).
+# PAYMENTS_ENABLED=false runs the site with online payment off (e.g. before Razorpay KYC is approved): plans and
+# audits are booked through the contact form, checkout pages send visitors there, and Razorpay keys aren't needed.
+PAYMENTS_ENABLED = os.getenv("PAYMENTS_ENABLED", "true").strip().lower() in {"1", "true", "yes", "on"}
 RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "").strip()
 RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "").strip()
 RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
@@ -421,8 +424,11 @@ if IS_PRODUCTION:
         "DATABASE_URL (postgres://...)": bool(DATABASE_URL),
         "REDIS_URL (shared rate limits and background jobs)": bool(REDIS_URL),
         "TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY (CAPTCHA on public forms)": bool(TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY),
-        "RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET (paid audit checkout)": bool(RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET),
-        "RAZORPAY_WEBHOOK_SECRET (verifies payment webhooks)": bool(RAZORPAY_WEBHOOK_SECRET),
+        # Razorpay keys are needed only while online payment is on (PAYMENTS_ENABLED).
+        "RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET (paid audit checkout), or PAYMENTS_ENABLED=false":
+            not PAYMENTS_ENABLED or bool(RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET),
+        "RAZORPAY_WEBHOOK_SECRET (verifies payment webhooks), or PAYMENTS_ENABLED=false":
+            not PAYMENTS_ENABLED or bool(RAZORPAY_WEBHOOK_SECRET),
         "ANTHROPIC_API_KEY (paid audit fix plan)": bool(ANTHROPIC_API_KEY),
         "EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD and DEFAULT_FROM_EMAIL (account emails)":
             bool(EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD and os.getenv("DEFAULT_FROM_EMAIL", "").strip()),

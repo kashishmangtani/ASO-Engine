@@ -39,6 +39,7 @@ def environment(**options) -> Environment:
         agency_email=settings.AGENCY_EMAIL,
         turnstile_site_key=settings.TURNSTILE_SITE_KEY,
         is_staging=lambda: settings.IS_STAGING,     # read per page, so tests can switch it
+        payments_enabled=lambda: settings.PAYMENTS_ENABLED,     # per page too
         web_analytics_token=web_analytics_token,
         year=time.strftime("%Y"),
     )
