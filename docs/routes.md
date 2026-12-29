@@ -1,5 +1,7 @@
 # Route table (checklist item 3, rule 2)
 
+Who may use each route, role by role (visitor, member, owner, staff), is in `docs/access-inventory.md`.
+
 Every URL the Django app serves. **Sign-in is required by default:** Django's `LoginRequiredMiddleware` protects every
 view. A view is public only if it is marked `@login_not_required` (or allauth marks it) **and** listed in `PUBLIC` in
 `accounts/tests/test_routes.py`. Tests that enforce this table:

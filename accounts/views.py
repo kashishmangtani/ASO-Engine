@@ -19,7 +19,7 @@ from core.security import client_ip, verify_turnstile
 from .models import ServiceProfile
 from .personal_data import close_account, csv_zip, export
 from .signals import record
-from .tenancy import current_membership, organisation_ids
+from .tenancy import current_membership, organisation_ids, owned_organisation_ids
 
 HUMAN_CHECK_FAILED = "Please complete the verification and try again."
 
@@ -107,7 +107,7 @@ def account_data_export(request):
     if fmt not in EXPORT_FORMATS:                      # whitelist (rule 3)
         fmt = "json"
     record("data_exported", request, request.user, format=fmt)
-    data = export(request.user, organisation_ids(request.user))
+    data = export(request.user, organisation_ids(request.user), owned_organisation_ids(request.user))
     if fmt == "csv":
         response = HttpResponse(csv_zip(data), content_type="application/zip")
     else:

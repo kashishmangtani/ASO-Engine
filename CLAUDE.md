@@ -25,6 +25,7 @@ Every change must follow all 19 rules. Details, current status and how each is i
 
 ## Working conventions
 - No inline JavaScript (`onclick=` etc.) or inline `<script>` in templates: put behaviour in `static/app.js` via data attributes (the CSP blocks inline scripts).
+- Every new route goes in `docs/access-inventory.md` (who may use it, per role); a test enforces this.
 - New public route? Mark it `@login_not_required` deliberately, add it to `PUBLIC` in `accounts/tests/test_routes.py` and to `docs/routes.md`, with rate limiting and input validation, and add a test.
 - New staff route? Put it in `core/urls_staff.py` under `/staff/` (staff flag and 2FA required, audit-logged) and add it to `accounts/tests/test_route_matrix.py`.
 - Fetching a user-supplied URL? Always go through `core.auditor.audit(..., public=True)` or the same SSRF guard.
