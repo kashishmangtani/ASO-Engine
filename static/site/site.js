@@ -35,9 +35,25 @@
     const site = document.getElementById("hero-site").value.trim();
     const target = document.getElementById("check-website");
     if (site) target.value = site;
-    document.getElementById("check").scrollIntoView({ behavior: reduce.matches ? "auto" : "smooth" });
+    showCheckForm();
     (site ? document.getElementById("check-email") : target).focus({ preventScroll: true });
   });
+
+  /* "Free check" links: bring the form itself into view. On phones the section's intro sits above the form,
+     so jumping to the section top would leave the website box below the fold. */
+  const checkForm = document.querySelector("#check form");
+  function showCheckForm(smooth = !reduce.matches) {
+    checkForm?.scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "auto" });
+  }
+  if (checkForm) {
+    document.querySelectorAll('a[href="#check"]').forEach((a) => a.addEventListener("click", (e) => {
+      e.preventDefault();
+      document.querySelector("[data-nav]")?.classList.remove("open");
+      history.replaceState(null, "", "#check");
+      showCheckForm();
+    }));
+    if (location.hash === "#check") window.addEventListener("load", () => showCheckForm(false), { once: true });
+  }
 
   /* Pricing: USD / INR, starting from the currency the server chose (saved choice, else the visitor's country).
      Each button is also a ?cur= link: without JavaScript it reloads the page, and the server remembers the choice. */

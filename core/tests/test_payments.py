@@ -36,7 +36,7 @@ def sign(secret: str, message: bytes) -> str:
     return hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
 
 
-def link_response(order_amount=59900, currency="INR", link_id="plink_TestLink123"):
+def link_response(order_amount=109900, currency="INR", link_id="plink_TestLink123"):
     r = mock.Mock(status_code=200)
     r.json.return_value = {"id": link_id, "short_url": "https://rzp.io/i/AbC123",
                            "amount": order_amount, "currency": currency, "status": "created"}
@@ -54,7 +54,7 @@ class Base(TestCase):
         return self.client.post(path, data, secure=True, **kw)
 
     def make_order(self, **kw):
-        defaults = {"email": "a@example.com", "website": "example.com", "currency": "INR", "amount": 59900,
+        defaults = {"email": "a@example.com", "website": "example.com", "currency": "INR", "amount": 109900,
                     "razorpay_link_id": "plink_TestLink123", "razorpay_link_url": "https://rzp.io/i/AbC123"}
         return Order.objects.create(**{**defaults, **kw})
 
@@ -155,6 +155,7 @@ class PricingTests(Base):
 
     def test_plans_are_done_for_you_with_contents_from_one_place(self):
         html = self.get("/", HTTP_CF_IPCOUNTRY="US").content.decode()
+        html = html.replace("<b>", "").replace("</b>", "")      # the leading number of each line is bold
         for key, c in pricing.PLAN_CONTENTS.items():
             includes = pricing.plan_includes(key)
             self.assertIn(f"{c['keywords_per_week']} Google keywords tracked every week", includes)
@@ -200,10 +201,10 @@ class CheckoutTests(Base):
     def test_order_amount_is_set_by_server_not_request(self, post, _captcha):
         r = self.post("/audit", {**ORDER_FORM, "amount": "1", "currency": "INR"})
         order = Order.objects.get()
-        self.assertEqual((order.amount, order.currency, order.status), (59900, "INR", "pending"))
+        self.assertEqual((order.amount, order.currency, order.status), (109900, "INR", "pending"))
         self.assertRedirects(r, f"/audit/pay/{order.token}", fetch_redirect_response=False)
         sent = post.call_args.kwargs["json"]
-        self.assertEqual((sent["amount"], sent["currency"], sent["reference_id"]), (59900, "INR", order.reference))
+        self.assertEqual((sent["amount"], sent["currency"], sent["reference_id"]), (109900, "INR", order.reference))
         self.assertFalse(sent["accept_partial"])
         self.assertTrue(sent["callback_url"].startswith("https://testserver/audit/callback"))
         self.assertTrue(post.call_args.args[0].startswith("https://"))

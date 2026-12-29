@@ -36,6 +36,11 @@ def pricing_context(request) -> tuple[dict, bool]:
     """Prices for the marketing pages: both currencies, with the one to show first (saved choice, else country)."""
     currency, chosen_now = pricing.resolve_currency(request)
     return {
+        # The audit order page (audit/order.html and _currency_switch.html) uses these four.
+        "currency": currency,
+        "currencies": pricing.CURRENCIES,
+        "symbols": pricing.SYMBOLS,
+        "audit": pricing.audit_price(currency),
         "cur": currency.lower(),
         "site": pricing.site_prices(),
         "gst_on": settings.GST_ENABLED,
@@ -47,7 +52,7 @@ def render_with_currency(request, template: str, context: dict):
     prices, chosen_now = pricing_context(request)
     response = render(request, template, {**prices, **context})
     if chosen_now:
-        pricing.remember_currency(response, prices["cur"].upper())
+        pricing.remember_currency(response, prices["currency"])
     return response
 
 
