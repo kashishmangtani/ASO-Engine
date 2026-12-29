@@ -110,6 +110,12 @@ OWNER = {
     "mfa_view_recovery_codes": (404, None),       # no codes yet
     "mfa_generate_recovery_codes": (200, None),
     "mfa_download_recovery_codes": (404, None),
+    "staff_overview": (404, None),                # staff: core/tests/test_staff_admin.py
+    "staff_customers": (404, None),
+    "staff_orders": (404, None),
+    "staff_leads": (404, None),
+    "staff_security": (404, None),
+    "staff_settings": (404, None),
     "staff_ai_spend": (404, None),                # customers never see staff pages (staff: core/tests/test_ai_spend.py)
     "staff_funnel": (404, None),                  # customers never see staff pages (staff: core/tests/test_funnel.py)
     "staff_calls": (404, None),                   # staff: core/tests/test_calls.py

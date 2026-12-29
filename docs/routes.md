@@ -67,6 +67,12 @@ underneath. Public links to paid reports use 40–64 character random tokens (ru
 | `checkout` | `/app/checkout/` | GET, POST | owner of own organisation | 10/hour per user |
 | `service_setup` | `/app/setup/` | GET, POST | owner of own organisation | |
 | `billing` | `/account/billing/` | GET | own organisation | |
+| `staff_overview` | `/staff/` | GET | staff only (others get 404); the admin home: counts of customers, active customers, plans, paid audits, leads, calls, AI spend and security events | staff 2FA; noindex; robots.txt disallow; each view audit-logged |
+| `staff_customers` | `/staff/customers/` | GET | staff only; every company and customer account with plan, 2FA status and last sign-in (newest 200; search validated by regex) | staff 2FA; noindex; robots.txt disallow; each view audit-logged |
+| `staff_orders` | `/staff/orders/` | GET | staff only; audit orders and plan subscriptions across organisations (status filter whitelisted) | staff 2FA; noindex; robots.txt disallow; each view audit-logged |
+| `staff_leads` | `/staff/leads/` | GET | staff only; free-check and contact-form leads (source filter whitelisted, search validated by regex) | staff 2FA; noindex; robots.txt disallow; each view audit-logged |
+| `staff_security` | `/staff/security/` | GET | staff only; the security (audit) log, filter limited to actions that exist | staff 2FA; noindex; robots.txt disallow; each view audit-logged |
+| `staff_settings` | `/staff/settings/` | GET | staff only; read-only view of the running settings; secrets show only whether they are set | staff 2FA; noindex; robots.txt disallow; each view audit-logged |
 | `staff_ai_spend` | `/staff/ai-spend/` | GET | staff only (others get 404); shows every organisation's AI spend | staff 2FA; noindex; robots.txt disallow; each view audit-logged |
 | `staff_funnel` | `/staff/funnel/` | GET | staff only (others get 404); anonymous sales-funnel counts | staff 2FA; noindex; robots.txt disallow; each view audit-logged |
 | `staff_calls` | `/staff/calls/` | GET | staff only (others get 404); discovery calls with the caller's details | staff 2FA; noindex; robots.txt disallow; each view audit-logged |

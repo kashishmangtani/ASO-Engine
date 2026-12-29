@@ -1,0 +1,31 @@
+{% macro kpi(label, value, note="", href="", tone="") -%}
+<div class="kpi{% if tone %} kpi--{{ tone }}{% endif %}">
+  <p class="kpi-label">{{ label }}</p>
+  <p class="kpi-value">{{ value }}</p>
+  {% if note %}<p class="kpi-note">{{ note }}</p>{% endif %}
+  {% if href %}<a class="kpi-link" href="{{ href }}">Open<span class="visually-hidden"> {{ label }}</span></a>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro when(dt) -%}
+{% if dt %}<span class="num">{{ dt|localtime_format }}</span>{% else %}<span class="muted">-</span>{% endif %}
+{%- endmacro %}
+
+{% macro search(q, placeholder, extra={}) -%}
+<form class="staff-filter" method="get" role="search">
+  {% for name, value in extra.items() %}{% if value %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
+  <label class="visually-hidden" for="q">{{ placeholder }}</label>
+  <input id="q" name="q" type="search" value="{{ q }}" maxlength="100" placeholder="{{ placeholder }}">
+  <button class="btn btn--line btn--sm" type="submit">Search</button>
+  {% if q %}<a class="staff-clear" href="?">Clear</a>{% endif %}
+</form>
+{%- endmacro %}
+
+{% macro chips(param, current, options, all_label="All", keep={}) -%}
+<nav class="staff-chips" aria-label="Filter">
+  <a href="?{% for k, v in keep.items() if v %}{{ k }}={{ v|urlencode }}&amp;{% endfor %}"{% if not current %} aria-current="true"{% endif %}>{{ all_label }}</a>
+  {% for value, label in options %}<a href="?{{ param }}={{ value|urlencode }}{% for k, v in keep.items() if v %}&amp;{{ k }}={{ v|urlencode }}{% endfor %}"{% if current == value %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+{%- endmacro %}
+
+{% macro empty(text) -%}<p class="staff-empty">{{ text }}</p>{%- endmacro %}

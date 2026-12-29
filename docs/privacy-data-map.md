@@ -25,6 +25,13 @@ keeps the retention periods and export sections below in step with the code.
 | Server logs | Docker log files on the server | Request path (no query string), status, IP address; emails and tokens scrubbed | Rotated at 5 files of 10 MB per service (usually days to weeks) | Rotation |
 | Backups | Cloudflare R2, encrypted | A full copy of the database | Daily copies 30 days (`BACKUP_RETENTION_DAYS`); hourly copies 48 hours | Automatic expiry |
 
+## Who on our side can see it
+
+Only our team (`is_staff` accounts with 2FA), through the read-only `/staff/` pages (`docs/routes.md`): companies and
+customer accounts with last sign-in and 2FA status, orders and plans, leads, discovery calls, AI spending and the
+security log. Every staff page view is itself recorded in the security log. The pages change nothing except a call's
+outcome and follow-up, and never show secret values. Customers never see another company's data (row-level security).
+
 ## Who else holds data (processors)
 
 | Service | What it gets | Kept by them |

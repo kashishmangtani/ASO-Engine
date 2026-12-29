@@ -76,6 +76,12 @@ provider signature.
 | `mfa_view_recovery_codes` | `/account/2fa/recovery-codes/` | GET | sign in | yes | yes | yes |
 | `mfa_generate_recovery_codes` | `/account/2fa/recovery-codes/generate/` | GET, POST | sign in | yes | yes | yes |
 | `mfa_download_recovery_codes` | `/account/2fa/recovery-codes/download/` | GET | sign in | yes | yes | yes |
+| `staff_overview` | `/staff/` | GET | sign in | 404 | 404 | yes |
+| `staff_customers` | `/staff/customers/` | GET | sign in | 404 | 404 | yes |
+| `staff_orders` | `/staff/orders/` | GET | sign in | 404 | 404 | yes |
+| `staff_leads` | `/staff/leads/` | GET | sign in | 404 | 404 | yes |
+| `staff_security` | `/staff/security/` | GET | sign in | 404 | 404 | yes |
+| `staff_settings` | `/staff/settings/` | GET | sign in | 404 | 404 | yes |
 | `staff_ai_spend` | `/staff/ai-spend/` | GET | sign in | 404 | 404 | yes |
 | `staff_funnel` | `/staff/funnel/` | GET | sign in | 404 | 404 | yes |
 | `staff_calls` | `/staff/calls/` | GET | sign in | 404 | 404 | yes |

@@ -38,6 +38,7 @@ ALLOWED_SYSTEM_ACCESS = {
     ("core/tasks.py", "background report job: finds the paid order by the id our own code queued"),
     ("accounts/personal_data.py", "personal data: orders bought with the person's own verified email"),
     ("core/views_staff.py", "staff ai spend page: totals across organisations, staff with 2FA only"),
+    ("core/views_staff.py", "staff admin pages: read-only lists across organisations, staff with 2FA only"),
     ("core/management/commands/seed_staging.py", "seed_staging: fake data on staging"),
     ("core/management/commands/seed_pentest.py", "seed_pentest: test accounts on staging"),
 }
