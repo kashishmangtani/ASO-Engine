@@ -1,0 +1,35 @@
+{% extends "staff/_base.html" %}
+{% from "staff/_macros.html" import when, chips, empty %}
+{% set section = "orders" %}
+{% block title %}Orders and plans{% endblock %}
+{% block heading %}Orders and plans{% endblock %}
+{% block lede %}<p class="lede">One-off audits and monthly plans, newest first. Amounts include GST where it applies.</p>{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head"><h2>Audit orders <span class="count">{{ orders|length }}</span></h2>{{ chips("status", status, statuses) }}</div>
+  {% if orders %}<div class="table-scroll"><table class="staff-table">
+    <tr><th>Reference</th><th>Product</th><th>Customer</th><th class="num">Amount</th><th>Status</th><th>Report</th><th>Ordered</th><th>Paid</th></tr>
+    {% for o in orders %}
+    <tr><td><span class="num">{{ o.reference }}</span></td><td>{{ o.get_product_display() }}</td>
+      <td>{{ o.email }}{% if o.organisation %}<br><span class="muted">{{ o.organisation.name }}</span>{% endif %}{% if o.website %}<br><span class="muted">{{ o.website }}</span>{% endif %}</td>
+      <td class="num">{{ money(o.amount, o.currency) }}</td>
+      <td><span class="badge {{ {'paid': 'badge--good', 'rejected': 'badge--bad'}.get(o.status, 'badge--warn') }}">{{ o.get_status_display() }}</span></td>
+      <td>{% if o.report_emailed_at %}<span class="badge badge--good">Sent</span>{% elif o.report_error %}<span class="badge badge--bad">{{ o.report_error }}</span>{% elif o.report_status %}{{ o.report_status }}{% else %}<span class="muted">-</span>{% endif %}</td>
+      <td>{{ when(o.created_at) }}</td><td>{{ when(o.paid_at) }}</td></tr>
+    {% endfor %}</table></div>
+  {% else %}{{ empty("No orders yet.") }}{% endif %}
+</section>
+
+<section class="panel">
+  <h2>Plans (subscriptions) <span class="count">{{ subscriptions|length }}</span></h2>
+  {% if subscriptions %}<div class="table-scroll"><table class="staff-table">
+    <tr><th>Company</th><th>Plan</th><th class="num">Per billing cycle</th><th>Status</th><th>Renews or ends</th><th>Started</th></tr>
+    {% for s in subscriptions %}
+    <tr><td>{{ s.organisation.name }}</td><td>{{ s.plan_key|capitalize }} <span class="muted">{{ s.period|replace("_", "-") }}</span></td>
+      <td class="num">{{ money(s.amount, s.currency) }}</td>
+      <td><span class="badge {{ 'badge--good' if s.status in ('active', 'authenticated') else ('badge--warn' if s.status in ('pending', 'created') else 'badge--bad') }}">{{ s.status }}</span>{% if s.cancel_at_period_end %} <span class="badge badge--warn">cancels at period end</span>{% endif %}</td>
+      <td>{{ when(s.current_end) }}</td><td>{{ when(s.created_at) }}</td></tr>
+    {% endfor %}</table></div>
+  {% else %}{{ empty("No plans yet. Online payment is switched off, so new plans are set up by hand after a call.") }}{% endif %}
+</section>
+{% endblock %}

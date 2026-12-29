@@ -1,0 +1,29 @@
+{% extends "staff/_base.html" %}
+{% from "staff/_macros.html" import when, empty %}
+{% set section = "security" %}
+{% block title %}Security log{% endblock %}
+{% block heading %}Security log{% endblock %}
+{% block lede %}<p class="lede">Sign-ins, failed sign-ins, password and two-factor changes, and every page staff open here. Kept for the retention period.</p>{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>Last 7 days</h2>
+  {% if counts %}<nav class="staff-chips" aria-label="Filter by action">
+    <a href="?"{% if not action %} aria-current="true"{% endif %}>All</a>
+    {% for c in counts %}<a href="?action={{ c.action|urlencode }}"{% if action == c.action %} aria-current="true"{% endif %}{% if c.action in watch %} class="chip--warn"{% endif %}>{{ c.action }} <span class="count">{{ c.n }}</span></a>{% endfor %}
+  </nav>{% else %}{{ empty("Nothing in the last 7 days.") }}{% endif %}
+</section>
+<section class="panel">
+  <h2>{{ action or "All events" }} <span class="count">{{ entries|length }}</span></h2>
+  {% if entries %}<div class="table-scroll"><table class="staff-table">
+    <tr><th>When</th><th>Action</th><th>Who</th><th>IP address</th><th>Details</th></tr>
+    {% for e in entries %}
+    <tr><td>{{ when(e.created_at) }}</td>
+      <td><span class="badge{% if e.action in watch %} badge--warn{% endif %}">{{ e.action }}</span></td>
+      <td>{{ e.actor.email if e.actor else "-" }}</td>
+      <td class="num">{{ e.ip or "-" }}</td>
+      <td class="muted">{% for k, v in e.detail.items() %}{{ k }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>
+    {% endfor %}</table></div>
+  {% else %}{{ empty("No events.") }}{% endif %}
+  <p class="staff-foot">Showing the newest 200.</p>
+</section>
+{% endblock %}

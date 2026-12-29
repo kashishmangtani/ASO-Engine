@@ -1,0 +1,25 @@
+{% extends "staff/_base.html" %}
+{% from "staff/_macros.html" import when, chips, search, empty %}
+{% set section = "leads" %}
+{% block title %}Leads{% endblock %}
+{% block heading %}Leads{% endblock %}
+{% block lede %}<p class="lede">Everyone who ran the free check or wrote through the contact form. Kept for the retention period, then deleted automatically.</p>{% endblock %}
+{% block actions %}{{ search(q, "Search email, name or website", {"source": source}) }}{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head"><h2>Leads <span class="count">{{ leads|length }}</span></h2>{{ chips("source", source, sources.items(), keep={"q": q}) }}</div>
+  {% if leads %}<div class="table-scroll"><table class="staff-table">
+    <tr><th>When</th><th>Who</th><th>Source</th><th>Website</th><th class="num">Score</th><th>Message</th><th>Status</th></tr>
+    {% for l in leads %}
+    <tr><td>{{ when(l.created_at) }}</td>
+      <td><b>{{ l.name or "-" }}</b><br><span class="muted">{{ l.email }}</span></td>
+      <td>{{ sources.get(l.source, l.source) }}</td>
+      <td>{% if l.website %}<span class="muted">{{ l.website }}</span>{% else %}<span class="muted">-</span>{% endif %}</td>
+      <td class="num">{% if l.score is not none %}<b>{{ l.score }}</b>/100{% else %}-{% endif %}</td>
+      <td class="msg-cell">{{ l.message|truncate(220) if l.message else "" }}</td>
+      <td><span class="badge">{{ l.get_status_display() }}</span></td></tr>
+    {% endfor %}</table></div>
+  {% else %}{{ empty("No leads match." if q or source else "No leads yet.") }}{% endif %}
+  <p class="staff-foot">Showing the newest 200.</p>
+</section>
+{% endblock %}
