@@ -39,7 +39,7 @@ PLAN_CONTENTS = {
 PLANS = (
     {
         "key": "starter", "name": "Starter", "featured": False, "contact_sales": False,
-        "tagline": "For one business that wants to be found by AI assistants.",
+        "tagline": "For one business getting started.",
         "prices": {
             USD: {MONTHLY: 1499, HALF_YEARLY: 1399, YEARLY: 1299},
             INR: {MONTHLY: 149900, HALF_YEARLY: 139900, YEARLY: 129900},
@@ -47,7 +47,7 @@ PLANS = (
     },
     {
         "key": "pro", "name": "Pro", "featured": True, "contact_sales": False,
-        "tagline": "For growing businesses that compete hard for AI recommendations.",
+        "tagline": "For businesses with strong competition.",
         "prices": {
             USD: {MONTHLY: 2999, HALF_YEARLY: 2699, YEARLY: 2399},
             INR: {MONTHLY: 279900, HALF_YEARLY: 249900, YEARLY: 224900},
@@ -55,7 +55,7 @@ PLANS = (
     },
     {
         "key": "enterprise", "name": "Enterprise", "featured": False, "contact_sales": True,
-        "tagline": "For agencies, chains and multi-brand teams.",
+        "tagline": "For chains, agencies and brands.",
         "prices": {
             USD: {MONTHLY: 7999, HALF_YEARLY: 7199, YEARLY: 6399},
             INR: {MONTHLY: 749900, HALF_YEARLY: 674900, YEARLY: 599900},
@@ -63,8 +63,37 @@ PLANS = (
     },
 )
 
-# The one-off website audit: the only thing sold at checkout in this release.
-AUDIT_PRICE = {USD: 650, INR: 59900}
+# The one-off website audit (self-serve, no account needed). Owner-confirmed price, 2026-12-28.
+AUDIT_PRICE = {USD: 1099, INR: 109900}
+
+# Add-ons to a plan, priced by plan size (owner-confirmed 2026-12-28). Shown on the site; agreed and invoiced with
+# the client until they are sold at checkout.
+ADDONS = {
+    "aio": {
+        "code": "AIO", "name": "Google AI Overviews",
+        "tagline": "Get named in the AI answer Google shows above the search results, and in AI Mode.",
+        "prices": {"starter": {USD: 999, INR: 89900}, "pro": {USD: 1999, INR: 189900},
+                   "enterprise": {USD: 3999, INR: 399900}},
+        "includes": [
+            "We find which of your keywords show an AI Overview",
+            "We check weekly whether the AI Overview names you or a competitor",
+            "We rework your pages and Google Business Profile so Google's AI can cite them",
+            "AI Overview appearances from your Google Search Console, in your monthly report",
+        ],
+    },
+    "aso": {
+        "code": "ASO", "name": "App Store and Google Play",
+        "tagline": "For businesses with an app: rank higher when people search the app stores.",
+        "prices": {"starter": {USD: 1499, INR: 149900}, "pro": {USD: 2999, INR: 299900},
+                   "enterprise": {USD: 5999, INR: 599900}},
+        "includes": [
+            "App store keyword list researched for you (Enterprise: up to 3 apps)",
+            "App name, subtitle and description rewritten for those keywords",
+            "Replies to your app reviews, and rating and crash-rate monitoring",
+            "Your app's ranking for each keyword, in your monthly report",
+        ],
+    },
+}
 
 # The AI Search Audit: a one-off done-for-you project, ending in a 45-minute growth-plan session.
 # Prices confirmed by the owner (2026-12-19). Booked through the contact form until its checkout is built.
@@ -75,11 +104,12 @@ SEARCH_AUDIT = {
     "session_minutes": 45,
 }
 
-# Plan values the contact form accepts (rule 3): each plan and period, plus the AI Search Audit.
-PLAN_NAMES = frozenset(
+# Plan values the contact form accepts (rule 3): each plan and period, plus the AI Search Audit. In display order.
+PLAN_CHOICES = tuple(
     [SEARCH_AUDIT["name"]]
     + [f"{plan['name']} – {period['label']}" for plan in PLANS for period in PERIODS]
 )
+PLAN_NAMES = frozenset(PLAN_CHOICES)
 
 
 def format_money(minor: int, currency: str) -> str:
@@ -225,3 +255,36 @@ def resolve_currency(request) -> tuple[str, bool]:
 def remember_currency(response, currency: str) -> None:
     response.set_cookie("cur", currency, max_age=60 * 60 * 24 * 365, samesite="Lax",
                         secure=settings.IS_PRODUCTION, httponly=True)
+
+
+def _both(amounts: dict) -> dict:
+    """{"usd": "$14.99", "inr": "₹1,499"}: both currencies, so the page can switch without a reload."""
+    return {c.lower(): format_money(amounts[c], c) for c in CURRENCIES}
+
+
+def site_prices() -> dict:
+    """Every price and plan detail the marketing pages show, in both currencies, from the constants above."""
+    plans = {}
+    for plan in PLANS:
+        periods = []
+        for period in PERIODS:
+            per_month = {c: plan["prices"][c][period["key"]] for c in CURRENCIES}
+            periods.append({
+                **period,
+                "price": _both(per_month),
+                "billed": _both({c: per_month[c] * period["months"] for c in CURRENCIES}),
+                "savings": {c.lower(): savings_percent(per_month[c], plan["prices"][c][MONTHLY]) for c in CURRENCIES},
+                "plan_value": f"{plan['name']} – {period['label']}",
+            })
+        plans[plan["key"]] = {**plan, "periods": periods, "includes": plan_includes(plan["key"]),
+                              "contents": PLAN_CONTENTS[plan["key"]]}
+    addons = {key: {**a, "tiers": [{"plan": PLANS_BY_KEY[k]["name"], "price": _both(v)} for k, v in a["prices"].items()]}
+              for key, a in ADDONS.items()}
+    return {
+        "plans": plans,
+        "plan_order": [p["key"] for p in PLANS],
+        "addons": addons,
+        "search_audit": {**SEARCH_AUDIT, "price_both": _both(SEARCH_AUDIT["price"])},
+        "audit": {"price_both": _both(AUDIT_PRICE)},
+        "plan_choices": PLAN_CHOICES,
+    }
