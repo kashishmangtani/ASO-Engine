@@ -6,6 +6,7 @@ your own computer. In production the app refuses to start without its secrets (s
 """
 import os
 
+from celery.schedules import crontab
 from csp.constants import NONE, SELF
 from django.core.exceptions import ImproperlyConfigured
 
@@ -15,6 +16,12 @@ load_dotenv()
 
 APP_ENV = os.getenv("APP_ENV", "production").strip().lower()
 IS_PRODUCTION = APP_ENV == "production"
+# Which copy of the production stack this is. Staging runs APP_ENV=production (same security settings) plus
+# SITE_ENVIRONMENT=staging: a banner on every page, noindex everywhere, and an email allow-list (topnotch/mail.py).
+SITE_ENVIRONMENT = os.getenv("SITE_ENVIRONMENT", "production").strip().lower()
+if SITE_ENVIRONMENT not in {"production", "staging"}:
+    raise ImproperlyConfigured("SITE_ENVIRONMENT must be production or staging")
+IS_STAGING = SITE_ENVIRONMENT == "staging"
 DEBUG = APP_ENV == "development"
 
 # ------------------------------------------------------------------ secrets and hosts
@@ -268,6 +275,10 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "").strip() or f"{AGENCY_NA
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 EMAIL_BACKEND = ("django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST
                  else "django.core.mail.backends.console.EmailBackend")  # local: emails print to the console
+# Staging: only addresses or "@domains" on this list receive email; everything else is dropped (topnotch/mail.py).
+STAGING_EMAIL_ALLOWLIST = [a.lower() for a in env_list("STAGING_EMAIL_ALLOWLIST")]
+if IS_STAGING:
+    STAGING_REAL_EMAIL_BACKEND, EMAIL_BACKEND = EMAIL_BACKEND, "topnotch.mail.StagingAllowListBackend"
 
 # Payments: Razorpay hosted Payment Links (no card data touches this server).
 RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "").strip()
@@ -300,6 +311,13 @@ CELERY_TASK_SOFT_TIME_LIMIT = 540            # seconds; the report job finishes 
 CELERY_TASK_TIME_LIMIT = 600
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 3600}
+# Scheduled jobs, run by the worker's embedded beat (docker-compose.yml): no cron entry on the server.
+# Backups and the restore drill run in the scheduler service instead (deploy/backup/schedule.sh).
+CELERY_TIMEZONE = "UTC"
+CELERY_BEAT_SCHEDULE = {
+    "nightly-data-clean-up": {"task": "core.tasks.purge_old_data", "schedule": crontab(hour=3, minute=15)},
+    "worker-heartbeat": {"task": "core.tasks.worker_heartbeat", "schedule": 60.0},   # read by /readyz
+}
 # Public address used in emails (the first allowed host).
 SITE_URL = f"https://{ALLOWED_HOSTS[0]}" if IS_PRODUCTION and ALLOWED_HOSTS else "http://localhost:8000"
 

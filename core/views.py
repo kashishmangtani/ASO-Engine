@@ -142,7 +142,8 @@ def legal_page(request, page: str):
 @login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
 def robots_txt(request):
-    return HttpResponse(ROBOTS_TXT, content_type="text/plain")
+    body = "User-agent: *\nDisallow: /\n" if settings.IS_STAGING else ROBOTS_TXT
+    return HttpResponse(body, content_type="text/plain")
 
 
 @login_not_required     # public on purpose (rule 2): listed in docs/routes.md
@@ -163,6 +164,24 @@ def healthz(request):
             raise RuntimeError("cache did not return the value just written")
     except Exception as e:  # noqa: BLE001 (any failure means "not healthy")
         log.error("Health check failed: %s", type(e).__name__)
+        return HttpResponse("unavailable", status=503, content_type="text/plain")
+    return HttpResponse("ok", content_type="text/plain")
+
+
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
+@require_GET
+def readyz(request):
+    """For the uptime monitor: database, cache, migrations, background worker and AI models (core/health.py).
+
+    Answers only "ok" or "unavailable"; which part failed goes to the log (and an alert email). Rate limited.
+    """
+    limited = limit(request, "readyz", "60/m", method="GET")
+    if limited:
+        return limited
+    from . import health
+    found = health.problems()
+    if found:
+        log.error("Readiness check failed: %s", ", ".join(found))
         return HttpResponse("unavailable", status=503, content_type="text/plain")
     return HttpResponse("ok", content_type="text/plain")
 

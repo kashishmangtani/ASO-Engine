@@ -34,6 +34,7 @@ underneath. Public links to paid reports use 40–64 character random tokens (ru
 | `razorpay_webhook` | `/webhooks/razorpay` | POST | Razorpay signature, idempotent event IDs, CSRF-exempt | 300/minute |
 | `robots_txt` | `/robots.txt` | GET | — | — |
 | `healthz` | `/healthz` | GET | answers only "ok" or "unavailable" | — |
+| `readyz` | `/readyz` | GET | answers only "ok" or "unavailable"; never calls Claude | 60/minute per IP |
 
 ## Public sign-in steps (allauth; our CAPTCHA wrapper on the forms people type into)
 

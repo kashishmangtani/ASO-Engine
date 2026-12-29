@@ -23,9 +23,16 @@ case "$1" in
 esac
 """
 DOCKER = """#!/bin/sh
-current="$(cat "$STATE/current")"
+current="$(cat "$STATE/image")"          # the release the local tag points at
+case "$1" in
+  pull) sha="${3##*:sha-}"
+        case " $NO_IMAGE " in *" $sha "*) exit 1 ;; esac
+        echo "pull $sha" >> "$STATE/log"; exit 0 ;;
+  tag)  sha="${2##*:sha-}"; echo "$sha" > "$STATE/image"; echo "tag $sha $3" >> "$STATE/log"; exit 0 ;;
+esac
 case "$*" in
-  *" up "*) echo "up $current $3 $5" >> "$STATE/log" ;;
+  *" up "*) case "$*" in *--build*) how=build; echo "$(cat "$STATE/current")" > "$STATE/image" ;; *) how=release ;; esac
+            echo "up $(cat "$STATE/image") $how $3 $5" >> "$STATE/log" ;;
   *" ps "*) case " $UNHEALTHY " in *" $current "*) echo starting ;; *) echo healthy ;; esac ;;
   *"logs"*) : ;;
   *"post_deploy_check.py"*) echo "check $current" >> "$STATE/log"
@@ -48,14 +55,16 @@ def run(tmp_path):
     (repo / "deploy" / ".env").write_text("DOMAIN=site.example\n")
     (repo / "deploy" / "staging.env").write_text("DOMAIN=staging.site.example\n")
     (state / "current").write_text(OLD)
+    (state / "image").write_text(OLD)
     for name, body in (("git", GIT), ("docker", DOCKER)):
         (bin_dir / name).write_text(body, newline="\n")
         (bin_dir / name).chmod(0o755)
 
-    def go(previous=OLD, unhealthy="", failing="", target=None, allowed_branch=None):
+    def go(previous=OLD, unhealthy="", failing="", target=None, allowed_branch=None, no_image=""):
         env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "STATE": str(state),
                "PREVIOUS_SHA": previous, "UNHEALTHY": unhealthy, "FAILING": failing, "SSH_ORIGINAL_COMMAND": NEW,
-               "ALLOWED_BRANCH": allowed_branch or ("dev" if target == "staging" else "main")}
+               "ALLOWED_BRANCH": allowed_branch or ("dev" if target == "staging" else "main"),
+               "NO_IMAGE": no_image}
         env.pop("DEPLOY_TARGET", None)
         if target:
             env["DEPLOY_TARGET"] = target
@@ -65,20 +74,22 @@ def run(tmp_path):
         done = subprocess.run([SH, str(repo / "scripts" / "deploy.sh")], env=env, capture_output=True, text=True,
                               timeout=60)
         log = (state / "log").read_text().splitlines() if (state / "log").exists() else []
-        return done.returncode, log, (state / "current").read_text().strip()
+        return done.returncode, log, (state / "image").read_text().strip()
     return go
 
 
 def test_a_good_deploy_stays_live(run):
     code, log, live = run()
     assert (code, live) == (0, NEW)
-    assert log == ["fetch main", f"checkout {NEW}", f"up {NEW} docker-compose.yml .env", f"check {NEW}"]
+    assert log == ["fetch main", f"pull {NEW}", f"tag {NEW} topnotch-web", f"checkout {NEW}",
+                   f"up {NEW} release docker-compose.yml .env", f"check {NEW}"]
 
 
 def test_failed_checks_roll_back_and_alert(run):
     code, log, live = run(failing=NEW)
     assert (code, live) == (5, OLD)
-    assert log[-4:] == [f"checkout {OLD}", f"up {OLD} docker-compose.yml .env", f"check {OLD}",
+    assert log[-6:] == [f"checkout {OLD}", f"pull {OLD}", f"tag {OLD} topnotch-web",
+                        f"up {OLD} release docker-compose.yml .env", f"check {OLD}",
                         f"alert --failed {NEW} --restored {OLD} --reason checks"]
 
 
@@ -111,7 +122,8 @@ def test_refuses_anything_but_a_commit_id(run, tmp_path):
 def test_staging_deploys_dev_with_its_own_compose_and_env_files(run):
     code, log, live = run(target="staging")
     assert (code, live) == (0, NEW)
-    assert log == ["fetch dev", f"checkout {NEW}", f"up {NEW} docker-compose.staging.yml staging.env", f"check {NEW}"]
+    assert log == ["fetch dev", f"pull {NEW}", f"tag {NEW} topnotch-web-staging", f"checkout {NEW}",
+                   f"up {NEW} release docker-compose.staging.yml staging.env", f"check {NEW}"]
 
 
 def test_production_refuses_a_commit_that_is_only_on_dev(run):
@@ -123,3 +135,16 @@ def test_production_refuses_a_commit_that_is_only_on_dev(run):
 def test_an_unknown_target_is_refused(run):
     code, log, _ = run(target="prod; rm -rf /")
     assert code == 2 and log == []
+
+
+def test_a_missing_ci_image_changes_nothing(run):
+    code, log, live = run(no_image=NEW)
+    assert (code, live) == (4, OLD)
+    assert log == ["fetch main"]
+
+
+def test_rollback_rebuilds_an_old_release_that_has_no_ci_image(run):
+    code, log, live = run(failing=NEW, no_image=OLD)
+    assert (code, live) == (5, OLD)
+    assert f"up {OLD} build docker-compose.yml .env" in log
+    assert log[-1] == f"alert --failed {NEW} --restored {OLD} --reason checks"

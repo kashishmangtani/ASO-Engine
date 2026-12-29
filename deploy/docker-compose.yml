@@ -29,6 +29,53 @@ x-app: &app
     driver: json-file
     options: {max-size: "10m", max-file: "5"}
 
+x-backup: &backup
+  build: ./backup
+  image: topnotch-backup
+  profiles: ["backup"]
+  command: ["daily"]
+  environment:
+    PGHOST: db
+    PGUSER: topnotch
+    PGDATABASE: topnotch
+    PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
+    BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+    BACKUP_HEARTBEAT_URL: ${BACKUP_HEARTBEAT_URL:-}
+    BACKUP_HOURLY_HEARTBEAT_URL: ${BACKUP_HOURLY_HEARTBEAT_URL:-}
+    DRILL_HEARTBEAT_URL: ${DRILL_HEARTBEAT_URL:-}
+    R2_BUCKET: ${R2_BUCKET:-}
+    RCLONE_CONFIG_R2_TYPE: s3
+    RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+    RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+    RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+    RCLONE_CONFIG_R2_ENDPOINT: https://${R2_ACCOUNT_ID:-missing}.r2.cloudflarestorage.com
+    RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+    # Optional second copy with another provider (any S3-compatible storage, e.g. Backblaze B2): off while
+    # OFFSITE_BUCKET is empty.
+    OFFSITE_BUCKET: ${OFFSITE_BUCKET:-}
+    RCLONE_CONFIG_OFFSITE_TYPE: s3
+    RCLONE_CONFIG_OFFSITE_PROVIDER: Other
+    RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID: ${OFFSITE_ACCESS_KEY_ID:-}
+    RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY: ${OFFSITE_SECRET_ACCESS_KEY:-}
+    RCLONE_CONFIG_OFFSITE_ENDPOINT: ${OFFSITE_ENDPOINT:-https://missing.invalid}
+    RCLONE_CONFIG_OFFSITE_NO_CHECK_BUCKET: "true"
+    # The restore drill emails its result through the site's SMTP account.
+    EMAIL_HOST: ${EMAIL_HOST:-}
+    EMAIL_PORT: ${EMAIL_PORT:-587}
+    EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+    EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+    DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-}
+    ALERT_EMAILS: ${ALERT_EMAILS:-}
+  read_only: true
+  tmpfs: ["/tmp:size=2g"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  depends_on:
+    db:
+      condition: service_healthy
+  networks: [backend, frontend]
+
 services:
   # Runs migrations as topnotch_owner, then exits. The website waits for it to succeed.
   migrate:
@@ -83,7 +130,9 @@ services:
   # plus outbound internet for Claude and customers' websites.
   worker:
     <<: *app
-    entrypoint: ["celery", "-A", "topnotch", "worker", "--concurrency", "2", "--loglevel", "INFO", "--without-mingle", "--without-gossip"]
+    # --beat also runs the nightly data clean-up (CELERY_BEAT_SCHEDULE in settings.py): no cron entry needed.
+    entrypoint: ["celery", "-A", "topnotch", "worker", "--beat", "--schedule", "/tmp/celerybeat-schedule",
+                 "--concurrency", "2", "--loglevel", "INFO", "--without-mingle", "--without-gossip"]
     environment:
       APP_ENV: production
       DATABASE_URL: postgres://topnotch_app:${DB_APP_PASSWORD:?set DB_APP_PASSWORD in deploy/.env}@db:5432/topnotch
@@ -181,33 +230,24 @@ services:
   # Nightly encrypted database backup to a private Cloudflare R2 bucket. Not started by `up`;
   # cron runs it:  docker compose --profile backup run --rm backup
   # It connects as the superuser on purpose: a backup must include every organisation's rows.
+  # Backups and the monthly restore drill, on a schedule (deploy/backup/schedule.sh): always on, so no cron entry
+  # is needed on the server. Hourly and daily encrypted dumps to R2 (and to OFFSITE_* when set up).
+  scheduler:
+    <<: *backup
+    entrypoint: ["/usr/local/bin/schedule.sh"]
+    command: []
+    profiles: []
+    restart: unless-stopped
+    mem_limit: 512m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+
+  # One-off runs by hand: `docker compose --profile backup run --rm backup daily`, or --entrypoint restore.sh /
+  # drill.sh (docs/runbooks/restore.md).
   backup:
-    build: ./backup
-    image: topnotch-backup
-    profiles: ["backup"]
-    environment:
-      PGHOST: db
-      PGUSER: topnotch
-      PGDATABASE: topnotch
-      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
-      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
-      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
-      BACKUP_HEARTBEAT_URL: ${BACKUP_HEARTBEAT_URL:-}
-      R2_BUCKET: ${R2_BUCKET:-}
-      RCLONE_CONFIG_R2_TYPE: s3
-      RCLONE_CONFIG_R2_PROVIDER: Cloudflare
-      RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
-      RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
-      RCLONE_CONFIG_R2_ENDPOINT: https://${R2_ACCOUNT_ID:-missing}.r2.cloudflarestorage.com
-      RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
-    read_only: true
-    tmpfs: ["/tmp:size=2g"]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    depends_on:
-      db:
-        condition: service_healthy
-    networks: [backend, frontend]
+    <<: *backup
 
 networks:
   backend:

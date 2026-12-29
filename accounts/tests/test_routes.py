@@ -14,6 +14,7 @@ PUBLIC = {
     # Public site, paid audit and webhooks (core/urls.py; tested in core/tests).
     "landing", "free_check", "check_result", "contact", "legal", "audit_order", "audit_pay",
     "audit_callback", "audit_report", "razorpay_webhook", "robots_txt", "healthz",
+    "readyz",
     # Signing in, up and out, and the code steps that follow (they need a pending sign-in in the session).
     "account_login", "account_signup", "account_logout", "account_inactive",
     "account_reset_password", "account_confirm_password_reset_code", "account_complete_password_reset",

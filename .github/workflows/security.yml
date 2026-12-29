@@ -116,6 +116,35 @@ jobs:
           TEST_DATABASE_URL: postgres://topnotch_test:topnotch_test@localhost:5432/topnotch_rls
         run: python manage.py test --noinput e2e
 
+  # Backups really restore (production readiness item 29): builds the backup image from deploy/backup, makes an
+  # encrypted backup of a database with the real schema and fake data, runs the restore drill, restores into a
+  # fresh database and compares row counts. A local folder stands in for R2.
+  backup-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: topnotch
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Backup, restore drill and restore
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          DOCKER_NETWORK: host
+        run: bash scripts/backup_roundtrip.sh
+
   # Secrets must never reach the repository (it is public). Scans every commit in the history.
   secret-scan:
     runs-on: ubuntu-latest

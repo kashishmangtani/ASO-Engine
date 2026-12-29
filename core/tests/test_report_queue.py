@@ -9,7 +9,7 @@ from unittest import mock
 
 from django.core import mail
 from django.db import connection
-from django.test import TransactionTestCase
+from django.test import SimpleTestCase, TransactionTestCase
 from django.utils import timezone
 
 from app import llm
@@ -158,3 +158,16 @@ class NoTransactionDuringClaudeTests(TransactionTestCase):
                                      status=Order.Status.PAID, report_status=S.QUEUED, report_status_at=timezone.now())
         tasks.generate_report(order.pk)
         self.assertIs(seen["in_transaction"], False)
+
+
+class ScheduledJobsTests(SimpleTestCase):
+    def test_the_nightly_clean_up_is_scheduled_and_runs_the_purge_command(self):
+        from celery.schedules import crontab
+        from django.conf import settings
+        job = settings.CELERY_BEAT_SCHEDULE["nightly-data-clean-up"]
+        self.assertEqual(job["task"], "core.tasks.purge_old_data")
+        self.assertEqual(job["schedule"], crontab(hour=3, minute=15))
+        self.assertIn(job["task"], tasks.purge_old_data.app.tasks)
+        with mock.patch("django.core.management.call_command") as command:
+            tasks.purge_old_data()
+        command.assert_called_once_with("purge_old_data")

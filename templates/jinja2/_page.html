@@ -13,6 +13,7 @@
 {% if needs_turnstile and turnstile_site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
 </head>
 <body class="wall-site">
+{% include "_staging_banner.html" %}
 <nav class="wall-nav" aria-label="Main"><div class="wrap bar"><a href="/" class="brand"><span class="brand-mark"></span>{{ agency }}</a>
   <div class="links"><a href="/#pricing">Pricing</a><a href="/contact">Contact</a>{% if request and request.user.is_authenticated %}<a href="/app/">Dashboard</a>{% else %}<a href="/account/login/">Sign in</a>{% endif %}<a href="/#check" class="btn-accent btn-sm">Free AI check</a></div></div></nav>
 
