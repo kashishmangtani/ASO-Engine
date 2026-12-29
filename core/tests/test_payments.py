@@ -7,6 +7,7 @@ from unittest import mock
 from django.conf import settings
 from django.core.cache import cache
 from django.test import TestCase, override_settings
+from markupsafe import escape
 
 from core import pricing, razorpay
 from core.models import Order, WebhookEvent, new_report_token
@@ -146,10 +147,17 @@ class PricingTests(Base):
     def test_plans_are_done_for_you_with_contents_from_one_place(self):
         html = self.get("/", HTTP_CF_IPCOUNTRY="US").content.decode()
         for key, c in pricing.PLAN_CONTENTS.items():
-            self.assertIn(f"{c['questions_per_week']} customer questions tracked every week", html)
-            self.assertEqual(pricing.plan_includes(key)[0].split()[0], str(c["questions_per_week"]))
-        self.assertIn("2 AI-optimised articles written for you each month", html)
-        self.assertIn("1 AI-optimised article written for you each month", html)
+            includes = pricing.plan_includes(key)
+            self.assertIn(f"{c['keywords_per_week']} Google keywords tracked every week", includes)
+            self.assertIn(f"{c['questions_per_week']} AI questions tracked every week in ChatGPT, Gemini, "
+                          "Claude and Perplexity", includes)
+            self.assertIn(f"{c['listings']} business listings set up and corrected for you", includes)
+            for item in includes:
+                self.assertIn(escape(item), html)
+        self.assertIn("2 articles written and published for you a month", html)
+        self.assertIn("1 article written and published for you a month", html)
+        self.assertIn("1 AI fact-check a month, wrong answers fixed at the source", html)
+        self.assertIn("Google Business Profile set up and kept up to date", html)
         self.assertIn("Several locations, brands or products", html)
         for gone in ("Growth", "Authority", "$497", "$1,499"):
             self.assertNotIn(gone, html)
