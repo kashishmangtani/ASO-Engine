@@ -7,7 +7,7 @@ beautifulsoup4==4.15.0
 markdown-it-py==4.3.0
 
 # Django (migration approved 2026-12-19; the FastAPI app was retired 2026-12-26).
-Django==5.2.20
+Django==6.1.4
 psycopg[binary]==3.3.10
 django-csp==4.0
 django-ratelimit==4.1.0
