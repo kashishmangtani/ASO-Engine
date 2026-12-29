@@ -1,0 +1,14 @@
+{% extends "account/_manage.html" %}
+{% from "account/_fields.html" import form_errors %}
+{% block title %}Confirm it's you{% endblock %}
+{% block card_label %}CONFIRM IT'S YOU{% endblock %}
+{% block heading %}Confirm it's you{% endblock %}
+{% block card %}
+<p class="small">We'll email a one-time code to {{ request.user.email }}.</p>
+<form method="post" action="{{ url('account_request_reauthentication_code') }}" data-busy="Sending…">
+  {{ csrf_input }}
+  {{ form_errors(form) }}
+  {{ redirect_field or "" }}
+  <button class="btn-ink">Email me a code</button>
+</form>
+{% endblock %}

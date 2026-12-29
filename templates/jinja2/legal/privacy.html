@@ -1,0 +1,62 @@
+{% extends "_page.html" %}
+{% block title %}Privacy policy{% endblock %}
+{% block content %}
+<article class="paper stapled tilt-s report-sheet legal" data-pin="0">
+  {% include "_draft.html" %}
+  <span class="typed">PRIVACY POLICY · LAST UPDATED {{ updated|upper }}</span>
+  <h1>Privacy policy</h1>
+  <p>This policy explains what personal data [legal business name] ("we") collects through {{ agency }}'s website and service, why, and your choices.</p>
+
+  <h2>What we collect</h2>
+  <ul>
+    <li><b>Your account:</b> your email address, name, company name, password (stored only as a one-way hash) and two-factor settings.</li>
+    <li><b>Your company's setup:</b> brand name, website, industry, competitors and locations you give us for the service.</li>
+    <li><b>What you send us:</b> your name, email, website address and messages when you use the free check or contact us, and the results of the check.</li>
+    <li><b>Discovery calls:</b> when you book a free call, your name, email, website, type of business and what you want help with, the time of the call, and our notes on the outcome.</li>
+    <li><b>Orders and plans:</b> what you bought, the amount, currency, payment reference, and the audit results and report we produce. Card and bank details are collected by Razorpay, not by us.</li>
+    <li><b>Security records:</b> sign-ins, failed sign-ins, password and two-factor changes, with the IP address and browser used.</li>
+    <li><b>Technical data:</b> your IP address (for rate limiting and spam protection) and your country as reported by Cloudflare (to show prices in your currency).</li>
+  </ul>
+
+  <h2>Why we use it</h2>
+  <p>To run the checks, audits and plans you ask for, deliver your report, reply to you, take payment, keep your account secure, prevent abuse, and meet legal and accounting duties.</p>
+
+  <h2>Who we share it with</h2>
+  <ul>
+    <li><b>Cloudflare</b>: network security, spam protection (Turnstile) and storage of our encrypted backups (R2).</li>
+    <li><b>Oracle Cloud</b> [region]: where the website and its database run.</li>
+    <li><b>Razorpay</b>: payments and subscriptions.</li>
+    <li><b>Cal.com</b>: the booking page for free discovery calls; it sends us your booking details.</li>
+    <li><b>Anthropic</b> (Claude): helps write audit reports. We send it the results of the website checks and text from your public website, not your email.</li>
+    <li><b>[Email provider]</b>: sends sign-in codes, receipts and report links.</li>
+  </ul>
+  <p>We don't sell your personal data or use it for advertising.</p>
+
+  <h2>Cookies</h2>
+  <p>We only use cookies the site needs to work. We don't use advertising, analytics or tracking cookies, so we don't ask for consent.</p>
+  <ul>
+    <li><b>Session</b> (sessionid): keeps you signed in; lasts up to 30 days, or until you sign out.</li>
+    <li><b>Security</b> (csrftoken): protects our forms from forgery.</li>
+    <li><b>Messages</b> (messages): shows a one-time notice, such as "Saved", after a page change.</li>
+    <li><b>Currency</b> (cur): remembers the currency you chose; lasts a year.</li>
+    <li><b>Cloudflare</b> (such as __cf_bm, cf_clearance): set by Cloudflare and Turnstile to tell people from bots.</li>
+  </ul>
+
+  <h2>How long we keep it</h2>
+  <ul>
+    <li>Free-check results and messages: {{ retention.leads }} days.</li>
+    <li>Discovery-call bookings: {{ retention.discovery_calls }} days.</li>
+    <li>Orders that were never paid: {{ retention.unpaid_orders }} days.</li>
+    <li>Security records: {{ retention.audit_log }} days.</li>
+    <li>Your account: until you close it.</li>
+    <li>Paid orders and payment records: as long as Indian tax and accounting law requires [8 years], without your name or email once you close your account.</li>
+    <li>Encrypted backups: 30 days.</li>
+  </ul>
+
+  <h2>Your rights</h2>
+  <p>Signed in, you can <a href="/account/data/">download your data or close your account</a> yourself at any time. Closing your account deletes your name, email address, sign-in details, company setup, and the messages and free checks you sent, and removes your email from past orders. You can also ask us to access or correct your data by emailing <a href="mailto:{{ agency_email }}">{{ agency_email }}</a>.</p>
+
+  <h2>Grievance officer</h2>
+  <p>[Name], [email], [address]. We'll respond within [30 days].</p>
+</article>
+{% endblock %}

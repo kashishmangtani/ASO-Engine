@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "esbuild main.js --bundle --minify --format=iife --target=es2020 --outfile=../../static/site/web3d.js --legal-comments=eof"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "gsap": "^3.15.1",
+    "three": "^0.188.0"
+  },
+  "description": "3D search-ranking scene for the marketing pages. Build: npm ci && npm run build (writes static/site/web3d.js)."
+}

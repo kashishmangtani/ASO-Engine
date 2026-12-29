@@ -1,0 +1,21 @@
+{% extends "account/_manage.html" %}
+{% block title %}Two-factor sign-in{% endblock %}
+{% block card_label %}TWO-FACTOR{% endblock %}
+{% block heading %}Two-factor sign-in{% endblock %}
+{% block card %}
+<p class="small">When it's on, signing in needs a 6-digit code from an authenticator app (such as Google Authenticator, Microsoft Authenticator or 1Password) as well as your password or email code.{% if request.user.is_staff %} It is required for staff accounts.{% endif %}</p>
+<h2>Authenticator app</h2>
+{% if authenticators.totp %}
+<p><span class="badge badge--good">On</span></p>
+<p><a class="btn-line btn-sm" href="{{ url('mfa_deactivate_totp') }}">Turn off</a></p>
+{% else %}
+<p><span class="badge">Off</span></p>
+<p><a class="btn-accent" href="{{ url('mfa_activate_totp') }}">Set up an authenticator app</a></p>
+{% endif %}
+{% if authenticators.recovery_codes %}
+<h2>Recovery codes</h2>
+{% set rc = authenticators.recovery_codes %}
+<p class="small">{{ rc.get_unused_codes()|length }} of {{ rc.generate_codes()|length }} codes left. Use one if you lose your phone.</p>
+<p><a class="btn-line btn-sm" href="{{ url('mfa_view_recovery_codes') }}">View codes</a> <a class="btn-line btn-sm" href="{{ url('mfa_generate_recovery_codes') }}">Make new codes</a></p>
+{% endif %}
+{% endblock %}

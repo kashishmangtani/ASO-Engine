@@ -1,20 +1,7 @@
-<!doctype html>
-<html lang="en" data-palette="ink-gold">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Your AI-readiness report · {{ agency }}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/wall.css">
-<script src="/static/wall.js"></script>
-<script src="/static/app.js" defer></script>
-</head>
-<body class="wall-site">
-<nav class="wall-nav" aria-label="Main"><div class="wrap bar"><a href="/" class="brand"><span class="brand-mark"></span>{{ agency }}</a>
-  <div class="links"><a href="/#pricing">Pricing</a><a href="/#contact" class="btn-accent btn-sm">Talk to us</a></div></div></nav>
-
-<main class="wall-section"><div class="wrap">
+{% extends "_page.html" %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block title %}Your AI-readiness report{% endblock %}
+{% block content %}
   <article class="paper stapled tilt-s report-sheet" data-pin="0">
     <span class="typed">CASE REPORT · FREE AI CHECK</span>
     <h1>{{ lead.name or d.url }}</h1>
@@ -25,7 +12,7 @@
       <span class="stamp-mark" data-stamp>No answer</span>
       <div>
         <h2>We couldn't analyse that website</h2>
-        <p>{{ d.error }}. Check the address and <a href="/#check">try again</a>, or <a href="/#contact">contact us</a> and we'll take a look manually.</p>
+        <p>{{ d.error }}. Check the address and <a href="/#check">try again</a>, or <a href="/contact">contact us</a> and we'll take a look manually.</p>
       </div>
     </div>
   {% else %}
@@ -57,7 +44,7 @@
         <div class="bd-row">
           <div class="bd-name">{{ cat.name }}</div>
           <div class="bd-bar" role="img" aria-label="{{ cat.name }}: {{ cat.got }} of {{ cat.total }} points, {{ cat.passed }} of {{ cat.checks|length }} checks passed">
-            {% for c in cat.checks %}<span class="seg {{ 'seg--pass' if c.passed else 'seg--fail' }}" style="flex-grow: {{ c.weight|int }}" title="{{ c.question }} {{ 'Yes' if c.passed else 'No' }} ({{ c.weight|int }} pts)"></span>{% endfor %}
+            {% for c in cat.checks %}<span class="seg {{ 'seg--pass' if c.passed else 'seg--fail' }}" data-w="{{ [[c.weight|int, 1]|max, 20]|min }}" title="{{ c.question }} {{ 'Yes' if c.passed else 'No' }} ({{ c.weight|int }} pts)"></span>{% endfor %}
           </div>
           <div class="bd-val num"><b>{{ cat.got }}</b>/{{ cat.total }} pts <span class="muted-ink">· {{ cat.passed }} of {{ cat.checks|length }}</span></div>
         </div>
@@ -96,7 +83,7 @@
       <div class="over"><div class="paper paper--card">
         <h3>+{{ failed|length - 3 }} more issues found</h3>
         <p>Get the full report, plus a test of what ChatGPT, Gemini and Perplexity actually say about you versus your competitors.</p>
-        <a class="btn-accent btn-block" href="{{ lead_booking_url or '/#contact' }}">Get my full AI visibility report</a>
+        <a class="btn-accent btn-block" href="{{ lead_booking_url or '/contact' }}">Get my full AI visibility report</a>
       </div></div>
     </div>
     {% endif %}
@@ -109,12 +96,10 @@
       <span class="typed">NEXT STEP</span>
       <h3>This was the technical check. What does AI actually say about you?</h3>
       <p>A website can be technically perfect and still never get mentioned. Our AI Search Audit asks ChatGPT, Claude, Gemini and Perplexity the questions your customers ask, and shows who they recommend instead of you.</p>
-      <a class="btn-accent" href="{{ lead_booking_url or '/#contact' }}">Book my AI Search Audit</a>
-      <a class="link-arrow" href="/#pricing">See pricing</a>
+      <a class="btn-accent" href="{{ lead_booking_url or '/contact' }}">Book my AI Search Audit</a>
+      <a class="link-arrow" href="/call/">Or talk it through on a free 20-minute call</a>
+      <a class="link-arrow" href="/pricing">See pricing</a>
     </div>
   </div>
   {% endif %}
-</div></main>
-
-<footer class="wall-footer"><div class="wrap bar"><a href="/" class="brand"><span class="brand-mark"></span>{{ agency }}</a><div>AI search optimisation</div></div></footer>
-</body></html>
+{% endblock %}

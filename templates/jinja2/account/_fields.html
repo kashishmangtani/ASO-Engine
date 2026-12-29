@@ -1,0 +1,24 @@
+{#- Form helpers for account pages. Django renders each input (escaped, with its max length). -#}
+{% macro field(f, label=None) -%}
+<label for="{{ f.id_for_label }}">{{ label or f.label }}</label>
+{{ f }}
+{% for e in f.errors %}<p class="field-error" role="alert">{{ e }}</p>{% endfor %}
+{%- endmacro %}
+
+{% macro form_errors(form) -%}
+{% for e in form.non_field_errors() %}<div class="msg msg--bad" role="alert">{{ e }}</div>{% endfor %}
+{%- endmacro %}
+
+{% macro next_input(redirect_field_name, redirect_field_value) -%}
+{% if redirect_field_value %}<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">{% endif %}
+{%- endmacro %}
+
+{#- Rule 11: CAPTCHA and honeypot on every public account form. -#}
+{% macro human_check() -%}
+{% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div>{% endif %}
+<input type="text" name="company_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+{%- endmacro %}
+
+{% macro flash(request) -%}
+{% for m in get_messages(request) %}<div class="msg {{ 'msg--bad' if m.level >= 40 else 'msg--good' }}" role="{{ 'alert' if m.level >= 40 else 'status' }}">{{ m }}</div>{% endfor %}
+{%- endmacro %}

@@ -35,7 +35,7 @@ class PublicSiteTests(TestCase):
     def test_landing_renders_with_security_headers(self):
         r = self.get("/")
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, "wall.css")
+        self.assertContains(r, "/static/site/site.css")
         csp = r["Content-Security-Policy"]
         self.assertIn("script-src 'self' https://challenges.cloudflare.com", csp)
         self.assertIn("frame-ancestors 'none'", csp)
@@ -48,10 +48,22 @@ class PublicSiteTests(TestCase):
         self.assertNotIn("Server", r)
 
     def test_forms_carry_csrf_captcha_and_honeypot(self):
-        html = self.get("/").content.decode()
-        self.assertEqual(html.count('name="csrfmiddlewaretoken"'), 2)
-        self.assertGreaterEqual(html.count("cf-turnstile"), 2)
-        self.assertEqual(html.count('class="hp"'), 2)
+        for path in ("/", "/contact"):          # the free check (home) and the contact form
+            html = self.get(path).content.decode()
+            self.assertEqual(html.count('name="csrfmiddlewaretoken"'), 1, path)
+            self.assertEqual(html.count('class="cf-turnstile"'), 1, path)
+            self.assertEqual(html.count('class="hp"'), 1, path)
+            self.assertIn("challenges.cloudflare.com/turnstile", html)
+
+    def test_marketing_pages_are_public_and_carry_no_inline_script_or_style(self):
+        for path in ("/", "/how-it-works", "/services", "/pricing", "/faq", "/contact"):
+            r = self.get(path)
+            self.assertEqual(r.status_code, 200, path)
+            html = r.content.decode()
+            self.assertNotRegex(html, r"<script(?![^>]*\bsrc=)[^>]*>", path)     # CSP: no inline scripts
+            self.assertNotIn(" style=", html, path)
+            self.assertIn('aria-current="page"', html, path)
+        self.assertEqual(self.get("/blog").status_code, 404)
 
     def test_post_without_csrf_token_is_rejected(self):
         c = self.client_class(enforce_csrf_checks=True)
@@ -104,7 +116,9 @@ class PublicSiteTests(TestCase):
         for _ in range(5):
             self.post("/check", VALID)
         r = self.post("/check", VALID)
-        self.assertIn("error=rate", r["Location"])
+        self.assertEqual(r.status_code, 429)
+        self.assertTrue(0 < int(r["Retry-After"]) <= 3600)
+        self.assertContains(r, "Please wait a moment", status_code=429)
         self.assertEqual(Lead.objects.count(), 5)
 
     def test_report_tokens_are_validated(self):

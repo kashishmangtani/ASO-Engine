@@ -1,0 +1,73 @@
+{% extends "site/_base.html" %}
+{% set active = "/pricing" %}
+{% block title %}Pricing · {{ agency }}{% endblock %}
+{% block description %}SEO + GEO plans from $14.99 a month, with AIO and ASO add-ons. Pay monthly or save with 6 or 12 months.{% endblock %}
+{% block content %}
+{% import "site/_macros.html" as m with context %}
+<section class="hero page-hero">
+  <div class="page-3d" data-web3d="orb" data-variant="pricing" aria-hidden="true"></div>
+  <svg class="swoop swoop-br" viewBox="0 0 400 400" aria-hidden="true"><path d="M0 400 C 210 310 310 190 400 70" /><path class="thin" d="M60 400 C 250 330 340 230 400 130"/></svg>
+  <div class="wrap">
+    <div class="hero-copy">
+      <p class="tagline" data-reveal><span class="rule"></span>Pricing<span class="rule"></span></p>
+      <h1 data-split>Clear prices. <span class="gold-text">Cancel any time.</span></h1>
+      <p class="lead" data-reveal>Every plan includes SEO and GEO: Google rankings and AI assistants. Pay monthly, or every 6 or 12 months and save.</p>
+      
+    </div>
+  </div>
+</section>
+<section class="band" id="plans"><div class="wrap">
+    <div class="section-head section-head--row" data-reveal>
+      <div><p class="eyebrow">SEO + GEO plans</p><h2>Pick a plan.</h2></div>
+      <div class="price-controls">
+        {{ m.period_switch() }}
+        {{ m.currency_switch() }}
+      </div>
+    </div>
+    <div class="plans plans--3" data-reveal-group>
+      {{ m.plan_card(site.plans.starter, true) }}
+      {{ m.plan_card(site.plans.pro, true) }}
+      {{ m.plan_card(site.plans.enterprise, true) }}
+    </div>
+    <p class="fine pricing-fine">{{ m.gst_note() }}Enterprise is agreed with you first, then invoiced. <a class="link" href="/refunds">Refund policy</a></p>
+  </div></section>
+<section class="band band--alt" id="addons"><div class="wrap">
+    <div class="section-head" data-reveal><p class="eyebrow">Add-ons</p><h2>Add to any plan.</h2><p>The add-on price matches your plan size.</p></div>
+    <div class="addons" data-reveal-group>
+      <article class="addon lux-card" data-reveal data-spotlight><span class="addon-code">AIO</span><h3>Google AI Overviews</h3>
+        <p class="plan-tag">Get named in the AI answer Google shows above the search results, and in AI Mode.</p><ul class="plan-list"><li>We find which of your keywords show an AI Overview</li><li>We check weekly whether the AI Overview names you or a competitor</li><li>We rework your pages and Google Business Profile so Google's AI can cite them</li><li>AI Overview appearances from your Google Search Console, in your monthly report</li></ul>{{ m.addon_tiers(site.addons.aio) }}</article>
+      <article class="addon lux-card" data-reveal data-spotlight><span class="addon-code">ASO</span><h3>App Store and Google Play</h3>
+        <p class="plan-tag">For businesses with an app: rank higher when people search the app stores.</p><ul class="plan-list"><li>App store keyword list researched for you (Enterprise: up to 3 apps)</li><li>App name, subtitle and description rewritten for those keywords</li><li>Replies to your app reviews, and rating and crash-rate monitoring</li><li>Your app's ranking for each keyword, in your monthly report</li></ul>{{ m.addon_tiers(site.addons.aso) }}</article>
+    </div>
+    {{ m.search_audit_strip() }}
+    {{ m.website_audit_strip() }}
+  </div></section>
+<section class="band" id="compare"><div class="wrap">
+    <div class="section-head" data-reveal><p class="eyebrow">Compare</p><h2>Every plan, <span class="gold-text">side by side</span>.</h2></div>
+    <div class="compare-wrap" data-reveal><table class="compare">
+      <caption class="sr-only">What each plan includes</caption>
+      <thead><tr><th scope="col"><span class="sr-only">Feature</span></th><th scope="col">Starter</th><th scope="col" class="featured">Pro</th><th scope="col">Enterprise</th></tr></thead>
+      <tbody><tr class="group"><th scope="rowgroup" colspan="4">Research and tracking</th></tr><tr><th scope="row">Keyword list researched for you</th><td>Yes</td><td>Yes</td><td>Yes</td></tr><tr><th scope="row">Google keywords tracked every week</th><td>{{ site.plans.starter.contents.keywords_per_week }}</td><td>{{ site.plans.pro.contents.keywords_per_week }}</td><td>{{ site.plans.enterprise.contents.keywords_per_week }}</td></tr><tr><th scope="row">AI questions tracked every week</th><td>{{ site.plans.starter.contents.questions_per_week }}</td><td>{{ site.plans.pro.contents.questions_per_week }}</td><td>{{ site.plans.enterprise.contents.questions_per_week }}</td></tr><tr class="group"><th scope="rowgroup" colspan="4">Work done each month</th></tr><tr><th scope="row">Pages optimised</th><td>{{ site.plans.starter.contents.pages_per_month }}</td><td>{{ site.plans.pro.contents.pages_per_month }}</td><td>{{ site.plans.enterprise.contents.pages_per_month }}</td></tr><tr><th scope="row">Articles written</th><td>{{ site.plans.starter.contents.articles_per_month }}</td><td>{{ site.plans.pro.contents.articles_per_month }}</td><td>{{ site.plans.enterprise.contents.articles_per_month }}</td></tr><tr><th scope="row">AI fact-checks</th><td>{{ site.plans.starter.contents.factchecks_per_month }}</td><td>{{ site.plans.pro.contents.factchecks_per_month }}</td><td>{{ site.plans.enterprise.contents.factchecks_per_month }}</td></tr><tr><th scope="row">Technical SEO problems fixed</th><td>Yes</td><td>Yes</td><td>Yes</td></tr><tr class="group"><th scope="rowgroup" colspan="4">Set-up</th></tr><tr><th scope="row">Business listings set up in month one</th><td>{{ site.plans.starter.contents.listings }}</td><td>{{ site.plans.pro.contents.listings }}</td><td>{{ site.plans.enterprise.contents.listings }}</td></tr><tr class="group"><th scope="rowgroup" colspan="4">Reporting</th></tr><tr><th scope="row">Monthly report</th><td>Yes</td><td>Yes</td><td>Yes</td></tr><tr><th scope="row">Competitor comparison</th><td>Yes</td><td>Yes</td><td>Yes</td></tr><tr><th scope="row">Locations, brands or products</th><td>1</td><td>1</td><td>Several</td></tr><tr class="group"><th scope="rowgroup" colspan="4">Add-ons, per month</th></tr><tr><th scope="row">AIO: Google AI Overviews</th><td>{{ m.money(site.addons.aio.tiers[0].price) }}</td><td>{{ m.money(site.addons.aio.tiers[1].price) }}</td><td>{{ m.money(site.addons.aio.tiers[2].price) }}</td></tr><tr><th scope="row">ASO: App Store and Google Play</th><td>{{ m.money(site.addons.aso.tiers[0].price) }}</td><td>{{ m.money(site.addons.aso.tiers[1].price) }}</td><td>{{ m.money(site.addons.aso.tiers[2].price) }}</td></tr></tbody></table></div>
+  </div></section>
+<section class="band band--alt"><div class="wrap split">
+    <div class="section-head section-head--side" data-reveal><p class="eyebrow">Billing questions</p><h2>Paying and <span class="gold-text">changing plans</span>.</h2><a class="link-arrow" href="/faq">All questions</a></div>
+    <div class="faq" data-reveal>
+      <details open><summary>Can I cancel?</summary><p>Yes, any time. See our <a class="link" href="/refunds">refund policy</a> for how cancellations and refunds work.</p></details>
+      <details><summary>Which currencies can I pay in?</summary><p>US dollars or Indian rupees. Payments are handled securely by Razorpay; we never see your card details.</p></details>
+      <details><summary>Is GST included?</summary><p>{% if gst_on %}Rupee prices exclude GST, which is added at checkout.{% else %}No. The price you see is the price you pay.{% endif %} Dollar prices are shown as charged.</p></details>
+      <details><summary>Can I change plan later?</summary><p>Yes. <a class="link" href="/contact">Contact us</a> and we'll move you to a bigger or smaller plan.</p></details>
+    </div>
+  </div></section>
+<section class="cta-band cta-short">
+  <svg class="swoop swoop-cta" viewBox="0 0 400 400" aria-hidden="true"><path d="M0 400 C 210 310 310 190 400 70" /><path class="thin" d="M60 400 C 250 330 340 230 400 130"/></svg>
+  <div class="wrap" data-reveal>
+    <svg class="cta-mark" viewBox="0 0 120 100" aria-hidden="true" data-draw-mark><use href="#tnl-mark"/></svg>
+    <h2>Start with a <span class="gold-text">free check</span>.</h2>
+    <p>See how ready your website is for Google and AI in about 20 seconds, or talk it through with us first.</p>
+    <div class="hero-actions">
+      <a class="btn btn--gold" href="/#check">Run free AI check</a>
+      <a class="btn btn--line" href="/call/">Book a free 20-minute call</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

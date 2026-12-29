@@ -1,5 +1,11 @@
 # 13 · Technical Architecture & Tech Stack
 
+> **Update 2026-12-26:** the FastAPI app (`app/`) described below was retired. The platform is Django only: the
+> `topnotch/` project with the `core`, `accounts` and `billing` apps, Celery for background jobs, Postgres with
+> row-level security and Redis, deployed with Docker Compose behind Caddy and Cloudflare
+> ([18 · Deployment](18-deployment.md)). The 17-check scanner is `core/auditor.py`, the Claude helpers are
+> `core/llm.py`, and static files are in `static/`. This document is rewritten in Phase 9 (documentation).
+
 **Status:** current stack documented; planned additions marked with the phase they arrive in (phases as in [12 · System Architecture](12-system-architecture.md) §10).
 **Replaces:** the earlier `03-tech-stack.md`.
 
@@ -88,46 +94,18 @@ flowchart LR
 
 ## 3. Code structure
 
-**Today**
-| File | Responsibility |
+| Path | Responsibility |
 |---|---|
-| `app/main.py` | All routes: public site, free check, contact, admin dashboard, clients, runs, audits, reports, leads, fact-check, revenue, tracking |
-| `app/config.py` | Settings from `.env`; **pricing packages** (`PRICING`) |
-| `app/db.py` | SQLite schema and helpers |
-| `app/engines.py` | One connector per AI engine, plus a demo engine |
-| `app/analyzer.py` | Turns an AI answer into metrics |
-| `app/tracker.py` | Runs every prompt × engine in parallel and stores the results |
-| `app/auditor.py` | AI-readiness audit (17 checks, SSRF guard) and llms.txt generator |
-| `app/factcheck.py` | AI Fact-Check: brand questions, Claude grading with structured JSON output, accuracy score, error sources |
-| `app/revenue.py` + `app/static/t.js` | AI Revenue Report: tracking script, `/t/{key}` endpoint, monthly summaries |
-| `app/advisor.py` | Claude-written action plans and prompt suggestions |
-| `app/templates/` | Public pages (`landing.html`, `check_result.html`; styled by `app/static/wall.css` and `poster-hero.css`) and admin pages |
-| `run_all.py` | Cron entry point for weekly runs |
-
-**Target (refactor gradually, one module per pull request)**
-```
-app/
-  main.py              # creates the app, mounts routers, middleware
-  settings.py          # pydantic-settings
-  db/                  # SQLAlchemy engine, session, models; Alembic migrations in /migrations
-  auth/                # users, sessions, magic links, TOTP, roles, CSRF
-  portal/              # client read-only portal routes + templates
-  public/              # landing, free check, contact
-  modules/
-    tracking/          # visibility runs, analyzer
-    factcheck/
-    revenue/           # incl. static/t.js
-    audits/
-    leads/
-    billing/           # Razorpay/Stripe, webhooks
-    reports/           # HTML → PDF, R2 upload, monthly email
-  integrations/        # one file per external service: anthropic.py, openai.py, gemini.py,
-                       # perplexity.py, email.py, razorpay.py, google.py, hubspot.py, slack.py, whatsapp.py
-  worker.py            # job loop
-  scheduler.py         # cron entry
-design/                # tokens.css, components, templates (doc 14)
-tests/                 # unit/, routes/, e2e/
-```
+| `topnotch/` | Django project: settings (secure by default), URLs, Celery app, Jinja2 environment, logging, Sentry, alerts, analytics |
+| `core/` | Public site, free check, paid audit and report (`report.py`), the 17-check scanner and SSRF guard (`auditor.py`), Claude helpers (`llm.py`), AI spend caps, health watch, staff pages, Razorpay |
+| `accounts/` | Sign-up, sign-in, 2FA (allauth), organisations, row-level security, data export and account closure |
+| `billing/` | Plans, subscriptions, checkout, Razorpay subscription webhooks |
+| `templates/jinja2/` | All pages (Jinja2, autoescape on) |
+| `static/` | `app.js` (all page behaviour; no inline scripts), `wall.css`, `poster-hero.css`/`.js`, fonts, SVGs |
+| `evals/` | Fixed cases for the scanner and the report prompt (`manage.py run_evals`) |
+| `e2e/` | Browser tests (Playwright) |
+| `deploy/` | Dockerfile, Compose files (production and staging), Caddy, entrypoint |
+| `scripts/` | Deploy with rollback, post-deploy check, backups and restore drill |
 
 ---
 

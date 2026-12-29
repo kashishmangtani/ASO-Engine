@@ -1,0 +1,16 @@
+{% extends "account/_manage.html" %}
+{% from "account/_fields.html" import field, form_errors %}
+{% block title %}Confirm it's you{% endblock %}
+{% block card_label %}CONFIRM IT'S YOU{% endblock %}
+{% block heading %}Confirm it's you{% endblock %}
+{% block card %}
+<p class="small">Enter a code from your authenticator app to continue.</p>
+<form method="post" action="{{ url('mfa_reauthenticate') }}" data-busy="Checking…">
+  {{ csrf_input }}
+  {{ form_errors(form) }}
+  {{ field(form["code"], "Code") }}
+  {{ redirect_field or "" }}
+  <button class="btn-ink">Continue</button>
+</form>
+{% if reauthentication_alternatives %}<p class="fine">Or: {% for alt in reauthentication_alternatives %}<a href="{{ alt.url }}">{{ alt.description }}</a>{{ " · " if not loop.last }}{% endfor %}</p>{% endif %}
+{% endblock %}

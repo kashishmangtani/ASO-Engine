@@ -1,0 +1,10 @@
+{#- Legal, account, audit and app pages: the site's header and footer, with pages.css for cards, forms and reports.
+    Pages show their own flash messages (account/_fields.html), so the site-wide message strip is off here. -#}
+{% extends "site/_base.html" %}
+{% block title_suffix %} · {{ agency }}{% endblock %}
+{% block page_assets %}<link rel="stylesheet" href="{{ static('site/pages.css') }}">
+<script src="{{ static('app.js') }}" defer></script>{% endblock %}
+{% block site_messages %}{% endblock %}
+{% block main %}<div class="page"><div class="wrap">
+{% block content %}{% endblock %}
+</div></div>{% endblock %}

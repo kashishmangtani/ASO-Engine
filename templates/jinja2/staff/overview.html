@@ -1,0 +1,38 @@
+{% extends "staff/_base.html" %}
+{% from "staff/_macros.html" import kpi, when %}
+{% set section = "overview" %}
+{% block title %}Overview{% endblock %}
+{% block heading %}Overview{% endblock %}
+{% block lede %}<p class="lede">Today at a glance. Website visits are in Cloudflare Web Analytics{% if not analytics_on %} (not switched on yet: set CLOUDFLARE_WEB_ANALYTICS_TOKEN){% endif %}.</p>{% endblock %}
+{% block content %}
+{% if kill_switch %}<p class="staff-alert">The AI kill switch is on: every AI call is refused.</p>{% endif %}
+{% if not payments_on %}<p class="staff-note">Online payment is off: plan buttons send people to the contact form.</p>{% endif %}
+
+<section class="kpis" aria-label="Key numbers">
+  {{ kpi("Active customers, 7 days", active_7, "signed in this week · " ~ active_30 ~ " in 30 days", "/staff/customers/") }}
+  {{ kpi("Customer accounts", users, companies ~ " companies · " ~ companies_new ~ " new in 30 days", "/staff/customers/") }}
+  {{ kpi("Live plans", subscriptions, (monthly_revenue|join(" + ") ~ " a month") if monthly_revenue else "none yet", "/staff/orders/") }}
+  {{ kpi("Paid audits, 30 days", orders_30, (orders_revenue_30|join(" + ")) if orders_revenue_30 else "none yet", "/staff/orders/") }}
+  {{ kpi("Free checks, 30 days", checks_30, "completed", "/staff/funnel/") }}
+  {{ kpi("Calls in the next 7 days", calls_next_7, "", "/staff/calls/") }}
+  {{ kpi("AI spend today", "$%.2f"|format(ai_today), "of $%.2f daily cap"|format(ai_cap), "/staff/ai-spend/", "bad" if ai_today >= ai_cap * 0.8 else "") }}
+  {{ kpi("Security events, 24 h", security_24h, "failed sign-ins, 2FA failures and removals", "/staff/security/", "warn" if security_24h else "") }}
+</section>
+
+<div class="staff-grid">
+  <section class="panel">
+    <h2>New leads this week</h2>
+    {% if leads_7 %}<table class="staff-table"><tr><th>Source</th><th class="num">Leads</th></tr>
+      {% for row in leads_7 %}<tr><td>{{ row.source }}</td><td class="num">{{ row.n }}</td></tr>{% endfor %}</table>
+    {% else %}<p class="staff-empty">No leads in the last 7 days.</p>{% endif %}
+    <a class="link-arrow" href="/staff/leads/">All leads</a>
+  </section>
+  <section class="panel">
+    <h2>Recent security events</h2>
+    {% if recent_security %}<table class="staff-table"><tr><th>When</th><th>What</th><th>Who</th></tr>
+      {% for e in recent_security %}<tr><td>{{ when(e.created_at) }}</td><td><span class="badge badge--warn">{{ e.action }}</span></td><td>{{ e.actor.email if e.actor else (e.detail.get("email") or "-") }}</td></tr>{% endfor %}</table>
+    {% else %}<p class="staff-empty">Nothing to look at.</p>{% endif %}
+    <a class="link-arrow" href="/staff/security/">Security log</a>
+  </section>
+</div>
+{% endblock %}

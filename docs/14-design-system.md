@@ -91,6 +91,8 @@ Every page customers see (the landing page and the free-check result) is one dar
   - contact: a taped form.
 - **Pinning:** each paper is pinned as it scrolls into view. It drops in with a short spring, then the tape or staples appear, the typewriter label types and any stamp lands.
 - **Follow tab:** a torn "Free AI check" tab follows you down the page once the hero is gone and tucks away while a form is on screen. On phones it's a small strip.
+- **Pricing switches:** a segmented `.switch` (gold for the chosen option) for Monthly / Half-yearly / Yearly (JS, data attributes) and USD / INR (plain links, so it works without JS). Every price is rendered by the server.
+- **Paid audit and legal pages:** share `templates/jinja2/_page.html` and `_footer.html` (legal links); the paid report is the same stapled case report with a fix plan (`.fix-plan`).
 - **Result page:** a stapled case report. The real score is stamped "Found" (75+), "Partly visible" (50 to 74) or "Still missing" (under 50).
 - **Fallbacks:** without JavaScript or with `prefers-reduced-motion`, every paper is simply shown. Tilts are dropped below 900px, and nothing scrolls sideways at 390px.
 - **Honesty:** the poster is labelled "Illustration" and shows no invented numbers. The video and shareable-poster sources are in `design/video/missing-poster/`.

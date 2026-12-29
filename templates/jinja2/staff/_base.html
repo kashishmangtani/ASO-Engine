@@ -1,0 +1,54 @@
+{#- The staff (admin) area layout. Staff only (rule 14): noindex, robots.txt disallow, never linked from public pages. -#}
+{% from "account/_fields.html" import flash %}
+{% set nav = [
+  ("Overview", "/staff/", "overview"), ("Customers", "/staff/customers/", "customers"), ("Orders", "/staff/orders/", "orders"),
+  ("Leads", "/staff/leads/", "leads"), ("Discovery calls", "/staff/calls/", "calls"), ("Sales funnel", "/staff/funnel/", "funnel"),
+  ("AI spend", "/staff/ai-spend/", "ai"), ("Security log", "/staff/security/", "security"), ("Settings", "/staff/settings/", "settings"),
+] %}
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{% block title %}{% endblock %} · Staff · {{ agency }}</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+<script src="{{ static('site/theme.js') }}"></script>
+<link rel="stylesheet" href="{{ static('site/site.css') }}">
+<link rel="stylesheet" href="{{ static('site/staff.css') }}">
+<script src="{{ static('site/site.js') }}" defer></script>
+</head>
+<body class="staff">
+{% include "_staging_banner.html" %}
+<a class="skip" href="#main">Skip to content</a>
+<div class="staff-shell">
+  <aside class="staff-side" aria-label="Staff">
+    <a href="/staff/" class="staff-brand"><span class="staff-dot" aria-hidden="true"></span>{{ agency }}<span class="staff-tag">Staff</span></a>
+    <nav class="staff-nav">
+      {% for label, href, key in nav %}<a href="{{ href }}"{% if key == section %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+    </nav>
+    <div class="staff-side-foot">
+      <button type="button" class="staff-theme" data-theme-btn aria-label="Switch theme">Theme</button>
+      <a href="/app/">Your dashboard</a>
+      <a href="/">Public site</a>
+      <span class="staff-who">{{ request.user.email }}</span>
+    </div>
+  </aside>
+  <main id="main" class="staff-main">
+    <header class="staff-head">
+      <div>
+        <p class="eyebrow">{% block eyebrow %}Staff{% endblock %}</p>
+        <h1>{% block heading %}{% endblock %}</h1>
+        {% block lede %}{% endblock %}
+      </div>
+      <div class="staff-head-actions">{% block actions %}{% endblock %}</div>
+    </header>
+    {{ flash(request) }}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

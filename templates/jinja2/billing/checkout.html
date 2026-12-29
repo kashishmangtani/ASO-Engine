@@ -1,0 +1,23 @@
+{% extends "account/_manage.html" %}
+{% block title %}Checkout{% endblock %}
+{% block card_label %}CHECKOUT{% endblock %}
+{% block heading %}{{ offer.name }}{% if offer.period_label %} · {{ offer.period_label }}{% endif %}{% endblock %}
+{% block card %}
+{% if error %}<div class="msg msg--bad" role="alert">{{ error }}</div>{% endif %}
+<ul class="steps">{% for item in offer.includes %}<li>{{ item }}</li>{% endfor %}</ul>
+<form method="post" action="{{ url('checkout') }}" data-busy="Starting your payment…">
+  {{ csrf_input }}
+  <input type="hidden" name="plan" value="{{ offer.plan }}">
+  <input type="hidden" name="period" value="{{ offer.period }}">
+  <fieldset class="currency-choice">
+    <legend>Pay in</legend>
+    {% for c in currencies %}{% set o = offers[c] %}
+    <label class="check-row"><input type="radio" name="currency" value="{{ c }}" {% if c == currency %}checked{% endif %} required>
+      <span><b class="num">{{ o.price.total_display }}</b> {{ c }} · {{ o.billing }}{% if o.price.gst_display %} (includes {{ o.price.gst_display }} GST){% endif %}</span></label>
+    {% endfor %}
+  </fieldset>
+  <label class="check-row"><input type="checkbox" name="terms" required> <span> I agree to the <a href="/terms">Terms</a> and the <a href="/refunds">Refund and cancellation policy</a>.</span></label>
+  <button class="btn-accent btn-block">Continue to secure payment</button>
+</form>
+<p class="small muted-ink">You'll pay on Razorpay's secure page. {% if offer.plan == 'audit' %}After paying, you'll tell us about your business and we'll book your 45-minute session.{% else %}Your plan renews automatically until you cancel; you can cancel any time from Billing, and it stops at the end of the period you've paid for.{% endif %}</p>
+{% endblock %}

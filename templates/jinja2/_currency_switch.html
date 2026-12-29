@@ -1,0 +1,6 @@
+{# Visible USD / INR button. Plain links, so it works without JavaScript; the server whitelists ?cur=. #}
+<div class="switch" role="group" aria-label="Currency">
+  {% for c in currencies %}
+  <a class="switch-opt" href="?cur={{ c|lower }}{{ currency_anchor or '' }}" {% if c == currency %}aria-current="true"{% endif %} rel="nofollow">{{ c }} {{ symbols[c] }}</a>
+  {% endfor %}
+</div>

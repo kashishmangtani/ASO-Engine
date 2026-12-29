@@ -1,0 +1,32 @@
+{% extends "_page.html" %}
+{% block title %}Book a free {{ minutes }}-minute call{% endblock %}
+{% block content %}
+<div class="split">
+  <div>
+    <span class="eyebrow">Free discovery call</span>
+    <h1>Not sure where to start? <em>Let's talk</em> for {{ minutes }} minutes.</h1>
+    <p class="on-wall-muted">A short video call to see whether AI search is worth your time right now, and which option fits your business. No pitch deck, no obligation.</p>
+    <h2 class="h3">What we'll cover</h2>
+    <ul>
+      <li>How people find businesses like yours in ChatGPT, Gemini, Perplexity and Google's AI answers.</li>
+      <li>The biggest gaps on your website, from our 17 checks.</li>
+      <li>Whether the AI Search Audit, a monthly plan, or nothing yet is the right next step.</li>
+    </ul>
+    <h2 class="h3">Before the call</h2>
+    <p>Run the <a href="/#check">free AI check</a> on your website first: it takes a minute and gives us something concrete to talk about.</p>
+  </div>
+  <div class="paper paper--card taped tilt-l" data-pin="0">
+    <span class="typed">FREE · {{ minutes }} MINUTES · VIDEO CALL</span>
+    {% if booking_url %}
+      <h2 class="h3">Pick a time that suits you</h2>
+      <p>You'll choose a slot on our booking page (Cal.com) and answer three short questions about your business.</p>
+      <a class="btn-accent btn-block" href="{{ booking_url }}" target="_blank" rel="noopener noreferrer">Pick a time</a>
+      <p class="small">Opens Cal.com in a new tab. We use your answers only to prepare for the call.</p>
+    {% else %}
+      <h2 class="h3">Booking opens soon</h2>
+      <p>Send us a message and we'll find a time with you.</p>
+      <a class="btn-accent btn-block" href="/contact">Contact us</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "_page.html" %}
+{% block title %}Website AI-readiness audit{% endblock %}
+{% block content %}
+<div class="split">
+  <div>
+    <span class="eyebrow">One-off audit · no account needed</span>
+    <h1>Your website's AI-readiness audit, <em>explained</em></h1>
+    <p class="on-wall-muted">We run all 17 checks on your website, explain each one in plain words, and give you a prioritised fix plan you or your developer can follow.</p>
+    <ul class="ticks">
+      <li>All 17 checks explained for your site</li>
+      <li>A fix plan, most important first, with effort for each step</li>
+      <li>A private report link that only you have</li>
+    </ul>
+    {% set currency_anchor = "" %}{% include "_currency_switch.html" %}
+  </div>
+  <form class="paper paper--card stapled tilt-r slip" method="post" action="/audit" data-busy="Preparing secure payment…" data-pin="0">
+    {{ csrf_input }}
+    <span class="typed">ORDER · WEBSITE AUDIT</span>
+    {% if error %}<div class="msg msg--bad" role="alert">{{ error }}</div>{% endif %}
+    <div class="price">{{ audit.total_display }}<span>one-off</span></div>
+    {% if audit.gst %}<p class="small">{{ audit.base_display }} + {{ audit.gst_display }} GST ({{ audit.gst_rate }}%)</p>{% endif %}
+    <input type="hidden" name="currency" value="{{ currency }}">
+    <label for="a-website">Website to audit</label>
+    <input id="a-website" name="website" required maxlength="300" placeholder="yourbusiness.com" autocomplete="url">
+    <label for="a-email">Your email</label>
+    <input id="a-email" name="email" type="email" required maxlength="254" placeholder="you@yourbusiness.com" autocomplete="email">
+    <label class="check-row"><input type="checkbox" name="terms" value="on" required><span>I agree to the <a href="/terms">Terms</a> and <a href="/refunds">Refund policy</a>.</span></label>
+    {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div>{% endif %}
+    <input type="text" name="company_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="btn-accent btn-block">Continue to secure payment</button>
+    <p class="fine">Payment is handled by Razorpay on their secure page. We never see your card details. Your report link appears straight after payment: bookmark it, as we don't email it yet.</p>
+  </form>
+</div>
+{% endblock %}

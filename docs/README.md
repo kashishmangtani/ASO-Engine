@@ -21,7 +21,8 @@ All business, product and go-to-market documents for the platform. Keep them upd
 | 15 | [Names, market & USPs](15-names-market-and-usps.md) | 10 name ideas, who buys AI search services today, 8 new USPs, recommended lead-generation audience | **Name & audience to be decided** |
 | 16 | [Security rules & status](16-security.md) | The 19 mandatory security rules, how each is met, and the review routine | Current |
 | 17 | [Lead generator](17-lead-generator.md) | Segments (SaaS, doctors, investment banks, travel, accountants + suggested), workflow, scoring, compliance | Built (v1) |
-| 18 | [Deployment](18-deployment.md) | Oracle Cloud (free) + Cloudflare: setup steps, backups, routine operations, post-deploy check | Config ready |
+| 18 | [Deployment](18-deployment.md) | Oracle Cloud (free) + Cloudflare: setup steps, database roles, backups, monitoring, staging, routine operations, post-deploy check | Config ready |
+| 21 | [Cloudflare firewall](21-cloudflare-waf.md) | Owner set-up: WAF and rate-limit rules, origin lock-down, private staging with Cloudflare Access | Ready to apply |
 
 ## Conventions
 - Anything marked **TBD** is waiting on a decision. Once it's decided, update the document and add a row to the decisions log.

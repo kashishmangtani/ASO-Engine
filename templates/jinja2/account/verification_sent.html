@@ -1,0 +1,6 @@
+{% extends "account/_entrance.html" %}
+{% block title %}Check your email{% endblock %}
+{% block heading %}Check your <em>email</em>{% endblock %}
+{% block intro %}<p class="on-wall-muted">We've sent you an email to confirm your address. Follow it to finish signing up.</p>{% endblock %}
+{% block card_label %}EMAIL SENT{% endblock %}
+{% block card %}<p>Can't find it? Check your spam folder, or <a href="{{ url('account_login') }}">sign in</a> to get a new code.</p>{% endblock %}

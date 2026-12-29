@@ -1,6 +1,7 @@
 # Regenerates the client-portal mockup pages: python3 _build.py .
 import sys
 from pathlib import Path
+
 OUT = Path(sys.argv[1])
 NAV = [("index.html","Overview"),("visibility.html","AI visibility"),("competitors.html","Competitors"),
        ("fact-check.html","Fact-Check"),("revenue.html","AI revenue"),("reports.html","Reports")]

@@ -1,0 +1,19 @@
+{% extends "staff/_base.html" %}
+{% set section = "settings" %}
+{% block title %}Settings{% endblock %}
+{% block heading %}Settings{% endblock %}
+{% block lede %}<p class="lede">What the live server is running with. Read only: each setting is a line in the server's <code>.env</code> file, and changes take effect after a restart (docs/18-deployment.md). Secret values are never shown.</p>{% endblock %}
+{% block content %}
+<div class="staff-grid">
+{% for title, rows in groups %}
+<section class="panel">
+  <h2>{{ title }}</h2>
+  <dl class="settings-list">
+    {% for label, value, env in rows %}
+    <div><dt>{{ label }}<span class="env">{{ env }}</span></dt><dd>{{ value }}</dd></div>
+    {% endfor %}
+  </dl>
+</section>
+{% endfor %}
+</div>
+{% endblock %}

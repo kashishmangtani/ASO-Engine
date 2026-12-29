@@ -1,0 +1,38 @@
+{% extends "staff/_base.html" %}
+{% set section = "ai" %}
+{% block title %}AI spend{% endblock %}
+{% block heading %}AI spend{% endblock %}
+{% block lede %}<p class="lede">What the AI costs, against the caps that stop it. Refusals (caps, kill switch) and breaker trips are emailed as alerts.</p>{% endblock %}
+{% block content %}
+{% if kill_switch %}<p class="staff-alert">The AI kill switch is on: every AI call is refused.</p>{% endif %}
+<section class="panel"><h2>Budget</h2>
+<table class="staff-table">
+  <tr><th>Today (UTC)</th><td class="num">${{ "%.4f"|format(today) }} of ${{ "%.2f"|format(daily_cap) }}</td></tr>
+  <tr><th>This month</th><td class="num">${{ "%.4f"|format(month) }}</td></tr>
+  <tr><th>Per company, per day</th><td class="num">${{ "%.2f"|format(org_daily_cap) }}</td></tr>
+  <tr><th>Per company, per month</th><td>{% for plan, usd in plan_caps.items() %}{{ plan }} ${{ "%.2f"|format(usd) }}{% if not loop.last %} · {% endif %}{% endfor %} <span class="muted">(paid reports don't count)</span></td></tr>
+</table></section>
+
+<section class="panel"><h2>Circuit breakers</h2>
+<ul class="staff-list">{% for model, open in breakers %}<li>{{ model }}: {% if open %}<b>open: skipped for now</b>{% else %}closed (normal){% endif %}</li>{% endfor %}</ul></section>
+
+{% for title, rows in [("By purpose, this month", by_purpose), ("By model, this month", by_model), ("Top companies, this month", by_org)] %}
+<section class="panel"><h2>{{ title }}</h2>
+{% if rows %}
+<table class="staff-table"><tr><th>Name</th><th class="num">Calls</th><th class="num">US$</th></tr>
+{% for row in rows %}<tr><td>{{ row.name }}</td><td class="num">{{ row.calls }}</td><td class="num">{{ "%.4f"|format(row.usd) }}</td></tr>{% endfor %}
+</table>
+{% else %}<p class="staff-empty">None yet.</p>{% endif %}</section>
+{% endfor %}
+
+<section class="panel"><h2>Last {{ recent|length }} calls</h2>
+<div class="table-scroll"><table class="staff-table"><tr><th>When (UTC)</th><th>Purpose</th><th>Model</th><th>Company</th><th>Order</th><th>Tokens in / out</th><th>Time</th><th>US$</th></tr>
+{% for call in recent %}
+<tr><td>{{ call.created_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ call.purpose }}</td><td>{{ call.model }}</td>
+<td>{{ call.organisation.name if call.organisation else "—" }}</td><td>{{ call.order.reference if call.order else "—" }}</td>
+<td class="num">{{ call.input_tokens }} / {{ call.output_tokens }}</td>
+<td class="num">{% if call.latency_ms is not none %}{{ "%.1f"|format(call.latency_ms / 1000) }} s{% if call.succeeded == false %} (failed){% endif %}{% else %}—{% endif %}</td>
+<td class="num">{{ "%.4f"|format(dollars(call.cost_microusd)) }}{% if not call.settled %} (reserved){% endif %}</td></tr>
+{% endfor %}
+</table></div></section>
+{% endblock %}

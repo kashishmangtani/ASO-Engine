@@ -1,0 +1,19 @@
+# Staging site. To turn it on: copy this file to sites/staging.caddy, set STAGING_DOMAIN,
+# STAGING_USER and STAGING_PASSWORD_HASH in deploy/.env, then `docker compose up -d caddy`.
+# Make the hash with:  docker compose exec caddy caddy hash-password
+# Also put the host behind Cloudflare Access (docs/21-cloudflare-waf.md) so only you can reach it.
+{$STAGING_DOMAIN} {
+	tls /certs/origin.pem /certs/origin.key
+	import security_headers
+	header X-Robots-Tag "noindex, nofollow"
+	encode zstd gzip
+	basic_auth {
+		{$STAGING_USER} {$STAGING_PASSWORD_HASH}
+	}
+	handle {
+		reverse_proxy staging-web:8000 {
+			header_up X-Forwarded-For {client_ip}
+			header_up X-Real-IP {client_ip}
+		}
+	}
+}

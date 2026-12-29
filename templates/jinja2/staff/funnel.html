@@ -1,0 +1,19 @@
+{% extends "staff/_base.html" %}
+{% set section = "funnel" %}
+{% block title %}Sales funnel{% endblock %}
+{% block heading %}Sales funnel{% endblock %}
+{% block lede %}<p class="lede">Anonymous counts of each step (docs/analytics.md). The percentage is the share of the step above. Page views and Core Web Vitals are in Cloudflare Web Analytics.</p>{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="table-scroll"><table class="staff-table">
+    <tr><th>Step</th>{% for days in windows %}<th class="num">Last {{ days }} days</th>{% endfor %}</tr>
+    {% for row in rows %}<tr><td>{{ row.label }}</td>{% for cell in row.cells %}<td class="num"><b>{{ cell.n }}</b>{% if cell.rate is not none %} <span class="muted">({{ cell.rate }}%)</span>{% endif %}</td>{% endfor %}</tr>
+    {% endfor %}</table></div>
+</section>
+<section class="panel">
+  <h2>Paid in the last 30 days, by product</h2>
+  {% if paid %}<table class="staff-table"><tr><th>Product</th><th>Currency</th><th class="num">Count</th></tr>
+  {% for row in paid %}<tr><td>{{ row.product }}</td><td>{{ row.currency }}</td><td class="num">{{ row.n }}</td></tr>{% endfor %}
+  </table>{% else %}<p class="staff-empty">No payments yet.</p>{% endif %}
+</section>
+{% endblock %}

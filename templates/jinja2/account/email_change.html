@@ -1,0 +1,24 @@
+{% extends "account/_manage.html" %}
+{% from "account/_fields.html" import field, form_errors %}
+{% block title %}Email address{% endblock %}
+{% block card_label %}EMAIL{% endblock %}
+{% block heading %}Email address{% endblock %}
+{% block card %}
+<dl class="order-sum">
+  {% if current_emailaddress %}<dt>Current</dt><dd>{{ current_emailaddress.email }}</dd>{% endif %}
+  {% if new_emailaddress %}<dt>{{ "Changing to" if current_emailaddress else "Current" }}</dt><dd>{{ new_emailaddress.email }} <span class="badge badge--warn">Not confirmed yet</span></dd>{% endif %}
+</dl>
+{% if new_emailaddress %}
+<div class="code-actions">
+  <form method="post" action="{{ url('account_email') }}">{{ csrf_input }}<input type="hidden" name="email" value="{{ new_emailaddress.email }}"><button class="btn-line btn-sm" name="action_send">Send the code again</button></form>
+  {% if current_emailaddress %}<form method="post" action="{{ url('account_email') }}">{{ csrf_input }}<input type="hidden" name="email" value="{{ new_emailaddress.email }}"><button class="btn-line btn-sm" name="action_remove">Cancel the change</button></form>{% endif %}
+</div>
+{% endif %}
+<form method="post" action="{{ url('account_email') }}" data-busy="Sending code…">
+  {{ csrf_input }}
+  {{ form_errors(form) }}
+  {{ field(form["email"], "New email address") }}
+  <button class="btn-ink" name="action_add">Change email</button>
+</form>
+<p class="fine">We'll email a code to the new address. Your current address keeps working until you confirm it.</p>
+{% endblock %}

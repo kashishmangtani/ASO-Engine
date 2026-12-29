@@ -1,0 +1,7 @@
+{% extends "account/_confirm_code.html" %}
+{% set action_url = url('account_confirm_reauthentication_code') %}
+{% set cancel_url = url('account_overview') %}
+{% block title %}Confirm it's you{% endblock %}
+{% block heading %}Confirm it's <em>you</em>{% endblock %}
+{% block intro %}<p class="on-wall-muted">We've emailed you a code. Enter it to continue.</p>{% endblock %}
+{% block card_label %}CONFIRM IT'S YOU{% endblock %}

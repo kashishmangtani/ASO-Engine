@@ -1,0 +1,35 @@
+{% extends "site/_base.html" %}
+{% set active = "/faq" %}
+{% block title %}FAQ · {{ agency }}{% endblock %}
+{% block description %}Answers about SEO, GEO, results, plans, billing and working with us.{% endblock %}
+{% block content %}
+{% import "site/_macros.html" as m with context %}
+<section class="hero page-hero">
+  <div class="page-3d" data-web3d="orb" data-variant="faq" aria-hidden="true"></div>
+  <svg class="swoop swoop-br" viewBox="0 0 400 400" aria-hidden="true"><path d="M0 400 C 210 310 310 190 400 70" /><path class="thin" d="M60 400 C 250 330 340 230 400 130"/></svg>
+  <div class="wrap">
+    <div class="hero-copy">
+      <p class="tagline" data-reveal><span class="rule"></span>FAQ<span class="rule"></span></p>
+      <h1 data-split>Straight answers to <span class="gold-text">common questions</span>.</h1>
+      <p class="lead" data-reveal>What we do, what we can and can't promise, and how plans and billing work. Can't find your question? Ask us.</p>
+      <div class="hero-actions" data-reveal><a class="btn btn--line" href="/contact">Ask a question</a></div>
+    </div>
+  </div>
+</section>
+<section class="band"><div class="wrap faq-layout">
+    <nav class="faq-nav" aria-label="FAQ topics" data-reveal><a href="#about">About the service</a><a href="#results">Results</a><a href="#plans">Plans and billing</a><a href="#working">Working together</a></nav>
+    <div class="faq-groups"><div class="faq-group" id="about" data-reveal><h2>About the service</h2><div class="faq"><details><summary>What do you actually do?</summary><p>We do SEO and GEO for your business: we research the keywords and AI questions your customers use, fix your website and listings, write articles, and send you a monthly report showing where you rank on Google and how often AI assistants name you.</p></details><details><summary>What is GEO?</summary><p>Generative engine optimisation: getting your business named, correctly, in the answers AI assistants such as ChatGPT, Gemini, Claude and Perplexity write. It shares its foundations with SEO, so every plan includes both.</p></details><details><summary>What are AIO and ASO?</summary><p>Two optional add-ons. AIO works on Google's AI Overviews and AI Mode, the AI answer Google shows above search results. ASO is app store optimisation, for businesses with an app on the App Store or Google Play.</p></details><details><summary>Who is this for?</summary><p>Businesses people choose by searching or asking around: clinics and dentists, lawyers and accountants, salons and gyms, shops and local services, and agencies or chains with several locations.</p></details><details><summary>Do I need a website?</summary><p>No. We can work from your Google Business Profile, directories and reviews, or build you a simple page. If you have a website, we work with WordPress, Shopify, Wix, Webflow and custom sites.</p></details></div></div><div class="faq-group" id="results" data-reveal><h2>Results</h2><div class="faq"><details><summary>Can you guarantee a #1 ranking or an AI recommendation?</summary><p>No, and be wary of anyone who does. We guarantee transparency: every month you see your rankings, what AI says about you, what we changed and how it moved.</p></details><details><summary>How soon will I see changes?</summary><p>Listing and website fixes can show up within weeks, in Google Maps and in assistants that search the web live. Climbing for competitive keywords usually takes a few months, and your report shows every step.</p></details><details><summary>How do I see my results?</summary><p>Every month you get a plain-English report: your Google position for each keyword and how it moved, how often AI assistants name you, how you compare with competitors, and what's next.</p></details></div></div><div class="faq-group" id="plans" data-reveal><h2>Plans and billing</h2><div class="faq"><details><summary>What does "1 article" mean?</summary><p>One new page for your website, written around one customer question and its keywords, so Google can rank it and AI can quote it. You approve it before it goes live, and we can publish it for you.</p></details><details><summary>What are "AI questions"?</summary><p>The questions people ask AI assistants, such as "Which dentist near me is open on Sundays?". Every week we ask each one in ChatGPT, Gemini, Claude and Perplexity and record whether the answer names you.</p></details><details><summary>Can I cancel?</summary><p>Yes, any time. See the refund policy for how cancellations and refunds work.</p></details><details><summary>Do you charge GST?</summary><p>{% if gst_on %}Rupee prices exclude GST, which is added at checkout.{% else %}No. The price you see is the price you pay.{% endif %}</p></details></div></div><div class="faq-group" id="working" data-reveal><h2>Working together</h2><div class="faq"><details><summary>What access do you need?</summary><p>Access to your website (or your developer's contact), manager access to your Google Business Profile and Google Search Console. We can help you set these up.</p></details><details><summary>How much of my time will it take?</summary><p>About 30 minutes at the start, then a few minutes a month to approve articles.</p></details><details><summary>Will you change my website without asking?</summary><p>No. We agree the plan with you, and you approve every article before it goes live.</p></details></div></div></div>
+  </div></section>
+<section class="cta-band cta-short">
+  <svg class="swoop swoop-cta" viewBox="0 0 400 400" aria-hidden="true"><path d="M0 400 C 210 310 310 190 400 70" /><path class="thin" d="M60 400 C 250 330 340 230 400 130"/></svg>
+  <div class="wrap" data-reveal>
+    <svg class="cta-mark" viewBox="0 0 120 100" aria-hidden="true" data-draw-mark><use href="#tnl-mark"/></svg>
+    <h2>Start with a <span class="gold-text">free check</span>.</h2>
+    <p>See how ready your website is for Google and AI in about 20 seconds, or talk it through with us first.</p>
+    <div class="hero-actions">
+      <a class="btn btn--gold" href="/#check">Run free AI check</a>
+      <a class="btn btn--line" href="/call/">Book a free 20-minute call</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

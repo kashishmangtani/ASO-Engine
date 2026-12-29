@@ -1,0 +1,106 @@
+{#- Prices for the marketing pages. Every amount comes from core.pricing.site_prices(); both currencies are in the
+    page and site.js shows the chosen one (cur is the server's choice: saved, else the visitor's country). -#}
+
+{% macro money(both) -%}
+<span data-cur="usd"{% if cur != 'usd' %} hidden{% endif %}>{{ both.usd }}</span><span data-cur="inr"{% if cur != 'inr' %} hidden{% endif %}>{{ both.inr }}</span>
+{%- endmacro %}
+
+{% macro currency_switch() -%}
+<div class="currency" role="group" aria-label="Currency">
+  <a href="?cur=USD" role="button" aria-pressed="{{ 'true' if cur == 'usd' else 'false' }}" data-currency="usd">USD</a>
+  <a href="?cur=INR" role="button" aria-pressed="{{ 'true' if cur == 'inr' else 'false' }}" data-currency="inr">INR</a>
+</div>
+{%- endmacro %}
+
+{% macro period_switch() -%}
+<div class="currency" role="group" aria-label="Billing period">
+  <button type="button" aria-pressed="true" data-period="monthly">Monthly</button>
+  <button type="button" aria-pressed="false" data-period="half_yearly">6 months</button>
+  <button type="button" aria-pressed="false" data-period="yearly">12 months</button>
+</div>
+{%- endmacro %}
+
+{% macro plan_price(plan, with_periods=false) -%}
+<p class="price">
+{%- for o in plan.periods if with_periods or o.key == 'monthly' %}{% for c in ('usd', 'inr') -%}
+<span data-cur="{{ c }}"{% if with_periods %} data-per="{{ o.key }}"{% endif %}{% if c != cur or o.key != 'monthly' %} hidden{% endif %}>{{ o.price[c] }}</span>
+{%- endfor %}{% endfor %}<small>/ month</small></p>
+{%- if with_periods %}
+<p class="billed">
+{%- for o in plan.periods %}{% for c in ('usd', 'inr') -%}
+<span data-cur="{{ c }}" data-per="{{ o.key }}"{% if c != cur or o.key != 'monthly' %} hidden{% endif %}>
+{%- if o.months == 1 %}Billed monthly{% else %}{{ o.billed[c] }} billed every {{ o.months }} months<span class="save">Save {{ o.savings[c] }}%</span>{% endif -%}
+</span>
+{%- endfor %}{% endfor %}</p>
+{%- endif %}
+{%- endmacro %}
+
+{% macro plan_item(item) -%}
+{%- set parts = item.split(' ', 1) -%}
+{%- if parts[0].isdigit() and parts|length == 2 %}<b>{{ parts[0] }}</b> {{ parts[1] }}{% else %}{{ item }}{% endif -%}
+{%- endmacro %}
+
+{#- Starter and Pro: checkout while online payment is on, else the contact form with the plan chosen.
+    Enterprise: always the contact form. data-href-* hold the link for each billing period. -#}
+{% macro plan_button(plan) -%}
+{%- set cls = 'btn btn--gold' if plan.featured else 'btn btn--line' -%}
+{%- if plan.contact_sales or not payments_enabled() -%}
+<a class="{{ cls }}" href="/contact?plan={{ plan.periods[0].plan_value|urlencode }}"
+  {%- for o in plan.periods %} data-href-{{ o.key|replace('_', '-') }}="/contact?plan={{ o.plan_value|urlencode }}"{% endfor %}>{{ 'Talk to us' if plan.contact_sales else 'Get started' }}</a>
+{%- else -%}
+<a class="{{ cls }}" href="/app/checkout/?plan={{ plan.key }}&amp;period=monthly"
+  {%- for o in plan.periods %} data-href-{{ o.key|replace('_', '-') }}="/app/checkout/?plan={{ plan.key }}&amp;period={{ o.key }}"{% endfor %}>Get started</a>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro plan_card(plan, with_periods=false) -%}
+<article class="plan{% if plan.featured %} plan--featured{% endif %} lux-card" data-reveal data-spotlight>
+  {% if plan.featured %}<span class="plan-flag">Most popular</span>{% endif %}
+  <h3>{{ plan.name }}</h3>
+  <p class="plan-tag">{{ plan.tagline }}</p>
+  {{ plan_price(plan, with_periods) }}
+  <ul class="plan-list">{% for item in plan.includes %}<li>{{ plan_item(item) }}</li>{% endfor %}</ul>
+  {{ plan_button(plan) }}
+</article>
+{%- endmacro %}
+
+{% macro addon_tiers(addon) -%}
+<ul class="addon-tiers" aria-label="Add-on price by plan">{% for t in addon.tiers %}<li><span>With {{ t.plan }}</span><b>{{ money(t.price) }}<small>/ month</small></b></li>{% endfor %}</ul>
+{%- endmacro %}
+
+{% macro addon_card(addon) -%}
+<article class="addon lux-card" data-reveal data-spotlight>
+  <span class="addon-code">{{ addon.code }}</span>
+  <h3>{{ addon.name }}</h3>
+  <p class="plan-tag">{{ addon.tagline }}</p>
+  <ul class="plan-list">{% for item in addon.includes %}<li>{{ item }}</li>{% endfor %}</ul>
+  {{ addon_tiers(addon) }}
+</article>
+{%- endmacro %}
+
+{% macro search_audit_strip() -%}
+<aside class="audit-strip lux-card" data-reveal data-spotlight>
+  <div>
+    <h3>Not ready for a plan? <span class="gold-text">{{ site.search_audit.name }}</span></h3>
+    <p>One-off: {{ site.search_audit.questions }} AI questions tested, an AI fact-check, all 17 website checks, a 90-day plan and a {{ site.search_audit.session_minutes }}-minute call with us.</p>
+  </div>
+  <p class="price">{{ money(site.search_audit.price_both) }}<small>once</small></p>
+  {% if payments_enabled() %}<a class="btn btn--line" href="/app/checkout/?plan=audit">Book the audit</a>
+  {% else %}<a class="btn btn--line" href="/contact?plan={{ site.search_audit.name|urlencode }}">Book the audit</a>{% endif %}
+</aside>
+{%- endmacro %}
+
+{#- The self-serve website audit is sold only while online payment is on. -#}
+{% macro website_audit_strip() -%}
+{% if payments_enabled() %}
+<aside class="audit-strip lux-card" data-reveal data-spotlight>
+  <div><h3>Just want a report? <span class="gold-text">Website audit</span></h3>
+  <p>A one-off written report on how ready your website is for Google and AI, with the fixes listed in order.</p></div>
+  <p class="price">{{ money(site.audit.price_both) }}<small>once</small></p>
+  <a class="btn btn--line" href="/audit">Order the audit</a>
+</aside>
+{% endif %}
+{%- endmacro %}
+
+{#- Shown with rupee prices only while GST is charged (GST_ENABLED). -#}
+{% macro gst_note() -%}{% if gst_on %}<span data-cur="inr"{% if cur != 'inr' %} hidden{% endif %}>Rupee prices exclude {{ gst_rate }}% GST, which is added at checkout. </span>{% endif %}{%- endmacro %}

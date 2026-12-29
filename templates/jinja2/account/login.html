@@ -1,0 +1,20 @@
+{% extends "account/_entrance.html" %}
+{% from "account/_fields.html" import field, form_errors, next_input, human_check %}
+{% set needs_turnstile = true %}
+{% block title %}Sign in{% endblock %}
+{% block heading %}Welcome <em>back</em>{% endblock %}
+{% block intro %}<p class="on-wall-muted">Sign in to see your AI-visibility reports and fix plans.</p>
+<p class="on-wall-muted small">New here? <a href="{{ signup_url or url('account_signup') }}">Create an account</a>.</p>{% endblock %}
+{% block card_label %}SIGN IN{% endblock %}
+{% block card %}
+<form method="post" action="{{ url('account_login') }}" data-busy="Signing in…">
+  {{ csrf_input }}
+  {{ form_errors(form) }}
+  {{ field(form["login"], "Email") }}
+  {{ field(form["password"], "Password") }}
+  {{ next_input(redirect_field_name, redirect_field_value) }}
+  {{ human_check() }}
+  <button class="btn-ink btn-block">Sign in</button>
+</form>
+<p class="fine"><a href="{{ url('account_reset_password') }}">Forgot your password?</a> · <a href="{{ url('account_request_login_code') }}">Email me a sign-in code instead</a></p>
+{% endblock %}

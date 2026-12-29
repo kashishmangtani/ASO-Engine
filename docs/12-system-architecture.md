@@ -1,5 +1,11 @@
 # 12 · System Architecture
 
+> **Update 2026-12-26:** the FastAPI app (`app/`) described below was retired. The platform is Django only: the
+> `topnotch/` project with the `core`, `accounts` and `billing` apps, Celery for background jobs, Postgres with
+> row-level security and Redis, deployed with Docker Compose behind Caddy and Cloudflare
+> ([18 · Deployment](18-deployment.md)). The 17-check scanner is `core/auditor.py`, the Claude helpers are
+> `core/llm.py`, and static files are in `static/`. This document is rewritten in Phase 9 (documentation).
+
 **Status:** current state documented; target architecture proposed (owner to confirm hosting and payment choices).
 **Context:** run by one person (with Claude) from India, serving clients worldwide. Admins plus a read-only client portal. Planned integrations: payments, email, Google data, CRM/LinkedIn, Slack/WhatsApp alerts.
 

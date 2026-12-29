@@ -1,17 +1,31 @@
 # Pinned versions: update deliberately and re-run `pip-audit -r requirements.txt` (rule 15).
-fastapi==0.165.0
-uvicorn==0.54.0
-jinja2==3.1.6
-python-multipart==0.0.32
+uvicorn==0.54.0          # serves Django in production (deploy/entrypoint.sh: topnotch.asgi)
+jinja2==3.1.6            # Django templates (templates/jinja2/)
 anthropic==2.12.0
 httpx2==2.13.1
 beautifulsoup4==4.15.0
 markdown-it-py==4.3.0
 
-# Django (migration approved 2026-12-19). FastAPI above stays until the cutover PR.
+# Django (migration approved 2026-12-19; the FastAPI app was retired 2026-12-26).
 Django==5.2.20
 psycopg[binary]==3.3.10
 django-csp==4.0
 django-ratelimit==4.1.0
 argon2-cffi==25.1.0
 redis==8.2.1
+
+# Accounts and 2FA (PR B): allauth with its built-in MFA (TOTP + recovery codes).
+django-allauth[mfa]==65.23.2
+
+# Background jobs (production readiness, phase 1): the paid report is written by a worker, not the web request.
+# Uses the Redis we already run as the queue.
+celery==5.7.0
+qrcode==8.3.1
+fido2==2.3.0
+cryptography==51.0.1
+
+# Observability (production readiness, phase 6).
+# python-json-logger: writes each log line as one JSON object, so logs can be searched by request ID.
+python-json-logger==4.2.0
+# sentry-sdk: groups errors and tags them with the release and environment (free plan; off without SENTRY_DSN).
+sentry-sdk==3.1.0

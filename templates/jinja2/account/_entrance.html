@@ -1,0 +1,17 @@
+{% extends "_page.html" %}
+{% from "account/_fields.html" import flash %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<div class="split account-split">
+  <div>
+    <span class="eyebrow">{% block eyebrow %}Your account{% endblock %}</span>
+    <h1>{% block heading %}{% endblock %}</h1>
+    {% block intro %}{% endblock %}
+  </div>
+  <div class="paper paper--card stapled tilt-r slip" data-pin="0">
+    <span class="typed">{% block card_label %}ACCOUNT{% endblock %}</span>
+    {{ flash(request) }}
+    {% block card %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

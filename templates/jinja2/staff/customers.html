@@ -1,0 +1,41 @@
+{% extends "staff/_base.html" %}
+{% from "staff/_macros.html" import when, search, empty %}
+{% set section = "customers" %}
+{% block title %}Customers{% endblock %}
+{% block heading %}Customers{% endblock %}
+{% block lede %}<p class="lede">Companies and the people who sign in to them. "Active" means they signed in during that period.</p>{% endblock %}
+{% block actions %}{{ search(q, "Search name, company or email") }}{% endblock %}
+{% block content %}
+<section class="kpis kpis--4" aria-label="Active customers">
+  {% for days, n in active %}<div class="kpi"><p class="kpi-label">Active, last {{ "24 hours" if days == 1 else days ~ " days" }}</p><p class="kpi-value">{{ n }}</p></div>{% endfor %}
+</section>
+
+<section class="panel">
+  <h2>Companies <span class="count">{{ orgs|length }}</span></h2>
+  {% if orgs %}<div class="table-scroll"><table class="staff-table">
+    <tr><th>Company</th><th>Owner</th><th>Plan</th><th class="num">People</th><th>Last sign-in</th><th>Joined</th></tr>
+    {% for o in orgs %}{% set sub = plans.get(o.pk) %}
+    <tr><td><b>{{ o.name }}</b>{% if o.service_profile is defined and o.service_profile %}<br><span class="muted">{{ o.service_profile.website }} · {{ o.service_profile.industry }}</span>{% endif %}</td>
+      <td>{{ owners.get(o.pk, "-") }}</td>
+      <td>{% if sub %}{{ sub.plan_key|capitalize }} <span class="muted">{{ sub.period|replace("_", "-") }}</span>
+          <span class="badge {{ 'badge--good' if sub.status in live_states else 'badge--warn' }}">{{ sub.status }}</span>{% else %}<span class="muted">No plan</span>{% endif %}</td>
+      <td class="num">{{ o.people }}</td><td>{{ when(o.last_sign_in) }}</td><td>{{ when(o.created_at) }}</td></tr>
+    {% endfor %}</table></div>
+  {% else %}{{ empty("No companies match." if q else "No companies yet.") }}{% endif %}
+</section>
+
+<section class="panel">
+  <h2>People <span class="count">{{ people|length }}</span></h2>
+  {% if people %}<div class="table-scroll"><table class="staff-table">
+    <tr><th>Person</th><th>Company</th><th>Two-factor</th><th>Status</th><th>Last sign-in</th><th>Joined</th></tr>
+    {% for p in people %}
+    <tr><td><b>{{ p.name or p.email }}</b>{% if p.name %}<br><span class="muted">{{ p.email }}</span>{% endif %}</td>
+      <td>{% for m in p.memberships.all() %}{{ m.organisation.name }} <span class="muted">({{ m.role }})</span>{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">-</span>{% endfor %}</td>
+      <td>{% if p.has_2fa %}<span class="badge badge--good">On</span>{% else %}<span class="badge">Off</span>{% endif %}</td>
+      <td>{% if p.is_active %}Active{% else %}<span class="badge badge--bad">Deactivated</span>{% endif %}</td>
+      <td>{{ when(p.last_login) }}</td><td>{{ when(p.date_joined) }}</td></tr>
+    {% endfor %}</table></div>
+  {% else %}{{ empty("No people match." if q else "No customer accounts yet.") }}{% endif %}
+  <p class="staff-foot">Staff accounts are not listed. Showing the newest 200.</p>
+</section>
+{% endblock %}

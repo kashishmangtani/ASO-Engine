@@ -36,3 +36,28 @@ class ContactForm(_PublicForm):
     website = forms.CharField(max_length=300, required=False)
     message = forms.CharField(max_length=5000, required=False)
     plan = forms.CharField(max_length=60, required=False)
+
+
+class AuditOrderForm(_PublicForm):
+    """Paid one-off audit. The price is never a form field: the server sets it from `currency`."""
+
+    website = forms.CharField(max_length=300)
+    email = forms.CharField(max_length=254)
+    currency = forms.ChoiceField(choices=[("USD", "USD"), ("INR", "INR")])   # whitelist (rule 3)
+    terms = forms.BooleanField(required=True)
+
+    def clean_website(self):
+        website = self.cleaned_data["website"].strip()
+        if not WEBSITE_RE.match(website):
+            raise forms.ValidationError("invalid")
+        return website
+
+
+class ClientErrorForm(forms.Form):
+    """A JavaScript error reported by our own pages (core/views_telemetry.py). Only these fields, all capped."""
+
+    message = forms.CharField(max_length=300)
+    source = forms.RegexField(regex=r"^/static/[A-Za-z0-9._/-]{1,150}$", max_length=160)
+    line = forms.IntegerField(min_value=0, max_value=1_000_000, required=False)
+    column = forms.IntegerField(min_value=0, max_value=1_000_000, required=False)
+    page = forms.RegexField(regex=r"^/[A-Za-z0-9._~/-]{0,150}$", max_length=160)

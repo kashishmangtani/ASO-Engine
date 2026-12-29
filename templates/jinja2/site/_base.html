@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-theme="dark"{% if cur %} data-cur="{{ cur }}"{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% if is_staging() %}<meta name="robots" content="noindex, nofollow">{% endif %}
+{% block robots %}{% endblock %}
+<title>{% block title %}{% endblock %}{% block title_suffix %}{% endblock %}</title>
+{% block head_extra %}{% endblock %}
+<meta name="description" content="{% block description %}{% endblock %}">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.description() }}">
+<meta name="color-scheme" content="dark light">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;display=swap" rel="stylesheet">
+<script src="{{ static('site/theme.js') }}"></script>
+<link rel="stylesheet" href="{{ static('site/site.css') }}">
+{% block page_assets %}{% endblock %}
+<script src="{{ static('site/site.js') }}" defer></script>
+{% include "_analytics.html" %}
+{% if needs_turnstile and turnstile_site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
+</head>
+<body data-web3d-src="{{ static('site/web3d.js') }}">
+{% include "_staging_banner.html" %}
+<svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="tnl-bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3DDA6"/><stop offset=".55" stop-color="#C6A66B"/><stop offset="1" stop-color="#8E6B33"/></linearGradient>
+    <linearGradient id="tnl-swoosh" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#B08A4C"/><stop offset="1" stop-color="#F3DDA6"/></linearGradient>
+    <symbol id="tnl-mark" viewBox="0 0 120 100">
+      <rect class="bar b1" x="34" y="50" width="15" height="34" rx="4.5" fill="url(#tnl-bar)"/>
+      <rect class="bar b2" x="54" y="36" width="15" height="48" rx="4.5" fill="url(#tnl-bar)"/>
+      <rect class="bar b3" x="74" y="22" width="15" height="62" rx="4.5" fill="url(#tnl-bar)"/>
+      <path class="swoosh" d="M44 74 C18 80 14 92 38 90 C66 88 92 66 106 26" fill="none" stroke="url(#tnl-swoosh)" stroke-width="5.5" stroke-linecap="round" pathLength="100"/>
+      <path class="arrow" d="M97 25 L111 9 L114 31 Z" fill="#F0D79C"/>
+    </symbol>
+  </defs>
+</svg>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header" data-header>
+  <div class="wrap bar">
+    <a href="/" class="brand" aria-label="{{ agency }} home">
+      <svg class="brand-mark" viewBox="0 0 120 100" aria-hidden="true"><use href="#tnl-mark"/></svg>
+      <span class="wordmark">TopNotch<span>Listing</span></span>
+    </a>
+    <div class="header-tools">
+      <nav id="site-nav" class="site-nav" aria-label="Main" data-nav>
+        {% for href, label in [("/", "Home"), ("/how-it-works", "How it works"), ("/services", "Services"), ("/pricing", "Pricing"), ("/faq", "FAQ"), ("/contact", "Contact")] %}
+        <a href="{{ href }}"{% if href == active %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+        <span class="nav-sep" aria-hidden="true"></span>
+        {% if request and request.user.is_authenticated %}<a href="/app/" class="nav-quiet">Dashboard</a>{% else %}<a href="/account/login/" class="nav-quiet">Sign in</a>{% endif %}
+        <a href="{{ '#check' if active == '/' else '/#check' }}" class="btn btn--gold btn--sm">Free AI check</a>
+        <button class="nav-theme" type="button" data-theme-btn aria-label="Switch to light mode">Light or dark theme</button>
+      </nav>
+      <button class="theme-btn" type="button" data-theme-btn aria-label="Switch to light mode">
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8 8 0 1 1 9.4 4a6.4 6.4 0 0 0 10.6 10.6Z"/></svg>
+      </button>
+      <a href="{{ '#check' if active == '/' else '/#check' }}" class="btn btn--gold btn--sm header-cta">Free check</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" data-menu-btn>Menu</button>
+    </div>
+  </div>
+</header>
+
+{% block site_messages %}
+{% set flash = get_messages(request) | list if request else [] %}
+{% if flash %}<div class="wrap site-messages" role="status">{% for m in flash %}<p class="site-message">{{ m }}</p>{% endfor %}</div>{% endif %}
+{% endblock %}
+
+<main id="main">
+{% block main %}{% block content %}{% endblock %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <a href="/" class="brand" aria-label="{{ agency }} home">
+        <svg class="brand-mark" viewBox="0 0 120 100" aria-hidden="true"><use href="#tnl-mark"/></svg>
+        <span class="wordmark">TopNotch<span>Listing</span></span>
+      </a>
+      <p class="fine">Make your business discoverable by AI.</p>
+    </div>
+    <nav aria-label="Product"><h3>Product</h3><a href="/how-it-works">How it works</a><a href="/services">Services</a><a href="/pricing">Pricing</a>{% if payments_enabled() %}<a href="/audit">Website audit</a>{% endif %}</nav>
+    <nav aria-label="Company"><h3>Company</h3><a href="/faq">FAQ</a><a href="/contact">Contact</a><a href="/call/">Book a call</a></nav>
+    <nav aria-label="Legal"><h3>Legal</h3><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></nav>
+  </div>
+  <div class="wrap footer-base"><span>© {{ year }} {{ agency }}™</span></div>
+</footer>
+</body>
+</html>

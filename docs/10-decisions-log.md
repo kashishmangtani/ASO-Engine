@@ -18,7 +18,7 @@
 | # | Question | Options / notes | Status |
 |---|---|---|---|
 | 1 | Platform / brand name | Shortlist in doc 02; recommended: **Citeable** (backup: AnswerRank) | Open |
-| 2 | Prices for Audit, Growth, Authority | Use the worksheet in doc 05 | Open |
+| 2 | Prices for Audit, Growth, Authority | **Decided 2026-12-19:** done-for-you Starter, Pro, Enterprise; AI Search Audit $79.99 with a 45-minute session; Growth and Authority removed (doc 05) | Decided |
 | 3 | Currency and whether prices are public | `CURRENCY` in `.env`; public, "from", or call-only | Open |
 | 4 | First 1–2 ICPs | Recommended: A (local services) + B (SaaS) | Open |
 | 5 | Target geography | Affects prompts ("in [city]"), pricing and compliance | Open |
@@ -38,5 +38,16 @@
 ## Change log
 | Date | Change |
 |---|---|
+| 2026-12-28 | Load test: `scripts/load_test.py` (staging only, GET-only, capped; existing HTTP library) and `docs/load-test.md`. Launch target: 30 visitors at once, 95% of pages under 1 s |
+| 2026-12-28 | Pen-test pack: `seed_pentest` (staging only; two companies with owner and member, staff with 2FA; passwords only to a redirected file) and `docs/pentest-pack.md` (preparation, scope, Razorpay test mode, clean-up) |
+| 2026-12-28 | Privacy data map (`docs/privacy-data-map.md`, test-checked): retention, deletion exceptions, processors and the data download. Account closures now leave a log line so they can be re-run after a backup restore |
+| 2026-12-28 | Email provider recommendation: Resend free plan (no footer; upgrade to Pro at about 80 emails a day). SPF, DKIM and DMARC steps and `scripts/check_email_dns.py` (DNS-over-HTTPS, no new package) in `docs/email-security.md` |
+| 2026-12-28 | Access inventory (`docs/access-inventory.md`, test-enforced) and written role privileges: company billing records in the data download are for owners only; superusers get nothing extra on the website (no Django admin) |
+| 2026-12-28 | Free 20-minute discovery call before the paid service: `/call/`, booked on Cal.com (free plan), signed webhook, staff calls page with website scan, outcome and follow-up (`docs/discovery-call.md`) |
+| 2026-12-26 | Retired the legacy FastAPI app (`app/`): it never ran in production. Scanner and Claude helpers moved to `core/`, static files to `static/`; the Cal.com webhook, the OpenAI / Perplexity / Gemini engines and the shared admin login went with it. The platform is Django only |
+| 2026-12-21 | Starter price raised to $14.99 / ₹1,499 a month ($13.99 / ₹1,399 half-yearly, $12.99 / ₹1,299 yearly) after revising the costing sheet (doc 05) |
+| 2026-12-20 | Starter price raised to $12.50 / ₹1,149 a month ($10.99 / ₹999 half-yearly, $9.99 / ₹899 yearly) after costing the SEO / GEO / AEO work (doc 05) |
+| 2026-12-19 | Redevelopment phase 2: online checkout for Starter, Pro (Razorpay subscriptions) and the AI Search Audit; setup form; billing page (doc 05) |
+| 2026-12-19 | Redevelopment phase 1: pricing page rebuilt as a done-for-you service menu (doc 05) |
 | 2026-12-08 | Built the lead generator (doc 17); name and audience decided |
 | 2026-11-22 | Created platform MVP, public landing page with free check, leads inbox, and this knowledge base |

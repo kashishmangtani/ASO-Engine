@@ -1,0 +1,24 @@
+{% extends "account/_entrance.html" %}
+{% from "account/_fields.html" import field, form_errors, next_input, human_check %}
+{% set needs_turnstile = true %}
+{% block title %}Create your account{% endblock %}
+{% block heading %}Create your <em>account</em>{% endblock %}
+{% block intro %}<p class="on-wall-muted">One account for your company's reports, fix plans and billing.</p>
+<ul class="ticks"><li>We'll email you a code to confirm your address</li><li>Add two-factor sign-in any time</li></ul>
+<p class="on-wall-muted small">Already have an account? <a href="{{ login_url or url('account_login') }}">Sign in</a>.</p>{% endblock %}
+{% block card_label %}NEW ACCOUNT{% endblock %}
+{% block card %}
+<form method="post" action="{{ url('account_signup') }}" data-busy="Creating your account…">
+  {{ csrf_input }}
+  {{ form_errors(form) }}
+  {{ field(form["organisation"], "Company name") }}
+  {{ field(form["email"], "Work email") }}
+  {{ field(form["password1"], "Password") }}
+  <p class="fine">At least 12 characters. A passphrase of a few words is easiest to remember.</p>
+  <label class="check-row"><input type="checkbox" name="terms" value="on" required{% if form["terms"].value() %} checked{% endif %}><span>I agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy policy</a>.</span></label>
+  {% for e in form["terms"].errors %}<p class="field-error" role="alert">Please accept the Terms to continue.</p>{% endfor %}
+  {{ next_input(redirect_field_name, redirect_field_value) }}
+  {{ human_check() }}
+  <button class="btn-accent btn-block">Create account</button>
+</form>
+{% endblock %}
