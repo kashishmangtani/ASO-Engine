@@ -157,6 +157,8 @@ The "Closed by" column stays empty until a phase PR closes the item.
 0g. **Discovery call PR:** set up a free Cal.com event and webhook as in `docs/discovery-call.md` (20 minutes, three booking questions with the exact identifiers, your weekly limit), then put `CAL_BOOKING_URL` and `CAL_WEBHOOK_SECRET` in `deploy/.env` yourself and redeploy. Book a test call and check it appears on `/staff/calls/`.
 
 0h. **Email security PR:** pick the email provider (Resend's free plan recommended, see `docs/email-security.md`), add its DKIM and SPF records and your DMARC record in Cloudflare DNS yourself (proxy off), put the SMTP settings in `deploy/.env` yourself, redeploy, and run `python scripts/check_email_dns.py <domain> --dkim-selector resend --spf-domain send.<domain> --spf-include amazonses.com`. Tighten DMARC from `p=none` to `quarantine`, then `reject`, two weeks apart.
+
+0i. **Pen-test pack PR:** before the pen test, follow `docs/pentest-pack.md` → "Before the test": run `seed_pentest --reset` on staging into a protected file, add Razorpay **test-mode** keys and webhook to staging only, add the tester to `STAGING_EMAIL_ALLOWLIST`, decide on Turnstile keys and any WAF skip rule, and get a signed authorisation naming staging as the only target.
 1. **Spend caps:** Anthropic console monthly limit; Oracle Cloud budget plus alerts; Cloudflare billing notifications (R2); email provider plan limit.
 2. **Choose an email provider** (Resend or Postmark) and verify the domain's DNS (SPF, DKIM, DMARC). Needed before verification and reset can be tested on staging.
 3. **Legal review** of `/privacy`, `/terms` and `/refunds` (drafts with placeholders).

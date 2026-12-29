@@ -39,6 +39,7 @@ ALLOWED_SYSTEM_ACCESS = {
     ("accounts/personal_data.py", "personal data: orders bought with the person's own verified email"),
     ("core/views_staff.py", "staff ai spend page: totals across organisations, staff with 2FA only"),
     ("core/management/commands/seed_staging.py", "seed_staging: fake data on staging"),
+    ("core/management/commands/seed_pentest.py", "seed_pentest: test accounts on staging"),
 }
 
 # Models that point at an organisation's data but hold none of it themselves.
