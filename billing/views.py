@@ -70,7 +70,7 @@ def _offer(plan: str, period: str, currency: str) -> dict:
 def checkout(request):
     if not settings.PAYMENTS_ENABLED:
         messages.info(request, "Online payment isn't open yet. Tell us which plan you'd like and we'll set it up with you.")
-        return redirect("/?where=contact#contact")
+        return redirect("/contact")
     membership = _owner_membership(request)
     if membership is None:
         return redirect("dashboard")

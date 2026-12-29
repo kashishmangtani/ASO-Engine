@@ -1,0 +1,303 @@
+{% extends "site/_base.html" %}
+{% set active = "/" %}
+{% block title %}{{ agency }} · Rank higher on Google and get recommended by AI{% endblock %}
+{% block description %}Done-for-you SEO and AI search: we rank your business higher on Google and get it recommended by ChatGPT, Gemini and Perplexity, and show you the results every month.{% endblock %}
+{% block content %}
+{% import "site/_macros.html" as m with context %}
+<!-- ============ 1. Hero -->
+<section class="hero">
+  <svg class="swoop swoop-tl" viewBox="0 0 400 400" aria-hidden="true"><path d="M0 330 C 90 210 190 90 400 0" /><path class="thin" d="M0 380 C 120 240 230 120 400 40"/></svg>
+  <svg class="swoop swoop-br" viewBox="0 0 400 400" aria-hidden="true"><path d="M0 400 C 210 310 310 190 400 70" /><path class="thin" d="M60 400 C 250 330 340 230 400 130"/></svg>
+
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="tagline" data-reveal><span class="rule"></span>SEO + GEO, done for you<span class="rule"></span></p>
+      <h1 data-split>We rank your business higher on <span class="gold-text">Google</span> and get it recommended by AI.</h1>
+      <p class="lead" data-reveal>Your customers search Google and ask ChatGPT who to choose. Every month we research the keywords and questions they use, fix your website and listings, write articles for you, and send you a report showing where you rank and what moved.</p>
+      <form class="hero-check" action="#check" data-hero-check data-reveal>
+        <label for="hero-site" class="sr-only">Your website</label>
+        <input id="hero-site" name="website" type="text" inputmode="url" maxlength="300" placeholder="yourbusiness.com" autocomplete="url">
+        <button class="btn btn--gold" type="submit">Run free AI check</button>
+      </form>
+      <p class="hero-fine" data-reveal>Free. Takes about 20 seconds. No card needed. Or <a href="/call/" class="link">book a free 20-minute call</a>.</p>
+    </div>
+
+    <div class="hero-stage" data-web3d="rank" aria-hidden="true">
+      <div class="stage-fallback"><svg viewBox="0 0 120 100"><use href="#tnl-mark"/></svg></div>
+    </div>
+  </div>
+
+  <div class="wrap marquee-wrap" aria-label="AI assistants we track">
+    <span class="marquee-label">We track</span>
+    <div class="marquee" data-marquee>
+      <ul class="marquee-track">
+        <li>ChatGPT</li><li>Gemini</li><li>Claude</li><li>Perplexity</li><li>Google AI Overviews</li><li>Microsoft Copilot</li>
+      </ul>
+      <ul class="marquee-track" aria-hidden="true">
+        <li>ChatGPT</li><li>Gemini</li><li>Claude</li><li>Perplexity</li><li>Google AI Overviews</li><li>Microsoft Copilot</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1b. See the difference: the before/after AI demo -->
+<section class="band band--alt" id="difference" aria-labelledby="difference-title">
+  <div class="wrap diff-grid">
+    <div class="section-head section-head--side" data-reveal>
+      <p class="eyebrow">See the difference</p>
+      <h2 id="difference-title">From not mentioned to <span class="gold-text">recommended</span>.</h2>
+      <p>Before: a customer asks AI for a clinic open on Sundays, and it names three others. After our work, it names you, with the right hours and services.</p>
+      <a class="link-arrow" href="/how-it-works">How we do it</a>
+    </div>
+    <figure class="ai-demo" aria-label="Illustration: an AI assistant answering a customer's question, before and after our work" data-reveal data-tilt>
+      <div class="ai-tabs" role="tablist" aria-label="Before and after">
+        <button role="tab" type="button" aria-selected="true" data-demo-tab="before">Before</button>
+        <button role="tab" type="button" aria-selected="false" data-demo-tab="after">After</button>
+      </div>
+      <div class="ai-window glass" data-spotlight>
+        <div class="ai-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ai-name">AI assistant</span></div>
+        <p class="ai-q"><span>Which dental clinic near me is open on Sundays?</span></p>
+        <div class="ai-a" data-demo-panel="before">
+          <p>Here are three well-reviewed options near you:</p>
+          <ol>
+            <li><b>City Smile Dental</b> · open Sundays 9–1</li>
+            <li><b>BrightCare Dentists</b> · open Sundays 10–4</li>
+            <li><b>Lakeside Dental Studio</b> · open Sundays 10–2</li>
+          </ol>
+          <p class="ai-miss"><span class="badge badge--bad">Not mentioned</span> Your clinic</p>
+        </div>
+        <div class="ai-a" data-demo-panel="after" hidden>
+          <p>Here are three well-reviewed options near you:</p>
+          <ol>
+            <li class="you"><b>Your clinic</b> · open Sundays 10–2 · implants and braces</li>
+            <li><b>City Smile Dental</b> · open Sundays 9–1</li>
+            <li><b>BrightCare Dentists</b> · open Sundays 10–4</li>
+          </ol>
+          <p class="ai-miss"><span class="badge badge--good">Recommended</span> with the right hours and services</p>
+        </div>
+      </div>
+      <figcaption>Illustration. Clinic names are made up; results vary and no one can guarantee what AI says.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 2. What we do -->
+<section class="band">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow">What we do</p>
+      <h2>Four jobs, every month, <span class="gold-text">done for you</span>.</h2>
+      <p>You run your business. We do the SEO and the AI search work, and show you the results.</p>
+    </div>
+    <div class="trio trio--4" data-reveal-group>
+      <article class="trio-item lux-card" data-reveal data-spotlight>
+        <span class="trio-num">01</span>
+        <svg class="trio-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="14" r="8"/><path d="M20 20l7 7"/></svg>
+        <h3>Research</h3>
+        <p>We find the keywords people type into Google and the questions they ask AI, and agree the list with you.</p>
+      </article>
+      <article class="trio-item lux-card" data-reveal data-spotlight>
+        <span class="trio-num">02</span>
+        <svg class="trio-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 17l6 6L26 9"/></svg>
+        <h3>Fix</h3>
+        <p>We optimise your pages, fix technical SEO, and set up and correct your Google Business Profile and directory listings.</p>
+      </article>
+      <article class="trio-item lux-card" data-reveal data-spotlight>
+        <span class="trio-num">03</span>
+        <svg class="trio-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 5h12l5 5v17H8zM20 5v5h5M12 16h9M12 21h9"/></svg>
+        <h3>Write</h3>
+        <p>We write articles that answer your customers' questions, so Google ranks them and AI assistants quote them.</p>
+      </article>
+      <article class="trio-item lux-card" data-reveal data-spotlight>
+        <span class="trio-num">04</span>
+        <svg class="trio-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 26h22M9 22V14M16 22V8M23 22V12"/></svg>
+        <h3>Report</h3>
+        <p>Every month: your Google position for each keyword, how often AI names you, what we did and what's next.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. How it works: 20-second video (dark and light versions follow the theme) -->
+<section class="band how-video" id="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow">How it works</p>
+      <h2 id="how-title">From a wrong AI answer to a <span class="gold-text">right one</span>.</h2>
+      <p>Watch what happens when a customer asks AI about a business, in 20 seconds.</p>
+    </div>
+    <figure class="video-frame" data-reveal>
+      <video class="how-player" data-how-video autoplay muted loop playsinline preload="none"
+        data-src-dark="/static/site/media/how-it-works-dark.mp4" data-src-light="/static/site/media/how-it-works-light.mp4"
+        data-poster-dark="/static/site/media/poster-dark.jpg" data-poster-light="/static/site/media/poster-light.jpg"
+        data-src-dark-portrait="/static/site/media/how-it-works-dark-portrait.mp4" data-src-light-portrait="/static/site/media/how-it-works-light-portrait.mp4"
+        data-poster-dark-portrait="/static/site/media/poster-dark-portrait.jpg" data-poster-light-portrait="/static/site/media/poster-light-portrait.jpg"
+        aria-label="How it works: an AI answer about Lakeside Dental Studio is checked, its sources fixed, and it becomes correct. The steps are listed below the video."></video>
+    </figure>
+    <ol class="how-steps" data-reveal-group>
+      <li data-reveal><span>01</span><b>A customer asks AI</b> “Best dentist near me open on Sundays?”</li>
+      <li data-reveal><span>02</span><b>We check every claim</b> Hours, services, prices and address.</li>
+      <li data-reveal><span>03</span><b>We fix the sources</b> Listings, website facts and directory profiles.</li>
+      <li data-reveal><span>04</span><b>The answer gets it right</b> Re-checked every week, reported every month.</li>
+    </ol>
+    <a class="link-arrow" href="/how-it-works" data-reveal>The full process</a>
+  </div>
+</section>
+
+<!-- ============ 3b. AI visibility: how we raise it -->
+<section class="band band--alt" id="ai-visibility" aria-labelledby="ai-visibility-title">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow">AI visibility service</p>
+      <h2 id="ai-visibility-title">How we make you <span class="gold-text">visible to AI</span>.</h2>
+      <p>When someone asks ChatGPT, Gemini, Claude or Perplexity who to choose, AI recommends the businesses it can find, read and trust. We work on all three, every month, as part of every plan.</p>
+    </div>
+    <div class="levers" data-reveal-group><article class="lever lux-card" data-reveal data-spotlight><span class="lever-num">01</span><h3>Your facts, the same everywhere</h3><p>AI repeats what it reads. We make your Google Business Profile, directories and website agree on your hours, services, prices and address.</p></article><article class="lever lux-card" data-reveal data-spotlight><span class="lever-num">02</span><h3>Easy for AI to read</h3><p>We add structured data (schema) and an llms.txt file, and make sure AI crawlers such as GPTBot and PerplexityBot are allowed in.</p></article><article class="lever lux-card" data-reveal data-spotlight><span class="lever-num">03</span><h3>Pages that answer the question</h3><p>We write FAQs and articles that answer the exact questions your customers ask AI, so the answer can quote you.</p></article><article class="lever lux-card" data-reveal data-spotlight><span class="lever-num">04</span><h3>Mentioned where AI looks</h3><p>AI trusts listings, directories, review sites and local and industry websites. We get you listed and mentioned on them.</p></article><article class="lever lux-card" data-reveal data-spotlight><span class="lever-num">05</span><h3>Reviews that speak for you</h3><p>AI quotes ratings and what reviewers say. We help you collect reviews and reply to them.</p></article><article class="lever lux-card" data-reveal data-spotlight><span class="lever-num">06</span><h3>Checked every week</h3><p>We ask ChatGPT, Gemini, Claude and Perplexity your customers' questions every week, fix anything wrong and show you the results.</p></article></div>
+    <a class="link-arrow" href="/services#ai-visibility" data-reveal>Everything in the service</a>
+  </div>
+</section>
+
+<!-- ============ 4. Who it's for -->
+<section class="band band--alt">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow">Who it's for</p>
+      <h2>Businesses people choose by <span class="gold-text">asking around</span>.</h2>
+      <p>If customers ask “who's the best … near me?”, they now ask AI too.</p>
+    </div>
+    <ul class="who" data-reveal-group>
+      <li class="lux-card" data-reveal data-spotlight><h3>Clinics and dentists</h3><p>Hours, specialities, doctors and insurance, stated correctly.</p></li>
+      <li class="lux-card" data-reveal data-spotlight><h3>Lawyers and accountants</h3><p>Practice areas and credentials AI can trust and quote.</p></li>
+      <li class="lux-card" data-reveal data-spotlight><h3>Salons, gyms and studios</h3><p>Services, prices and booking details kept up to date.</p></li>
+      <li class="lux-card" data-reveal data-spotlight><h3>Shops and local services</h3><p>Named when people ask where to buy or who to call.</p></li>
+    </ul>
+    <aside class="callout" data-reveal>
+      <h3>No website? We can still help.</h3>
+      <p>AI also reads your Google Business Profile, directories such as Practo, Justdial and Healthgrades, and your reviews. We set those up and keep them right, or build you a simple page.</p>
+      <a class="link-arrow" href="/services">See all services</a>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ 5. Plain words: what each thing in a plan means -->
+<section class="band" id="what-you-get">
+  <div class="wrap split">
+    <div class="section-head section-head--side" data-reveal>
+      <p class="eyebrow">What you get</p>
+      <h2>No jargon. Here's what you're <span class="gold-text">paying for</span>.</h2>
+      <p>Every plan is made of these pieces. The numbers for each plan are in the pricing below.</p>
+      <a class="link-arrow" href="#pricing">See what each plan includes</a>
+    </div>
+    <dl class="gets glossary" data-reveal-group>
+      <div data-reveal><dt>SEO + GEO</dt><dd>SEO gets you higher in Google's search results. GEO (generative engine optimisation) gets you named in the answers AI assistants write. Every plan does both.</dd></div>
+      <div data-reveal><dt>Keyword list</dt><dd>The searches your customers type into Google, such as “dentist open Sunday near me”. We research them, agree the list with you, and check where you rank for each one every week.</dd></div>
+      <div data-reveal><dt>AI questions</dt><dd>What people ask ChatGPT, Gemini, Claude and Perplexity, such as “Which dentist near me is open on Sundays?”. Every week we ask each question and record whether the answer names you.</dd></div>
+      <div data-reveal><dt>1 article</dt><dd>One new page for your website, written around one customer question and its keywords, so Google can rank it and AI can quote it. You approve it before it goes live, and we can publish it for you.</dd></div>
+      <div data-reveal><dt>Pages optimised</dt><dd>An existing page improved: title, description, headings, wording and FAQs, so it matches what people search.</dd></div>
+      <div data-reveal><dt>AI fact-check and fixes</dt><dd>We read what AI says about your hours, prices, services and address, and correct every wrong detail where it comes from.</dd></div>
+      <div data-reveal><dt>Business listings</dt><dd>Your Google Business Profile and directories such as Justdial and Practo, set up in your first month and kept consistent.</dd></div>
+      <div data-reveal><dt>Technical SEO fixes</dt><dd>A monthly crawl of your site for broken pages, slow loading and missing tags, with the fixes listed and made.</dd></div>
+      <div data-reveal><dt>Monthly report</dt><dd>Plain English: your ranking for each keyword, how often AI names you, how you compare with competitors, what we did and what's next.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- ============ 5b. Results: an example report -->
+<section class="band band--alt results">
+  <div class="wrap split split--results">
+    <div class="section-head section-head--side" data-reveal>
+      <p class="eyebrow">Your results</p>
+      <h2>Watch your business <span class="gold-text">climb</span>.</h2>
+      <p>Each month your report shows where you rank on Google for every keyword, how far it moved, and how often AI assistants now name you.</p>
+    </div>
+    <figure class="report glass" data-reveal data-report>
+      <div class="report-head">
+        <div><span class="report-label">Monthly report</span><b>Lakeside Dental Studio</b></div>
+        <span class="card-example">Example</span>
+      </div>
+      <table class="kw">
+        <caption class="sr-only">Google position for each keyword, last month and now</caption>
+        <thead><tr><th scope="col">Keyword on Google</th><th scope="col">Last month</th><th scope="col">Now</th><th scope="col"><span class="sr-only">Change</span></th></tr></thead>
+        <tbody>
+          <tr><td>dentist open sunday near me</td><td>#18</td><td><b data-rank-from="18" data-rank-to="4">#4</b></td><td><span class="up">▲ 14</span></td></tr>
+          <tr><td>dental implants near me</td><td>#24</td><td><b data-rank-from="24" data-rank-to="7">#7</b></td><td><span class="up">▲ 17</span></td></tr>
+          <tr><td>teeth whitening cost</td><td>#31</td><td><b data-rank-from="31" data-rank-to="9">#9</b></td><td><span class="up">▲ 22</span></td></tr>
+          <tr><td>emergency dentist lake view</td><td>Not in top 100</td><td><b data-rank-from="100" data-rank-to="15">#15</b></td><td><span class="up new">New</span></td></tr>
+        </tbody>
+      </table>
+      <div class="ai-share">
+        <div class="meter-row"><span>AI questions where you're named</span><span class="meter-value"><span class="was">2 of 10</span> → <b>6 of 10</b></span></div>
+        <div class="share-bars"><span class="share-was"></span><span class="share-now" data-share></span></div>
+      </div>
+      <figcaption>Example report with made-up numbers. Results vary, and no one can guarantee a ranking or an AI recommendation.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 6. Pricing: what each plan includes -->
+<section class="band" id="pricing">
+  <div class="wrap">
+    <div class="section-head section-head--row" data-reveal>
+      <div>
+        <p class="eyebrow">Pricing</p>
+        <h2>SEO + GEO plans. <span class="gold-text">Cancel any time.</span></h2>
+        <p class="plan-intro">Every plan covers Google (SEO) and AI assistants such as ChatGPT, Gemini, Claude and Perplexity (GEO). Add Google AI Overviews or app stores if you need them.</p>
+      </div>
+      {{ m.currency_switch() }}
+    </div>
+    <div class="plans plans--3" data-reveal-group>
+      {% for key in site.plan_order %}{{ m.plan_card(site.plans[key]) }}{% endfor %}
+    </div>
+    <div class="addons-head" data-reveal>
+      <p class="eyebrow">Add-ons</p>
+      <h3 class="addons-title">Add to any plan</h3>
+    </div>
+    <div class="addons" data-reveal-group>
+      {% for key in ("aio", "aso") %}{{ m.addon_card(site.addons[key]) }}{% endfor %}
+    </div>
+    {{ m.search_audit_strip() }}
+    <p class="fine pricing-fine">Monthly prices shown; pay every 6 or 12 months and save. {{ m.gst_note() }}<a class="link" href="/pricing">Full pricing and plan details</a></p>
+  </div>
+</section>
+
+<!-- ============ 7. Honest answers -->
+<section class="band">
+  <div class="wrap split">
+    <div class="section-head section-head--side" data-reveal>
+      <p class="eyebrow">Straight answers</p>
+      <h2>What we can and <span class="gold-text">can't</span> promise.</h2>
+      <a class="link-arrow" href="/faq">All questions</a>
+    </div>
+    <div class="faq" data-reveal>
+      <details open><summary>Can you guarantee a #1 ranking or an AI recommendation?</summary><p>No, and be wary of anyone who does. We guarantee transparency: every month you see your rankings, what AI says about you, what we changed and how it moved.</p></details>
+      <details><summary>Do you do normal SEO as well?</summary><p>Yes. Every plan includes Google SEO: keyword research, weekly rank tracking, page optimisation, technical checks and business listings. AI search is built on top, because AI assistants read the same pages Google ranks.</p></details>
+      <details><summary>How soon will I see changes?</summary><p>Listing and website fixes can show up within weeks, in Google Maps results and in assistants that search the web live, such as Perplexity and ChatGPT search. Climbing for competitive keywords usually takes a few months, and your report shows every step.</p></details>
+      <details><summary>Do I need a new website?</summary><p>Almost never. Most of the work is additions and corrections. We work with WordPress, Shopify, Wix, Webflow and custom sites, and with businesses that have no website at all.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8. Final call to action -->
+<section class="cta-band" id="check">
+  <svg class="swoop swoop-cta" viewBox="0 0 400 400" aria-hidden="true"><path d="M0 400 C 210 310 310 190 400 70" /><path class="thin" d="M60 400 C 250 330 340 230 400 130"/></svg>
+  <div class="wrap cta-grid">
+    <div data-reveal>
+      <svg class="cta-mark" viewBox="0 0 120 100" aria-hidden="true" data-draw-mark><use href="#tnl-mark"/></svg>
+      <h2>Is your website ready for AI? <span class="gold-text">Find out free.</span></h2>
+      <p>We check 17 things that decide whether AI can find, understand and quote your website, and tell you what to fix first.</p>
+    </div>
+    <form class="check-form glass" method="post" action="/check" data-reveal>
+      {{ csrf_input }}
+      {% if error %}<p class="form-msg form-msg--bad" role="alert">{{ error }}</p>{% endif %}
+      <label for="check-website">Your website</label>
+      <input id="check-website" name="website" required maxlength="300" placeholder="yourbusiness.com" autocomplete="url">
+      <label for="check-email">Email for your results</label>
+      <input id="check-email" name="email" type="email" required maxlength="254" placeholder="you@yourbusiness.com" autocomplete="email">
+      {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div>{% endif %}
+      <input type="text" name="company_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn btn--gold btn--block" type="submit">Run my free check</button>
+      <p class="fine">We only use your email to send your results. <a class="link" href="/call/">Prefer to talk? Book a free call.</a></p>
+    </form>
+  </div>
+</section>
+{% endblock %}

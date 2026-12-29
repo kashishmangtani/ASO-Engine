@@ -9,6 +9,7 @@ urlpatterns = [
     path("check", views.free_check, name="free_check"),
     path("check/<str:token>", views.check_result, name="check_result"),
     path("contact", views.contact, name="contact"),
+    re_path(r"^(?P<page>how-it-works|services|pricing|faq)$", views.marketing_page, name="marketing_page"),
     re_path(r"^(?P<page>terms|privacy|refunds)$", views.legal_page, name="legal"),
     # Paid one-off audit
     path("audit", views_audit.audit_order, name="audit_order"),

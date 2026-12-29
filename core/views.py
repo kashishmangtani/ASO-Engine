@@ -33,15 +33,13 @@ LEGAL_PAGES = {"terms": "legal/terms.html", "privacy": "legal/privacy.html", "re
 
 
 def pricing_context(request) -> tuple[dict, bool]:
+    """Prices for the marketing pages: both currencies, with the one to show first (saved choice, else country)."""
     currency, chosen_now = pricing.resolve_currency(request)
     return {
-        "currency": currency,
-        "currencies": pricing.CURRENCIES,
-        "symbols": pricing.SYMBOLS,
-        "periods": pricing.PERIODS,
-        "plans": pricing.plan_cards(currency),
-        "audit": pricing.audit_price(currency),
-        "search_audit": pricing.search_audit_card(currency),
+        "cur": currency.lower(),
+        "site": pricing.site_prices(),
+        "gst_on": settings.GST_ENABLED,
+        "gst_rate": settings.GST_RATE_PERCENT,
     }, chosen_now
 
 
@@ -49,20 +47,29 @@ def render_with_currency(request, template: str, context: dict):
     prices, chosen_now = pricing_context(request)
     response = render(request, template, {**prices, **context})
     if chosen_now:
-        pricing.remember_currency(response, prices["currency"])
+        pricing.remember_currency(response, prices["cur"].upper())
     return response
 
 
 @login_not_required     # public on purpose (rule 2): listed in docs/routes.md
 @require_GET
 def landing(request):
-    where = "contact" if request.GET.get("where") == "contact" else "check"
-    return render_with_currency(request, "landing.html", {
-        "sent": request.GET.get("sent") == "1",
+    return render_with_currency(request, "site/home.html", {
         "error": PUBLIC_ERRORS.get(request.GET.get("error", ""), ""),
-        "where": where,
-        "call_url": "/call/",
+        "needs_turnstile": True,
     })
+
+
+# The marketing pages: static content plus live prices. Public on purpose (rule 2): listed in docs/routes.md.
+MARKETING_PAGES = {"how-it-works": "site/how_it_works.html", "services": "site/services.html",
+                   "pricing": "site/pricing.html", "faq": "site/faq.html"}
+
+
+@login_not_required     # public on purpose (rule 2): listed in docs/routes.md
+@require_GET
+def marketing_page(request, page: str):
+    # `page` comes from the URL pattern, which only routes the four known names.
+    return render_with_currency(request, MARKETING_PAGES[page], {})
 
 
 @login_not_required     # public on purpose (rule 2): listed in docs/routes.md
@@ -109,28 +116,27 @@ def check_result(request, token: str):
 @require_http_methods(["GET", "POST"])
 def contact(request):
     if request.method == "GET":
-        return render(request, "legal/contact.html", {
+        wanted = request.GET.get("plan", "")
+        return render_with_currency(request, "site/contact.html", {
             "sent": request.GET.get("sent") == "1",
             "error": PUBLIC_ERRORS.get(request.GET.get("error", ""), ""),
+            "chosen_plan": wanted if wanted in pricing.PLAN_NAMES else "",     # whitelist (rule 3)
             "needs_turnstile": True,
         })
-    # Where to send the visitor back: whitelisted, never taken from the request as a URL (rule 3).
-    back = "/contact?" if request.POST.get("back") == "contact" else "/?where=contact&"
-    anchor = "" if back.startswith("/contact") else "#contact"
     form = ContactForm(request.POST)
     if not form.is_valid():
-        return redirect(f"{back}error=email{anchor}")
+        return redirect("/contact?error=email")
     if limited := limit(request, "contact", "10/h", message="You've sent several messages in a short time."):
         return limited
     if not is_human(request, form):
-        return redirect(f"{back}error=captcha{anchor}")
+        return redirect("/contact?error=captcha")
     plan = form.cleaned_data["plan"] if form.cleaned_data["plan"] in pricing.PLAN_NAMES else ""
     Lead.objects.create(
         name=form.cleaned_data["name"].strip(), email=form.cleaned_data["email"],
         website=form.cleaned_data["website"].strip(), message=form.cleaned_data["message"].strip(),
         source=f"contact – {plan}" if plan else "contact",
     )
-    return redirect("/contact?sent=1" if anchor == "" else "/?sent=1#contact")
+    return redirect("/contact?sent=1")
 
 
 @login_not_required     # public on purpose (rule 2): listed in docs/routes.md

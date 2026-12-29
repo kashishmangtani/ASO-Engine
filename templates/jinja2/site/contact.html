@@ -1,0 +1,60 @@
+{% extends "site/_base.html" %}
+{% set active = "/contact" %}
+{% block title %}Contact · {{ agency }}{% endblock %}
+{% block description %}Ask a question, request Enterprise pricing or book a free call.{% endblock %}
+{% block content %}
+{% import "site/_macros.html" as m with context %}
+<section class="hero page-hero">
+  <div class="page-3d" data-web3d="orb" data-variant="contact" aria-hidden="true"></div>
+  <svg class="swoop swoop-br" viewBox="0 0 400 400" aria-hidden="true"><path d="M0 400 C 210 310 310 190 400 70" /><path class="thin" d="M60 400 C 250 330 340 230 400 130"/></svg>
+  <div class="wrap">
+    <div class="hero-copy">
+      <p class="tagline" data-reveal><span class="rule"></span>Contact<span class="rule"></span></p>
+      <h1 data-split>Tell us about <span class="gold-text">your business</span>.</h1>
+      <p class="lead" data-reveal>Ask a question, request Enterprise pricing, or tell us what you need. We reply by email.</p>
+      
+    </div>
+  </div>
+</section>
+<section class="band"><div class="wrap contact-grid">
+    <div class="contact-ways" data-reveal-group>
+      <div class="lux-card" data-reveal data-spotlight><h3>Book a free call</h3><p>20 minutes on video. We'll look at your business and tell you honestly whether we can help.</p><a class="link-arrow" href="/call/">Pick a time</a></div>
+      <div class="lux-card" data-reveal data-spotlight><h3>Run the free AI check</h3><p>See how ready your website is for Google and AI in about 20 seconds.</p><a class="link-arrow" href="/#check">Start the check</a></div>
+      <div class="lux-card" data-reveal data-spotlight><h3>Read the answers</h3><p>Plans, results, access and billing, explained plainly.</p><a class="link-arrow" href="/faq">Go to the FAQ</a></div>
+      {#- Business details: shown for customers and required by the payment provider. [Brackets] = owner to fill in. #}
+      <div class="lux-card business-details" data-reveal>
+        <h3>Business details</h3>
+        <p class="fine"><b>Draft – owner to review.</b> Items in [square brackets] must be filled in before launch.</p>
+        <dl>
+          <dt>Business</dt><dd>[Legal business name]</dd>
+          <dt>Address</dt><dd>[Registered address, city, state, PIN, India]</dd>
+          <dt>Phone</dt><dd>[+91 phone number]</dd>
+          <dt>Email</dt><dd><a class="link" href="mailto:{{ agency_email }}">{{ agency_email }}</a></dd>
+        </dl>
+      </div>
+    </div>
+    <form class="form-card glass" method="post" action="/contact" data-reveal>
+      {{ csrf_input }}
+      <input type="hidden" name="back" value="contact">
+      {% if sent %}<p class="form-msg form-msg--good" role="status">Thanks! We've got your message and will reply within one business day.</p>{% endif %}
+      {% if error %}<p class="form-msg form-msg--bad" role="alert">{{ error }}</p>{% endif %}
+      <div class="two">
+        <div><label for="f-name">Name</label><input id="f-name" name="name" maxlength="200" autocomplete="name"></div>
+        <div><label for="f-email">Email</label><input id="f-email" name="email" type="email" required maxlength="254" autocomplete="email"></div>
+      </div>
+      <label for="f-website">Website (if you have one)</label>
+      <input id="f-website" name="website" maxlength="300" placeholder="yourbusiness.com" autocomplete="url">
+      <label for="f-plan">Plan you're interested in</label>
+      <select id="f-plan" name="plan" data-plan-select>
+        <option value="">Not sure yet</option>
+        {% for name in site.plan_choices %}<option value="{{ name }}"{% if name == chosen_plan %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+      <label for="f-message">What would you like help with?</label>
+      <textarea id="f-message" name="message" rows="5" maxlength="5000" placeholder="e.g. We're a dental clinic in Pune and want to rank for 'dentist near me' and show up when people ask AI."></textarea>
+      {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div>{% endif %}
+      <input type="text" name="company_url" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn btn--gold btn--block" type="submit">Send message</button>
+      <p class="fine">We only use your details to reply to you. <a class="link" href="/privacy">Privacy policy</a></p>
+    </form>
+  </div></section>
+{% endblock %}
