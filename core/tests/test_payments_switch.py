@@ -24,12 +24,16 @@ class PaymentsOffTests(TestCase):
     def test_plan_buttons_go_to_the_contact_form_with_the_plan_chosen(self):
         html = self.get("/", HTTP_CF_IPCOUNTRY="US").content.decode()
         self.assertNotIn("/app/checkout/", html)
-        self.assertIn('data-plan="Starter – Monthly"', html)
-        self.assertIn('data-plan="Pro – Monthly"', html)
-        self.assertIn('data-plan="AI Search Audit"', html)
+        self.assertIn('href="/contact?plan=Starter%20%E2%80%93%20Monthly"', html)
+        self.assertIn('href="/contact?plan=Pro%20%E2%80%93%20Monthly"', html)
+        self.assertIn('href="/contact?plan=AI%20Search%20Audit"', html)
         self.assertEqual(html.count(">Get started</a>"), 2)
-        self.assertEqual(html.count(">Contact sales</a>"), 1)
+        self.assertEqual(html.count(">Talk to us</a>"), 1)
         self.assertNotIn('href="/audit"', html)          # the self-serve paid audit is hidden
+        for path in ("/pricing", "/services"):
+            page = self.get(path).content.decode()
+            self.assertNotIn("/app/checkout/", page, path)
+            self.assertNotIn('href="/audit"', page, path)
         self.assertNotIn("renew automatically", html)
 
     def test_checkout_sends_owners_to_the_contact_form_and_creates_nothing(self):
@@ -38,16 +42,16 @@ class PaymentsOffTests(TestCase):
         Membership.objects.create(user=user, organisation=org, role=Membership.Role.OWNER)
         self.client.force_login(user)
         r = self.get("/app/checkout/?plan=starter&period=monthly")
-        self.assertRedirects(r, "/?where=contact#contact", fetch_redirect_response=False)
+        self.assertRedirects(r, "/contact", fetch_redirect_response=False)
         self.assertIn("Online payment isn't open yet", " ".join(str(m) for m in get_messages(r.wsgi_request)))
         r = self.client.post("/app/checkout/", {"plan": "audit", "currency": "USD", "terms": "on"}, secure=True)
-        self.assertRedirects(r, "/?where=contact#contact", fetch_redirect_response=False)
+        self.assertRedirects(r, "/contact", fetch_redirect_response=False)
         self.assertFalse(Order.objects.exists())
         self.assertFalse(Subscription.objects.exists())
 
     def test_self_serve_audit_order_is_closed(self):
         for r in (self.get("/audit"), self.client.post("/audit", {"email": "a@example.com"}, secure=True)):
-            self.assertRedirects(r, "/?where=contact#contact", fetch_redirect_response=False)
+            self.assertRedirects(r, "/contact", fetch_redirect_response=False)
         self.assertFalse(Order.objects.exists())
 
 

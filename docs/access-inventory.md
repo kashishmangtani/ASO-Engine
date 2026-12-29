@@ -26,6 +26,7 @@ provider signature.
 | Route | Path | Methods | Visitor | Member | Owner | Staff |
 |---|---|---|---|---|---|---|
 | `landing` | `/` | GET | yes | yes | yes | yes |
+| `marketing_page` | `/how-it-works`, `/services`, `/pricing`, `/faq` | GET | yes | yes | yes | yes |
 | `free_check` | `/check` | GET, POST | yes | yes | yes | yes |
 | `check_result` | `/check/<token>` | GET | token | token | token | token |
 | `contact` | `/contact` | GET, POST | yes | yes | yes | yes |

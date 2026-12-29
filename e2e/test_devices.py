@@ -4,7 +4,8 @@ from e2e.base import BROWSERS, BrowserTestCase
 from e2e.test_journeys import IN_VIEW, first_screen_link
 
 DEVICES = {"iPhone 15": "webkit", "Pixel 7": "chromium", "iPad (gen 7)": "webkit", "Galaxy S24": "chromium"}
-PAGES = ["/", "/audit", "/account/login/", "/account/signup/", "/privacy", "/contact"]
+PAGES = ["/", "/how-it-works", "/services", "/pricing", "/faq", "/contact", "/audit", "/account/login/",
+         "/account/signup/", "/privacy"]
 
 
 class DeviceTests(BrowserTestCase):
