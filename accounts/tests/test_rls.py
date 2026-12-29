@@ -35,6 +35,7 @@ ALLOWED_SYSTEM_ACCESS = {
     ("core/ai_budget.py", "ai budget: settle a call"),
     ("core/management/commands/purge_old_data.py", "nightly retention: delete expired unpaid orders"),
     ("core/tasks.py", "background report job: finds the paid order by the id our own code queued"),
+    ("accounts/personal_data.py", "personal data: orders bought with the person's own verified email"),
 }
 
 # Models that point at an organisation's data but hold none of it themselves.

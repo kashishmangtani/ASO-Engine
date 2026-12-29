@@ -460,6 +460,15 @@ class LegalPagesTests(Base):
         for path in ("/terms", "/privacy", "/refunds", "/contact"):
             self.assertIn(f'href="{path}"', home)
 
+    def test_privacy_policy_states_the_real_retention_periods_and_every_cookie(self):
+        from django.conf import settings
+        with self.settings(RETENTION_DAYS={**settings.RETENTION_DAYS, "leads": 123}):
+            r = self.get("/privacy")
+        self.assertContains(r, "Free-check results and messages: 123 days.")
+        for cookie in ("(sessionid)", "(csrftoken)", "(messages)", "(cur)", "__cf_bm"):
+            self.assertContains(r, cookie)
+        self.assertContains(r, 'href="/account/data/"')
+
     @mock.patch("core.security.verify_turnstile", return_value=True)
     def test_contact_page_form_returns_to_contact_page(self, _captcha):
         r = self.post("/contact", {"email": "a@example.com", "back": "contact", "cf-turnstile-response": "t"})

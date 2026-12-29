@@ -63,7 +63,7 @@ underneath. Public links to paid reports use 40–64 character random tokens (ru
 | `billing_cancel` | `/account/billing/cancel/` | POST | owner of own organisation | 5/hour per user |
 | `account_overview` | `/account/` | GET | self | |
 | `account_data` | `/account/data/` | GET | self | |
-| `account_data_export` | `/account/data/export/` | POST | self | password re-entry; 5/hour per user |
+| `account_data_export` | `/account/data/export/` | POST | self | password re-entry; 5/hour per user; `format` = json or csv (zip), anything else gives JSON |
 | `account_delete` | `/account/delete/` | POST | self | password re-entry, type DELETE; 5/hour per user |
 | `account_email` | `/account/email/` | GET, POST | self | |
 | `account_change_password` | `/account/password/change/` | GET, POST | self | |

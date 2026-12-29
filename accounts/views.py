@@ -8,7 +8,6 @@ from allauth.mfa.utils import is_mfa_enabled
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -18,6 +17,7 @@ from core.ratelimits import limit
 from core.security import client_ip, verify_turnstile
 
 from .models import ServiceProfile
+from .personal_data import close_account, csv_zip, export
 from .signals import record
 from .tenancy import current_membership, organisation_ids
 
@@ -82,6 +82,7 @@ def account_overview(request):
 # Customers can download everything we hold about them and close their account themselves.
 # Both need the password (or a code) again in the last 10 minutes, are rate limited and are audited.
 EXPORT_RATE, DELETE_RATE = "5/h", "5/h"
+EXPORT_FORMATS = {"json", "csv"}
 DELETE_CONFIRMATION = "DELETE"
 
 
@@ -102,44 +103,19 @@ def account_data(request):
 def account_data_export(request):
     if limited := limit(request, "account-export", EXPORT_RATE, key=_user_key):
         return limited
-    record("data_exported", request, request.user)
-    body = json.dumps(_export(request.user), indent=2, ensure_ascii=False, default=str)
-    response = HttpResponse(body, content_type="application/json; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="my-data-{timezone.now():%Y-%m-%d}.json"'
+    fmt = request.POST.get("format", "json")
+    if fmt not in EXPORT_FORMATS:                      # whitelist (rule 3)
+        fmt = "json"
+    record("data_exported", request, request.user, format=fmt)
+    data = export(request.user, organisation_ids(request.user))
+    if fmt == "csv":
+        response = HttpResponse(csv_zip(data), content_type="application/zip")
+    else:
+        body = json.dumps(data, indent=2, ensure_ascii=False, default=str)
+        response = HttpResponse(body, content_type="application/json; charset=utf-8")
+    name = f"my-data-{timezone.now():%Y-%m-%d}.{'zip' if fmt == 'csv' else 'json'}"
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
     return response
-
-
-def _export(user) -> dict:
-    """Everything we hold about the user. Row-level security limits it to their own organisations."""
-    from allauth.account.models import EmailAddress
-    from allauth.mfa.models import Authenticator
-    from billing.models import Subscription, SubscriptionCharge
-    from core.models import AuditLog, Order
-
-    from .models import Membership
-
-    def rows(queryset, *fields):
-        return [dict(zip(fields, values)) for values in queryset.values_list(*fields)]
-
-    org_ids = organisation_ids(user)
-    return {
-        "exported_at": timezone.now().isoformat(),
-        "account": {"email": user.email, "name": user.name, "joined": user.date_joined,
-                    "last_sign_in": user.last_login},
-        "email_addresses": rows(EmailAddress.objects.filter(user=user), "email", "verified", "primary"),
-        "two_factor": sorted(Authenticator.objects.filter(user=user).values_list("type", flat=True)),
-        "organisations": rows(Membership.objects.filter(user=user), "organisation__name", "role", "created_at"),
-        "service_profiles": rows(ServiceProfile.objects.filter(organisation_id__in=org_ids),
-                                 "organisation__name", "brand_name", "other_names", "website", "industry",
-                                 "competitors", "locations", "created_at", "updated_at"),
-        "orders": rows(Order.objects.filter(organisation_id__in=org_ids), "reference", "product", "email",
-                       "website", "currency", "amount", "status", "created_at", "paid_at"),
-        "subscriptions": rows(Subscription.objects.filter(organisation_id__in=org_ids), "plan_key", "period",
-                              "currency", "amount", "status", "current_end", "created_at"),
-        "subscription_payments": rows(SubscriptionCharge.objects.filter(subscription__organisation_id__in=org_ids),
-                                      "razorpay_payment_id", "amount", "currency", "paid_at"),
-        "security_log": rows(AuditLog.objects.filter(actor=user)[:1000], "created_at", "action", "ip", "user_agent"),
-    }
 
 
 def _deletion_blocker(user) -> str:
@@ -171,38 +147,7 @@ def account_delete(request):
         return redirect("account_data")
     user = request.user
     record("account_deleted", request, user)
-    _close_account(user)
-    logout(request)
+    logout(request)          # first: signing out writes a log entry, which close_account then scrubs
+    close_account(user)
     messages.success(request, "Your account is closed and your personal details are deleted.")
     return redirect("/")
-
-
-def _close_account(user) -> None:
-    """Delete personal data; keep billing records, which tax law requires us to keep.
-
-    Organisations the user owns alone lose their service profile and name; their orders and
-    subscriptions stay (without the person's details) for the accounts.
-    """
-    from allauth.account.models import EmailAddress
-    from allauth.mfa.models import Authenticator
-    from django.contrib.sessions.models import Session
-
-    from .models import Membership
-    with transaction.atomic():
-        for membership in Membership.objects.filter(user=user).select_related("organisation"):
-            org = membership.organisation
-            if membership.role == Membership.Role.OWNER:
-                ServiceProfile.objects.filter(organisation=org).delete()
-                org.name = f"Closed account {org.pk}"
-                org.save(update_fields=["name"])
-            membership.delete()
-        EmailAddress.objects.filter(user=user).delete()
-        Authenticator.objects.filter(user=user).delete()
-        user.email = f"deleted-{user.pk}@deleted.invalid"
-        user.name = ""
-        user.is_active = False
-        user.set_unusable_password()
-        user.save()
-        for session in Session.objects.filter(expire_date__gt=timezone.now()).iterator():
-            if session.get_decoded().get("_auth_user_id") == str(user.pk):
-                session.delete()
