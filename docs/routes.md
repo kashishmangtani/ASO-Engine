@@ -25,9 +25,10 @@ underneath. Public links to paid reports use 40–64 character random tokens (ru
 | Name | Path | Methods | Protection | Rate limit |
 |---|---|---|---|---|
 | `landing` | `/` | GET | — | — |
+| `marketing_page` | `/how-it-works`, `/services`, `/pricing`, `/faq` | GET | — (static content and server-set prices) | — |
 | `free_check` | `/check` | POST | Turnstile + honeypot, CSRF, SSRF-guarded fetch | 5/hour per IP |
 | `check_result` | `/check/<token>` | GET | random token | — |
-| `contact` | `/contact` | GET, POST | Turnstile + honeypot, CSRF | 10/hour per IP |
+| `contact` | `/contact` | GET, POST | Turnstile + honeypot, CSRF; `?plan=` preselects only a value in `pricing.PLAN_NAMES` | 10/hour per IP |
 | `legal` | `/terms`, `/privacy`, `/refunds` | GET | — | — |
 | `audit_order` | `/audit` | GET, POST | Turnstile + honeypot, CSRF | 5/hour per IP |
 | `audit_pay` | `/audit/pay/<token>` | GET | random token | 60/minute per IP |

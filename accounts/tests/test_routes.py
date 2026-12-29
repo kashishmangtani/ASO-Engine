@@ -12,7 +12,7 @@ from accounts.forms import LengthLimited
 
 PUBLIC = {
     # Public site, paid audit and webhooks (core/urls.py; tested in core/tests).
-    "landing", "free_check", "check_result", "contact", "legal", "audit_order", "audit_pay",
+    "landing", "marketing_page", "free_check", "check_result", "contact", "legal", "audit_order", "audit_pay",
     "audit_callback", "audit_report", "razorpay_webhook", "robots_txt", "healthz",
     "readyz", "client_errors", "call_page", "cal_webhook",
     # Signing in, up and out, and the code steps that follow (they need a pending sign-in in the session).

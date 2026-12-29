@@ -1,0 +1,83 @@
+{% extends "site/_base.html" %}
+{% set active = "/services" %}
+{% block title %}Services · {{ agency }}{% endblock %}
+{% block description %}SEO + GEO done for you, plus AIO (Google AI Overviews) and ASO (app store) add-ons.{% endblock %}
+{% block content %}
+{% import "site/_macros.html" as m with context %}
+<section class="hero page-hero">
+  <div class="page-3d" data-web3d="orb" data-variant="services" aria-hidden="true"></div>
+  <svg class="swoop swoop-br" viewBox="0 0 400 400" aria-hidden="true"><path d="M0 400 C 210 310 310 190 400 70" /><path class="thin" d="M60 400 C 250 330 340 230 400 130"/></svg>
+  <div class="wrap">
+    <div class="hero-copy">
+      <p class="tagline" data-reveal><span class="rule"></span>Services<span class="rule"></span></p>
+      <h1 data-split>SEO and AI search, <span class="gold-text">done for you</span>.</h1>
+      <p class="lead" data-reveal>One core service, SEO + GEO, gets you higher on Google and named by AI assistants. Two add-ons cover Google's AI Overviews and the app stores.</p>
+      <div class="jump" data-reveal><a href="#ai-visibility">AI visibility</a><a href="#core">SEO + GEO</a><a href="#aio">AIO add-on</a><a href="#aso">ASO add-on</a><a href="#no-website">No website?</a><a href="#audit">One-off audit</a></div>
+    </div>
+  </div>
+</section>
+<section class="band" id="ai-visibility" aria-labelledby="ai-visibility-title">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow">AI visibility service</p>
+      <h2 id="ai-visibility-title">How we make you <span class="gold-text">visible to AI</span>.</h2>
+      <p>When someone asks ChatGPT, Gemini, Claude or Perplexity who to choose, AI recommends the businesses it can find, read and trust. We work on all three, every month, as part of every plan.</p>
+    </div>
+    <div class="levers" data-reveal-group><article class="lever lux-card" data-reveal data-spotlight><span class="lever-num">01</span><h3>Your facts, the same everywhere</h3><p>AI repeats what it reads. We make your Google Business Profile, directories and website agree on your hours, services, prices and address.</p></article><article class="lever lux-card" data-reveal data-spotlight><span class="lever-num">02</span><h3>Easy for AI to read</h3><p>We add structured data (schema) and an llms.txt file, and make sure AI crawlers such as GPTBot and PerplexityBot are allowed in.</p></article><article class="lever lux-card" data-reveal data-spotlight><span class="lever-num">03</span><h3>Pages that answer the question</h3><p>We write FAQs and articles that answer the exact questions your customers ask AI, so the answer can quote you.</p></article><article class="lever lux-card" data-reveal data-spotlight><span class="lever-num">04</span><h3>Mentioned where AI looks</h3><p>AI trusts listings, directories, review sites and local and industry websites. We get you listed and mentioned on them.</p></article><article class="lever lux-card" data-reveal data-spotlight><span class="lever-num">05</span><h3>Reviews that speak for you</h3><p>AI quotes ratings and what reviewers say. We help you collect reviews and reply to them.</p></article><article class="lever lux-card" data-reveal data-spotlight><span class="lever-num">06</span><h3>Checked every week</h3><p>We ask ChatGPT, Gemini, Claude and Perplexity your customers' questions every week, fix anything wrong and show you the results.</p></article></div>
+    
+  </div>
+</section>
+
+<section class="band band--alt" id="core"><div class="wrap">
+    <div class="section-head" data-reveal><p class="eyebrow">Core service · every plan</p><h2>SEO + GEO: what's <span class="gold-text">included</span>.</h2>
+    <p>SEO gets you higher in Google's results. GEO (generative engine optimisation) gets you named in the answers AI assistants write. They share the same foundations, so we do both together.</p></div>
+<div class="svc" id="keywords" data-reveal>
+      <div><span class="svc-tag">Research</span><h2>Keywords and questions</h2><p>We find what your customers really search and ask, and agree the list with you before we start.</p></div>
+      <ul class="plan-list"><li>Keyword research: what people type into Google, and how often</li><li>AI question list: what people ask ChatGPT, Gemini, Claude and Perplexity</li><li>Weekly Google rank tracking for every keyword</li><li>Weekly AI tracking: does the answer name you, and what does it say?</li></ul>
+    </div><div class="svc" id="onpage" data-reveal>
+      <div><span class="svc-tag">Fix</span><h2>Your website, optimised</h2><p>We improve the pages you already have and fix what stops Google and AI from reading them.</p></div>
+      <ul class="plan-list"><li>Pages optimised: titles, descriptions, headings, wording and FAQs</li><li>Monthly technical SEO check: broken pages, speed, missing tags</li><li>Structured data (schema) so search engines understand your business</li><li>llms.txt and access for AI crawlers</li></ul>
+    </div><div class="svc" id="content" data-reveal>
+      <div><span class="svc-tag">Write</span><h2>Articles that rank and get quoted</h2><p>Each article is a new page answering one real customer question. You approve it before it goes live.</p></div>
+      <ul class="plan-list"><li>Topic chosen from your keyword and question list</li><li>Written so Google can rank it and AI can quote it</li><li>Ready to publish; we can publish it for you</li><li>Tracked in your report like every other page</li></ul>
+    </div><div class="svc" id="local" data-reveal>
+      <div><span class="svc-tag">Local</span><h2>Listings and Google Business Profile</h2><p>For local businesses, these profiles are often what Google Maps and AI assistants read first.</p></div>
+      <ul class="plan-list"><li>Business listings set up in your first month (10, 20 or 40 by plan)</li><li>Directories such as Justdial and Practo kept consistent</li><li>Google Business Profile checked and corrected</li><li>AI fact-checks: wrong hours, prices or services fixed at the source</li></ul>
+    </div><div class="svc" id="report" data-reveal>
+      <div><span class="svc-tag">Report</span><h2>A monthly report in plain English</h2><p>No dashboards to learn. Each month the report comes to you.</p><a class="link-arrow" href="/pricing">See plans and prices</a></div>
+      <ul class="plan-list"><li>Your Google position for every keyword, and how it moved</li><li>How often AI assistants name you, and what they say</li><li>How you compare with competitors</li><li>What we did this month and what's next</li></ul>
+    </div>
+  </div></section>
+<section class="band band--alt"><div class="wrap">
+    <div class="section-head section-head--row" data-reveal><div><p class="eyebrow">Add-ons · add to any plan</p><h2>Two extras, <span class="gold-text">if you need them</span>.</h2></div>{{ m.currency_switch() }}</div>
+<div class="svc" id="aio" data-reveal>
+      <div><span class="svc-tag">AIO</span><h2>Google AI Overviews and AI Mode</h2><p>Google now shows an AI-written answer above many search results. This add-on works on getting you named and linked in it.</p>{{ m.addon_tiers(site.addons.aio) }}</div>
+      <ul class="plan-list"><li>We find which of your keywords show an AI Overview</li><li>We check weekly whether the AI Overview names you or a competitor</li><li>We rework your pages and Google Business Profile so Google's AI can cite them</li><li>AI Overview appearances from your Google Search Console, in your monthly report</li></ul>
+    </div><div class="svc" id="aso" data-reveal>
+      <div><span class="svc-tag">ASO</span><h2>App Store and Google Play</h2><p>For businesses with an app: rank higher when people search the app stores, and turn more visits into installs.</p>{{ m.addon_tiers(site.addons.aso) }}</div>
+      <ul class="plan-list"><li>App store keyword list researched for you (Enterprise: up to 3 apps)</li><li>App name, subtitle and description rewritten for those keywords</li><li>Replies to your app reviews, and rating and crash-rate monitoring</li><li>Your app's ranking for each keyword, in your monthly report</li></ul>
+    </div>
+    <p class="fine" data-reveal>Add-on prices depend on your plan size. <a class="link" href="/pricing#addons">See all prices</a></p>
+  </div></section>
+<section class="band" id="no-website"><div class="wrap">
+    <aside class="callout" data-reveal>
+      <h3>No website? We can still help.</h3>
+      <p>Many doctors, lawyers and local shops don't have a website. Google and AI assistants also read your Google Business Profile, directories such as Practo and Justdial, and your reviews. We set those up, keep them right and track your results, or build you a simple page.</p>
+      <a class="link-arrow" href="/contact">Tell us about your business</a>
+    </aside>
+    {{ m.search_audit_strip() }}
+    {{ m.website_audit_strip() }}
+  </div></section>
+<section class="cta-band cta-short">
+  <svg class="swoop swoop-cta" viewBox="0 0 400 400" aria-hidden="true"><path d="M0 400 C 210 310 310 190 400 70" /><path class="thin" d="M60 400 C 250 330 340 230 400 130"/></svg>
+  <div class="wrap" data-reveal>
+    <svg class="cta-mark" viewBox="0 0 120 100" aria-hidden="true" data-draw-mark><use href="#tnl-mark"/></svg>
+    <h2>Start with a <span class="gold-text">free check</span>.</h2>
+    <p>See how ready your website is for Google and AI in about 20 seconds, or talk it through with us first.</p>
+    <div class="hero-actions">
+      <a class="btn btn--gold" href="/#check">Run free AI check</a>
+      <a class="btn btn--line" href="/call/">Book a free 20-minute call</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

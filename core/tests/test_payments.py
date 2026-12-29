@@ -36,7 +36,7 @@ def sign(secret: str, message: bytes) -> str:
     return hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
 
 
-def link_response(order_amount=59900, currency="INR", link_id="plink_TestLink123"):
+def link_response(order_amount=109900, currency="INR", link_id="plink_TestLink123"):
     r = mock.Mock(status_code=200)
     r.json.return_value = {"id": link_id, "short_url": "https://rzp.io/i/AbC123",
                            "amount": order_amount, "currency": currency, "status": "created"}
@@ -54,7 +54,7 @@ class Base(TestCase):
         return self.client.post(path, data, secure=True, **kw)
 
     def make_order(self, **kw):
-        defaults = {"email": "a@example.com", "website": "example.com", "currency": "INR", "amount": 59900,
+        defaults = {"email": "a@example.com", "website": "example.com", "currency": "INR", "amount": 109900,
                     "razorpay_link_id": "plink_TestLink123", "razorpay_link_url": "https://rzp.io/i/AbC123"}
         return Order.objects.create(**{**defaults, **kw})
 
@@ -107,45 +107,55 @@ class PricingTests(Base):
 
     def test_audit_price_is_server_set_without_gst_by_default(self):
         self.assertFalse(settings.GST_ENABLED)
-        self.assertEqual(pricing.audit_price("USD")["total"], 650)
-        self.assertEqual(pricing.audit_price("INR")["total_display"], "₹599")
+        self.assertEqual(pricing.audit_price("USD")["total"], 1099)
+        self.assertEqual(pricing.audit_price("INR")["total_display"], "₹1,099")
 
     @override_settings(GST_ENABLED=True, GST_RATE_PERCENT=18)
     def test_gst_switch_adds_gst_to_inr_only(self):
         inr = pricing.audit_price("INR")
-        self.assertEqual((inr["base"], inr["gst"], inr["total"]), (59900, 10782, 70682))
-        self.assertEqual(pricing.audit_price("USD")["total"], 650)
+        self.assertEqual((inr["base"], inr["gst"], inr["total"]), (109900, 19782, 129682))
+        self.assertEqual(pricing.audit_price("USD")["total"], 1099)
 
     def test_currency_whitelist_and_detection(self):
+        # Both currencies are in the page (the switch needs no reload); the server picks which one is shown.
         r = self.get("/", HTTP_CF_IPCOUNTRY="IN")
-        self.assertContains(r, "₹1,499")
-        self.assertNotContains(r, "$14.99")
+        self.assertContains(r, '<span data-cur="inr">₹1,499</span>')
+        self.assertContains(r, '<span data-cur="usd" hidden>$14.99</span>')
         r = self.get("/", HTTP_CF_IPCOUNTRY="US")
-        self.assertContains(r, "$14.99")
+        self.assertContains(r, '<span data-cur="usd">$14.99</span>')
         r = self.get("/?cur=inr", HTTP_CF_IPCOUNTRY="US")          # manual switch wins and is saved
-        self.assertContains(r, "₹1,499")
+        self.assertContains(r, '<span data-cur="inr">₹1,499</span>')
         self.assertEqual(r.cookies["cur"].value, "INR")
         self.assertTrue(r.cookies["cur"]["httponly"] and r.cookies["cur"]["secure"])
-        r = self.get("/", HTTP_CF_IPCOUNTRY="US")                    # remembered from the cookie
-        self.assertContains(r, "₹1,499")
+        r = self.get("/pricing", HTTP_CF_IPCOUNTRY="US")             # remembered from the cookie, on every page
+        self.assertContains(r, 'data-cur="inr">₹1,499</span>')
         self.client.cookies.clear()
         r = self.get("/?cur=eur<script>", HTTP_CF_IPCOUNTRY="US")  # not whitelisted: ignored, not reflected
-        self.assertContains(r, "$14.99")
+        self.assertContains(r, '<span data-cur="usd">$14.99</span>')
         self.assertNotIn("cur", r.cookies)
         self.assertNotContains(r, "eur<script>")
 
-    def test_pricing_section_has_switches_buttons_and_packages(self):
-        html = self.get("/").content.decode()
+    def test_pricing_page_has_switches_buttons_add_ons_and_audits(self):
+        html = self.get("/pricing", HTTP_CF_IPCOUNTRY="US").content.decode()
         self.assertIn('aria-label="Currency"', html)
-        self.assertIn('href="?cur=inr#pricing"', html)
-        self.assertEqual(html.count('data-period="'), 3)
+        self.assertIn('href="?cur=INR"', html)
+        self.assertEqual(html.count('<button type="button" aria-pressed'), 3)      # billing periods
         self.assertEqual(html.count(">Get started</a>"), 2)
-        self.assertEqual(html.count(">Contact sales</a>"), 1)
-        self.assertNotIn("trial", html.lower().replace("no free trial", ""))
+        self.assertEqual(html.count(">Talk to us</a>"), 1)
+        self.assertIn('data-href-yearly="/app/checkout/?plan=pro&amp;period=yearly"', html)
+        self.assertIn("$161.94 billed every 6 months", html)                      # Pro half-yearly, from PLANS
+        for addon in pricing.ADDONS.values():
+            self.assertIn(addon["name"], html)
+        for price in ("$9.99", "$19.99", "$39.99", "₹899", "₹1,899", "₹3,999",
+                      "$14.99", "$29.99", "$59.99", "₹1,499", "₹2,999", "₹5,999"):
+            self.assertIn(price, html)
+        self.assertIn("$10.99", html)                       # self-serve website audit
         self.assertIn('href="/audit"', html)
+        self.assertNotIn("trial", html.lower().replace("no free trial", ""))
 
     def test_plans_are_done_for_you_with_contents_from_one_place(self):
         html = self.get("/", HTTP_CF_IPCOUNTRY="US").content.decode()
+        html = html.replace("<b>", "").replace("</b>", "")      # the leading number of each line is bold
         for key, c in pricing.PLAN_CONTENTS.items():
             includes = pricing.plan_includes(key)
             self.assertIn(f"{c['keywords_per_week']} Google keywords tracked every week", includes)
@@ -167,7 +177,7 @@ class PricingTests(Base):
             self.client.cookies.clear()
             html = self.get("/", HTTP_CF_IPCOUNTRY=country).content.decode()
             self.assertIn(price, html)
-            self.assertIn("45-minute one-to-one session", html)
+            self.assertIn("45-minute call with us", html)
             self.assertIn('href="/app/checkout/?plan=audit"', html)
         self.assertIn("AI Search Audit", pricing.PLAN_NAMES)
         self.assertNotIn("Growth", pricing.PLAN_NAMES)
@@ -191,10 +201,10 @@ class CheckoutTests(Base):
     def test_order_amount_is_set_by_server_not_request(self, post, _captcha):
         r = self.post("/audit", {**ORDER_FORM, "amount": "1", "currency": "INR"})
         order = Order.objects.get()
-        self.assertEqual((order.amount, order.currency, order.status), (59900, "INR", "pending"))
+        self.assertEqual((order.amount, order.currency, order.status), (109900, "INR", "pending"))
         self.assertRedirects(r, f"/audit/pay/{order.token}", fetch_redirect_response=False)
         sent = post.call_args.kwargs["json"]
-        self.assertEqual((sent["amount"], sent["currency"], sent["reference_id"]), (59900, "INR", order.reference))
+        self.assertEqual((sent["amount"], sent["currency"], sent["reference_id"]), (109900, "INR", order.reference))
         self.assertFalse(sent["accept_partial"])
         self.assertTrue(sent["callback_url"].startswith("https://testserver/audit/callback"))
         self.assertTrue(post.call_args.args[0].startswith("https://"))
@@ -251,7 +261,7 @@ class CheckoutTests(Base):
 
     def test_order_page_renders_with_form_protections(self):
         html = self.get("/audit?cur=usd").content.decode()
-        self.assertIn("$6.50", html)
+        self.assertIn("$10.99", html)
         self.assertIn('name="csrfmiddlewaretoken"', html)
         self.assertIn("cf-turnstile", html)
         self.assertIn('class="hp"', html)
@@ -459,7 +469,7 @@ class ReportTests(Base):
 
 class LegalPagesTests(Base):
     def test_legal_pages_are_public_and_marked_draft(self):
-        for path in ("/terms", "/privacy", "/refunds", "/contact"):
+        for path in ("/terms", "/privacy", "/refunds", "/contact"):     # /contact: the business details card
             r = self.get(path)
             self.assertEqual(r.status_code, 200, path)
             self.assertContains(r, "Draft – owner to review")
@@ -482,4 +492,11 @@ class LegalPagesTests(Base):
         r = self.post("/contact", {"email": "a@example.com", "back": "contact", "cf-turnstile-response": "t"})
         self.assertEqual(r["Location"], "/contact?sent=1")
         r = self.post("/contact", {"email": "a@example.com", "back": "https://evil.example", "cf-turnstile-response": "t"})
-        self.assertEqual(r["Location"], "/?sent=1#contact")
+        self.assertEqual(r["Location"], "/contact?sent=1")        # never sent to a URL from the request
+
+    def test_contact_page_preselects_only_known_plans(self):
+        r = self.get("/contact?plan=Pro+%E2%80%93+Yearly")
+        self.assertContains(r, '<option value="Pro – Yearly" selected>')
+        r = self.get("/contact?plan=%3Cscript%3E")
+        self.assertNotContains(r, " selected>")
+        self.assertNotContains(r, "<script>")

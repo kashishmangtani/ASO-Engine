@@ -75,7 +75,7 @@ def _order_or_404(token: str) -> Order:
 @system_access_view("self-serve audit order: belongs to no organisation, reached by its token")
 def audit_order(request):
     if not settings.PAYMENTS_ENABLED:      # online payment off: no orders are created
-        return redirect("/?where=contact#contact")
+        return redirect("/contact")
     if request.method == "GET":
         return render_with_currency(request, "audit/order.html", {
             "error": AUDIT_ERRORS.get(request.GET.get("error", ""), ""),

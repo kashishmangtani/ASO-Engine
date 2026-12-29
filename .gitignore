@@ -17,3 +17,6 @@ evals/results/
 # coverage.py data and reports
 .coverage
 htmlcov/
+
+# JavaScript build dependencies (frontend/web3d: npm ci)
+node_modules/

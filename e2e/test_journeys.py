@@ -68,8 +68,8 @@ class JourneyTests(BrowserTestCase):
             with self.subTest(browser=name):
                 page = self.page(name)
                 page.goto(self.url("/"))
-                page.locator(".switch-opt", has_text="INR").first.click()
-                page.wait_for_url("**cur=inr**")
+                page.locator("#pricing [data-currency=inr]").click()
+                page.wait_for_url("**cur=INR**")
                 self.assertIn("₹", page.locator("#pricing").inner_text())
 
     def test_sign_up_confirm_the_emailed_code_and_reach_the_dashboard(self):
