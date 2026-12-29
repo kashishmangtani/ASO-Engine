@@ -42,6 +42,13 @@ manager): without it no backup can be opened.
   to re-send a webhook, that is safe: the handler ignores events it already has. Otherwise fix the few records by
   hand.
 - Sign-ups, reports and leads from that window are gone; email affected customers if any.
+- **Account closures from that window come back** (the person's data is in the backup again). Find them in the
+  server logs and run them again, or you'd be breaking a deletion promise:
+  ```
+  docker compose logs web --since <backup time, e.g. 2026-12-24T14:30:00Z> | grep -o "account closed: user_id=[0-9]*"
+  docker compose exec web python manage.py shell -c "from accounts.models import User; from accounts.personal_data import close_account; [close_account(User.objects.get(pk=pk)) for pk in [<ids>]]"
+  ```
+  If the logs have rotated past that time, the email provider's log of "account closed" goodbye emails lists them.
 - Write down what happened, when, the backup used and how long it took (the same line format the drill uses).
 
 ## The monthly drill

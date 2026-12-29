@@ -187,6 +187,9 @@ def close_account(user) -> None:
             if session.get_decoded().get("_auth_user_id") == str(user.pk):
                 session.delete()
         transaction.on_commit(lambda: _send_farewell(farewell_to))
+        # Outside the database on purpose: after a backup restore, this line is how closures made since that
+        # backup are found and run again (docs/runbooks/restore.md). The user ID only, never an email.
+        transaction.on_commit(lambda: log.info("account closed: user_id=%s", user.pk))
 
 
 def _scrub_security_log(user, emails: set[str]) -> None:

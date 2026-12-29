@@ -38,6 +38,7 @@
 ## Change log
 | Date | Change |
 |---|---|
+| 2026-12-28 | Privacy data map (`docs/privacy-data-map.md`, test-checked): retention, deletion exceptions, processors and the data download. Account closures now leave a log line so they can be re-run after a backup restore |
 | 2026-12-28 | Email provider recommendation: Resend free plan (no footer; upgrade to Pro at about 80 emails a day). SPF, DKIM and DMARC steps and `scripts/check_email_dns.py` (DNS-over-HTTPS, no new package) in `docs/email-security.md` |
 | 2026-12-28 | Access inventory (`docs/access-inventory.md`, test-enforced) and written role privileges: company billing records in the data download are for owners only; superusers get nothing extra on the website (no Django admin) |
 | 2026-12-28 | Free 20-minute discovery call before the paid service: `/call/`, booked on Cal.com (free plan), signed webhook, staff calls page with website scan, outcome and follow-up (`docs/discovery-call.md`) |
