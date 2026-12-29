@@ -191,6 +191,8 @@ class FunnelEvent(models.Model):
     class Name(models.TextChoices):
         CHECK_STARTED = "check_started", "Free check started"
         CHECK_COMPLETED = "check_completed", "Free check completed"
+        CALL_BOOKED = "call_booked", "Discovery call booked"
+        CALL_HELD = "call_held", "Discovery call held"
         SIGNUP = "signup", "Account created"
         CHECKOUT_STARTED = "checkout_started", "Checkout started"
         PAID = "paid", "Paid"
@@ -207,3 +209,47 @@ class FunnelEvent(models.Model):
 
     def __str__(self) -> str:
         return f"{self.created_at:%Y-%m-%d %H:%M} {self.name} {self.product}"
+
+
+class DiscoveryCall(models.Model):
+    """A free 20-minute discovery call booked on Cal.com (core/views_calls.py).
+
+    Holds personal data (name, email, website, notes): included in the person's data download, deleted when they
+    close their account (accounts/personal_data.py) and purged after RETENTION_DAYS["discovery_calls"]. No
+    organisation column: the caller isn't a customer yet, and only staff can see these.
+    """
+
+    class Status(models.TextChoices):
+        BOOKED = "booked", "Booked"
+        RESCHEDULED = "rescheduled", "Moved to a new time"
+        CANCELLED = "cancelled", "Cancelled"
+
+    class Outcome(models.TextChoices):
+        NONE = "", "Not set"
+        AUDIT = "audit", "AI Search Audit"
+        STARTER = "starter", "Starter plan"
+        PRO = "pro", "Pro plan"
+        NOT_FIT = "not_fit", "Not a fit"
+        NO_SHOW = "no_show", "Didn't attend"
+
+    booking_uid = models.CharField(max_length=100, unique=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.BOOKED)
+    start_at = models.DateTimeField()
+    name = models.CharField(max_length=200, blank=True)
+    email = models.EmailField(max_length=254)
+    website = models.CharField(max_length=300, blank=True)
+    business_type = models.CharField(max_length=200, blank=True)
+    notes = models.TextField(max_length=2000, blank=True)
+    outcome = models.CharField(max_length=10, choices=Outcome.choices, blank=True, default="")
+    scan_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    scan_data = models.JSONField(default=dict, blank=True)
+    scanned_at = models.DateTimeField(null=True, blank=True)
+    follow_up_sent_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-start_at"]
+
+    def __str__(self) -> str:
+        return f"{self.start_at:%Y-%m-%d %H:%M} {self.status} {self.outcome or '-'}"

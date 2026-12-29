@@ -12,6 +12,7 @@
     <li><b>Your account:</b> your email address, name, company name, password (stored only as a one-way hash) and two-factor settings.</li>
     <li><b>Your company's setup:</b> brand name, website, industry, competitors and locations you give us for the service.</li>
     <li><b>What you send us:</b> your name, email, website address and messages when you use the free check or contact us, and the results of the check.</li>
+    <li><b>Discovery calls:</b> when you book a free call, your name, email, website, type of business and what you want help with, the time of the call, and our notes on the outcome.</li>
     <li><b>Orders and plans:</b> what you bought, the amount, currency, payment reference, and the audit results and report we produce. Card and bank details are collected by Razorpay, not by us.</li>
     <li><b>Security records:</b> sign-ins, failed sign-ins, password and two-factor changes, with the IP address and browser used.</li>
     <li><b>Technical data:</b> your IP address (for rate limiting and spam protection) and your country as reported by Cloudflare (to show prices in your currency).</li>
@@ -25,6 +26,7 @@
     <li><b>Cloudflare</b>: network security, spam protection (Turnstile) and storage of our encrypted backups (R2).</li>
     <li><b>Oracle Cloud</b> [region]: where the website and its database run.</li>
     <li><b>Razorpay</b>: payments and subscriptions.</li>
+    <li><b>Cal.com</b>: the booking page for free discovery calls; it sends us your booking details.</li>
     <li><b>Anthropic</b> (Claude): helps write audit reports. We send it the results of the website checks and text from your public website, not your email.</li>
     <li><b>[Email provider]</b>: sends sign-in codes, receipts and report links.</li>
   </ul>
@@ -43,6 +45,7 @@
   <h2>How long we keep it</h2>
   <ul>
     <li>Free-check results and messages: {{ retention.leads }} days.</li>
+    <li>Discovery-call bookings: {{ retention.discovery_calls }} days.</li>
     <li>Orders that were never paid: {{ retention.unpaid_orders }} days.</li>
     <li>Security records: {{ retention.audit_log }} days.</li>
     <li>Your account: until you close it.</li>

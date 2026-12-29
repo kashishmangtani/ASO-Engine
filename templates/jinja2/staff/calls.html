@@ -1,0 +1,40 @@
+{% extends "account/_manage.html" %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block title %}Discovery calls{% endblock %}
+{% block card_label %}STAFF · DISCOVERY CALLS{% endblock %}
+{% block heading %}Discovery calls{% endblock %}
+{% block card %}
+{% if not booking_url %}<p><b>CAL_BOOKING_URL is not set: /call/ shows the contact form instead of a booking link.</b></p>{% endif %}
+{% macro call_rows(rows, past) %}
+<table>
+  <tr><th>When</th><th>Who</th><th>Website check</th>{% if past %}<th>Outcome</th><th>Follow-up</th>{% endif %}</tr>
+  {% for c in rows %}
+  <tr>
+    <td class="num">{{ c.start_at|localtime_format }}{% if c.status == "cancelled" %} <span class="badge badge--bad">Cancelled</span>{% endif %}</td>
+    <td><b>{{ c.name or "-" }}</b><br><span class="small">{{ c.email }}</span>
+      {% if c.business_type %}<br><span class="small">{{ c.business_type }}</span>{% endif %}
+      {% if c.notes %}<br><span class="small">“{{ c.notes|truncate(300) }}”</span>{% endif %}</td>
+    <td>{% if c.website %}<span class="small">{{ c.website }}</span><br>
+        {% if c.scan_score is not none %}<b class="num">{{ c.scan_score }}/100</b>
+          <span class="small">({{ c.scan_data.checks|selectattr("passed")|list|length }} of {{ c.scan_data.checks|length }} passed)</span>
+        {% elif c.scan_data.error %}<span class="small">Could not scan: {{ c.scan_data.error }}</span>{% endif %}
+        <form method="post" action="/staff/calls/scan">{{ csrf_input }}<input type="hidden" name="call" value="{{ c.pk }}"><button class="btn-line">{{ "Scan again" if c.scanned_at else "Scan website" }}</button></form>
+      {% else %}<span class="small">No website given</span>{% endif %}</td>
+    {% if past %}
+    <td><form method="post" action="/staff/calls/outcome">{{ csrf_input }}<input type="hidden" name="call" value="{{ c.pk }}">
+        <select name="outcome" aria-label="Outcome of the call with {{ c.name or c.email }}">{% for value, label in outcomes %}<option value="{{ value }}"{% if c.outcome == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <button class="btn-line">Save</button></form></td>
+    <td>{% if c.follow_up_sent_at %}<span class="small">Sent {{ c.follow_up_sent_at|localtime_format }}</span>
+        {% elif c.outcome in next_step %}<form method="post" action="/staff/calls/follow-up">{{ csrf_input }}<input type="hidden" name="call" value="{{ c.pk }}"><button class="btn-line">Email link to {{ next_step[c.outcome][0] }}</button></form>
+        {% else %}<span class="small">-</span>{% endif %}</td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+</table>
+{% endmacro %}
+<h2 class="h3">Upcoming</h2>
+{% if upcoming %}{{ call_rows(upcoming, False) }}{% else %}<p>No calls booked.</p>{% endif %}
+<h2 class="h3">Past</h2>
+{% if past %}{{ call_rows(past, True) }}{% else %}<p>No past calls yet.</p>{% endif %}
+<p><a class="link-arrow" href="/staff/funnel/">Sales funnel</a> · <a class="link-arrow" href="/staff/ai-spend/">AI spend</a></p>
+{% endblock %}

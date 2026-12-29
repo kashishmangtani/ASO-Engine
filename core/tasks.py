@@ -127,6 +127,26 @@ def _email_report_ready(order: Order) -> None:
 
 
 @shared_task(ignore_result=True)
+def scan_call_website(call_pk: int) -> None:
+    """Staff pressed "Scan website" before a discovery call: run the 17 checks (SSRF-guarded) and keep the score."""
+    from .auditor import audit as run_audit
+    from .models import DiscoveryCall
+
+    call = DiscoveryCall.objects.filter(pk=call_pk).first()
+    if call is None or not call.website:
+        return
+    result = run_audit(call.website, public=True)
+    if result.get("error"):
+        data = {"error": str(result["error"])[:200]}
+        score = None
+    else:
+        data = {"checks": [{"category": c["category"], "name": c["name"], "passed": bool(c["passed"])}
+                           for c in result.get("checks", [])]}
+        score = result.get("score")
+    DiscoveryCall.objects.filter(pk=call_pk).update(scan_score=score, scan_data=data, scanned_at=timezone.now())
+
+
+@shared_task(ignore_result=True)
 def purge_old_data() -> None:
     """Nightly retention clean-up (CELERY_BEAT_SCHEDULE): the purge_old_data command, run by the worker's beat."""
     from django.core.management import call_command

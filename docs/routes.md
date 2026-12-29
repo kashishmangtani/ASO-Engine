@@ -35,6 +35,8 @@ underneath. Public links to paid reports use 40–64 character random tokens (ru
 | `robots_txt` | `/robots.txt` | GET | — | — |
 | `healthz` | `/healthz` | GET | answers only "ok" or "unavailable" | — |
 | `readyz` | `/readyz` | GET | answers only "ok" or "unavailable"; never calls Claude | 60/minute per IP |
+| `call_page` | `/call/` | GET | The free discovery call: what it covers and a link to the Cal.com booking page (no form) | none needed (static page) |
+| `cal_webhook` | `/webhooks/cal` | POST | Cal.com bookings, reschedules and cancellations; HMAC-SHA256 signature (`X-Cal-Signature-256`) checked first, 64 KB body cap, idempotent per event and booking, CSRF-exempt; refuses everything without `CAL_WEBHOOK_SECRET` | 300/minute |
 | `client_errors` | `/client-errors` | POST (JSON) | JavaScript errors from our own pages; fixed capped fields, 4 KB body, no CSRF token (changes no data), always an empty 204 | 20/minute per IP |
 
 ## Public sign-in steps (allauth; our CAPTCHA wrapper on the forms people type into)
@@ -64,6 +66,10 @@ underneath. Public links to paid reports use 40–64 character random tokens (ru
 | `billing` | `/account/billing/` | GET | own organisation | |
 | `staff_ai_spend` | `/staff/ai-spend/` | GET | staff only (others get 404); shows every organisation's AI spend | staff 2FA; noindex; robots.txt disallow; each view audit-logged |
 | `staff_funnel` | `/staff/funnel/` | GET | staff only (others get 404); anonymous sales-funnel counts | staff 2FA; noindex; robots.txt disallow; each view audit-logged |
+| `staff_calls` | `/staff/calls/` | GET | staff only (others get 404); discovery calls with the caller's details | staff 2FA; noindex; robots.txt disallow; each view audit-logged |
+| `staff_call_outcome` | `/staff/calls/outcome` | POST | staff only; sets a call's outcome (call ID in the form, whitelisted outcomes) | staff 2FA; CSRF; audit-logged |
+| `staff_call_scan` | `/staff/calls/scan` | POST | staff only; runs the 17 checks on the caller's website in the background (SSRF guard) | 20/hour; staff 2FA; CSRF; audit-logged |
+| `staff_call_follow_up` | `/staff/calls/follow-up` | POST | staff only; emails the caller one link to the checkout for the outcome, once | 30/hour; staff 2FA; CSRF; audit-logged |
 | `billing_cancel` | `/account/billing/cancel/` | POST | owner of own organisation | 5/hour per user |
 | `account_overview` | `/account/` | GET | self | |
 | `account_data` | `/account/data/` | GET | self | |

@@ -15,6 +15,8 @@ Each event stores only: the step's name, the product (if any), the currency (if 
 |---|---|---|---|
 | `check_started` | a free check passes the form, rate limit and CAPTCHA | — | `core/views.py` `free_check` |
 | `check_completed` | the free check's result is saved | — | `core/views.py` `free_check` |
+| `call_booked` | a new discovery call is booked on Cal.com (not when one is moved) | — | `core/views_calls.py` `cal_webhook` |
+| `call_held` | staff set a call's outcome to anything but "Didn't attend" (counted once per call) | — | `core/views_calls.py` `call_outcome` |
 | `signup` | an account and its organisation are created | — | `accounts/forms.py` `SignupForm.save` |
 | `checkout_started` | an order or subscription is created and sent to Razorpay | `website_audit`, `search_audit` or the plan key | `core/views_audit.py`, `billing/views.py` |
 | `paid` | a payment is verified (order) or a subscription is activated (webhook) | as above | `core/views_audit.py`, `billing/webhooks.py` |

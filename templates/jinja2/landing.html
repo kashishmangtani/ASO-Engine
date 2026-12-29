@@ -273,6 +273,7 @@
       </div>
       <a class="btn-accent" href="/audit">Get the audit</a>
     </div>
+    <p class="on-wall-muted pricing-call">Not sure which option fits? <a class="link-arrow" href="/call/">Book a free 20-minute call</a></p>
   </div>
 </section>
 
@@ -305,7 +306,7 @@
       <span class="eyebrow">Get started</span>
       <h2>Let's find out what AI <em>says about you</em></h2>
       <p class="on-wall-muted">Tell us a little about your business and we'll get back to you within one business day with next steps.</p>
-      {% if booking_url %}<p><a class="btn-accent" href="{{ booking_url }}" target="_blank" rel="noopener">Book a 20-minute call</a></p>{% endif %}
+      <p><a class="btn-accent" href="{{ call_url }}">Book a free 20-minute call</a></p>
       <p class="on-wall-muted">Or email <a href="mailto:{{ agency_email }}">{{ agency_email }}</a></p>
     </div>
     <form class="paper paper--card taped tilt-l slip" method="post" action="/contact" data-busy="Sending…" data-pin="0">

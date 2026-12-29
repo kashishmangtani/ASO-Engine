@@ -112,6 +112,10 @@ OWNER = {
     "mfa_download_recovery_codes": (404, None),
     "staff_ai_spend": (404, None),                # customers never see staff pages (staff: core/tests/test_ai_spend.py)
     "staff_funnel": (404, None),                  # customers never see staff pages (staff: core/tests/test_funnel.py)
+    "staff_calls": (404, None),                   # staff: core/tests/test_calls.py
+    "staff_call_outcome": (405, None),            # POST only; customers get 404 (core/tests/test_calls.py)
+    "staff_call_scan": (405, None),
+    "staff_call_follow_up": (405, None),
 }
 
 
