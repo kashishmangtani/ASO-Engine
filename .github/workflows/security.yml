@@ -66,7 +66,9 @@ jobs:
           TEST_DATABASE_URL: postgres://topnotch_test:topnotch_test@localhost:5432/topnotch_rls
         run: python manage.py makemigrations --check --dry-run
       - name: Vulnerable package audit
-        run: pip-audit -r requirements.txt
+        run: |
+          pip-audit -r requirements.txt
+          pip-audit -r requirements-dev.txt
       - name: Python security scan (Bandit, medium and high severity)
         run: |
           pip install bandit==1.8.6
@@ -75,12 +77,29 @@ jobs:
   # Secrets must never reach the repository (it is public). Scans every commit in the history.
   secret-scan:
     runs-on: ubuntu-latest
+    env:
+      GITLEAKS: zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - name: Gitleaks
-        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --redact --no-banner --exit-code 1
+      - name: Gitleaks (full history)
+        run: docker run --rm -v "$PWD:/repo" "$GITLEAKS" git /repo --redact --no-banner --exit-code 1
+      # Proves the scan really fails on a leaked key: plant a fake Anthropic key (made up at run time, so it is
+      # never in this repository) in a throwaway repo and require gitleaks to reject it.
+      - name: Gitleaks catches a planted fake key
+        run: |
+          canary="$(mktemp -d)"
+          git -C "$canary" init -q
+          fake="sk-ant-api03-$(head -c 4000 /dev/urandom | tr -dc 'A-Za-z0-9' | head -c 93)AA"
+          [ "${#fake}" -eq 108 ] || { echo "::error::fake key has the wrong length"; exit 1; }
+          echo "ANTHROPIC_API_KEY=$fake" > "$canary/settings.env"
+          git -C "$canary" add settings.env
+          git -C "$canary" -c user.name=ci -c user.email=ci@example.invalid commit -qm canary
+          if docker run --rm -v "$canary:/repo" "$GITLEAKS" git /repo --redact --no-banner --exit-code 1; then
+            echo "::error::gitleaks did not catch a planted fake key"; exit 1
+          fi
+          echo "gitleaks caught the planted fake key, as it should"
 
   # The production image must have no known high or critical vulnerability with a fix available.
   image-scan:

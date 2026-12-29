@@ -204,7 +204,7 @@ Staging uses about 0.75 CPU and 1 GB of memory, well within the free server.
 | Django management command | `docker compose exec web python manage.py <command>` |
 | List backups | `docker compose --profile backup run --rm --entrypoint rclone backup lsl r2:topnotch-backups/postgres/` |
 | Restore a backup (replaces current data) | `docker compose --profile backup run --rm --entrypoint restore.sh backup topnotch-YYYYMMDDTHHMMSSZ.dump.enc` |
-| Rotate a secret | Edit `.env`, then `docker compose up -d` |
+| Rotate a secret | Follow [the key-rotation runbook](runbooks/key-rotation.md) (one section per service) |
 | Stop all AI calls now | Set `AI_KILL_SWITCH=true` in `.env`, then `docker compose up -d web` |
 | See today's AI spend | `docker compose exec web python manage.py shell -c "from core.ai_budget import spent_today_microusd as s; print(s()/1e6, 'USD')"` |
 | Preview the nightly clean-up | `docker compose exec web python manage.py purge_old_data --dry-run` |
@@ -224,7 +224,15 @@ The full stack was built and run locally with a self-signed stand-in certificate
 
 Not yet verified (needs the real accounts): the Cloudflare origin certificate, R2 uploads, and an Arm (Ampere) build.
 
+## Background jobs (the `worker` service)
+Paid reports are written by a Celery worker (`core/tasks.py`), so no web request waits on Claude. It uses the same
+image, database role and row-level security as the website, publishes no port, and takes jobs from the existing Redis.
+- Check it: `docker compose ps worker` shows `healthy`; `docker compose logs --tail 50 worker`.
+- If it is down, paid reports wait (the page says "writing your report"); once it is back, queued jobs run and a job
+  stuck for 30 minutes is queued again the next time the buyer opens the page.
+- Temporary Claude failures retry by themselves (about 1, 2, 4, 8, 16 minutes apart); after 6 attempts the owner gets an
+  ERROR alert and the buyer sees "Try again".
+
 ## Not included yet
-- Background jobs (Celery worker): added in the Celery PR.
 - Payments (Razorpay): its own PR, after prices are confirmed.
 - A pre-launch penetration test, load test and a timed restore drill (go-live step C).

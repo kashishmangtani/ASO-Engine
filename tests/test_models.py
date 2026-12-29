@@ -27,8 +27,8 @@ class FakeClient:
 def fake(monkeypatch):
     calls = []
     state = {"payload": "Answer text"}
-    monkeypatch.setattr(llm.anthropic, "Anthropic", lambda: FakeClient(calls, state["payload"]))
-    monkeypatch.setattr(engines.anthropic, "Anthropic", lambda: FakeClient(calls, state["payload"]))
+    monkeypatch.setattr(llm.anthropic, "Anthropic", lambda **kw: FakeClient(calls, state["payload"]))
+    monkeypatch.setattr(engines.anthropic, "Anthropic", lambda **kw: FakeClient(calls, state["payload"]))
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
     return calls, state
 

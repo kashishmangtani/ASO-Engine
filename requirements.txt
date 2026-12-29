@@ -18,6 +18,10 @@ redis==8.2.1
 
 # Accounts and 2FA (PR B): allauth with its built-in MFA (TOTP + recovery codes).
 django-allauth[mfa]==65.23.2
+
+# Background jobs (production readiness, phase 1): the paid report is written by a worker, not the web request.
+# Uses the Redis we already run as the queue.
+celery==5.7.0
 qrcode==8.3.1
 fido2==2.3.0
 cryptography==51.0.1

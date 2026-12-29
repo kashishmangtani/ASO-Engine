@@ -89,6 +89,20 @@ class Order(models.Model):
     report_generated_at = models.DateTimeField(null=True, blank=True)
     report_error = models.CharField(max_length=40, blank=True)
 
+    class ReportStatus(models.TextChoices):
+        NONE = "", "Not started"
+        QUEUED = "queued", "Waiting for the worker"
+        RUNNING = "running", "Being written"
+        RETRYING = "retrying", "Delayed: will retry automatically"
+        DONE = "done", "Ready"
+        FAILED = "failed", "Failed"
+
+    # The background job that writes the report (core/tasks.py).
+    report_status = models.CharField(max_length=10, choices=ReportStatus.choices, default="", blank=True)
+    report_attempts = models.PositiveSmallIntegerField(default=0)
+    report_status_at = models.DateTimeField(null=True, blank=True, help_text="When report_status last changed")
+    report_emailed_at = models.DateTimeField(null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

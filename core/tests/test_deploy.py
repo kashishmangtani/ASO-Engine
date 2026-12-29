@@ -62,6 +62,17 @@ class ImageTests(SimpleTestCase):
         roles = (DEPLOY / "db" / "init-roles.sh").read_text()
         self.assertIn("NOSUPERUSER NOBYPASSRLS", roles)
 
+    def test_report_worker_runs_hardened_with_the_restricted_role(self):
+        for file, name in (("docker-compose.yml", "worker"), ("docker-compose.staging.yml", "staging-worker")):
+            compose = (DEPLOY / file).read_text()
+            worker = service_block(compose, name)
+            self.assertIn("<<: *app", worker, name)                       # read-only, no capabilities, no-new-privileges
+            self.assertIn("celery\", \"-A\", \"topnotch\", \"worker", worker)
+            self.assertIn("postgres://topnotch_app:", worker)
+            self.assertNotIn("DB_OWNER_PASSWORD", worker)
+            self.assertNotIn("ports:", worker)
+            self.assertIn("service_completed_successfully", worker)
+
     def test_secrets_and_certs_stay_out_of_images_and_git(self):
         dockerignore = (ROOT / ".dockerignore").read_text().split()
         for entry in (".env", "**/.env", "deploy/certs/"):

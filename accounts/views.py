@@ -13,8 +13,8 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
-from django_ratelimit.core import is_ratelimited
 
+from core.ratelimits import limit
 from core.security import client_ip, verify_turnstile
 
 from .models import ServiceProfile
@@ -22,7 +22,6 @@ from .signals import record
 from .tenancy import current_membership, organisation_ids
 
 HUMAN_CHECK_FAILED = "Please complete the verification and try again."
-RATE_LIMITED = "Too many attempts. Please wait a few minutes and try again."
 
 
 def human_checked(view):
@@ -34,9 +33,8 @@ def human_checked(view):
     @wraps(view)
     def wrapped(request, *args, **kwargs):
         if request.method == "POST":
-            if is_ratelimited(request, group="account-forms", key="ip", rate="30/m", method="POST", increment=True):
-                messages.error(request, RATE_LIMITED)
-                return redirect(request.get_full_path())
+            if limited := limit(request, "account-forms", "30/m"):
+                return limited
             bot = bool((request.POST.get("company_url") or "").strip())
             if bot or not verify_turnstile(request.POST.get("cf-turnstile-response", ""), client_ip(request)):
                 messages.error(request, HUMAN_CHECK_FAILED)
@@ -102,9 +100,8 @@ def account_data(request):
 @require_POST
 @reauthentication_required
 def account_data_export(request):
-    if is_ratelimited(request, group="account-export", key=_user_key, rate=EXPORT_RATE, method="POST", increment=True):
-        messages.error(request, RATE_LIMITED)
-        return redirect("account_data")
+    if limited := limit(request, "account-export", EXPORT_RATE, key=_user_key):
+        return limited
     record("data_exported", request, request.user)
     body = json.dumps(_export(request.user), indent=2, ensure_ascii=False, default=str)
     response = HttpResponse(body, content_type="application/json; charset=utf-8")
@@ -163,9 +160,8 @@ def _deletion_blocker(user) -> str:
 @require_POST
 @reauthentication_required
 def account_delete(request):
-    if is_ratelimited(request, group="account-delete", key=_user_key, rate=DELETE_RATE, method="POST", increment=True):
-        messages.error(request, RATE_LIMITED)
-        return redirect("account_data")
+    if limited := limit(request, "account-delete", DELETE_RATE, key=_user_key):
+        return limited
     if (request.POST.get("confirm") or "").strip() != DELETE_CONFIRMATION:
         messages.error(request, f"Type {DELETE_CONFIRMATION} to confirm.")
         return redirect("account_data")

@@ -60,6 +60,32 @@ services:
       start_period: 60s
       retries: 3
 
+  # Background jobs (core/tasks.py): writes paid reports so no web request waits on Claude.
+  # Same database role and row-level security as the website; no ports, backend network only (Redis, Postgres)
+  # plus outbound internet for Claude and customers' websites.
+  staging-worker:
+    <<: *app
+    entrypoint: ["celery", "-A", "topnotch", "worker", "--concurrency", "1", "--loglevel", "INFO", "--without-mingle", "--without-gossip"]
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgres://topnotch_app:${DB_APP_PASSWORD:?set DB_APP_PASSWORD in deploy/staging.env}@staging-db:5432/topnotch
+      REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/staging.env}@staging-redis:6379/0
+    depends_on:
+      staging-migrate: {condition: service_completed_successfully}
+      staging-db: {condition: service_healthy}
+      staging-redis: {condition: service_healthy}
+    networks: [backend, edge]
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "celery", "-A", "topnotch", "inspect", "ping", "--timeout", "10"]
+      interval: 60s
+      timeout: 20s
+      start_period: 60s
+      retries: 3
+
   staging-db:
     image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
     environment:

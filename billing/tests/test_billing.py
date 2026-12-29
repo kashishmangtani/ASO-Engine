@@ -170,7 +170,9 @@ class CheckoutTests(Base):
         data = {"plan": "pro", "period": "monthly", "currency": "USD", "terms": "on"}
         for _ in range(10):
             self.post("/app/checkout/", data)
-        self.assertIn("error=rate", self.post("/app/checkout/", data)["Location"])
+        r = self.post("/app/checkout/", data)
+        self.assertEqual(r.status_code, 429)
+        self.assertTrue(0 < int(r["Retry-After"]) <= 3600)
 
     @mock.patch("core.razorpay.httpx.post")
     def test_search_audit_checkout_creates_an_organisation_order(self, post):

@@ -3,15 +3,19 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import os
 import re
 import socket
+import time
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
 import httpx2 as httpx
 from bs4 import BeautifulSoup
 
-UA = "Mozilla/5.0 (compatible; GEO-Audit/1.0)"
+# Sent with every fetch. Set CRAWLER_USER_AGENT to name the product and a contact page once the brand is public,
+# e.g. "Mozilla/5.0 (compatible; ExampleBot/1.0; +https://example.com/bot)".
+UA = os.getenv("CRAWLER_USER_AGENT", "").strip() or "Mozilla/5.0 (compatible; SiteAuditBot/1.0)"
 AI_BOTS = {
     "GPTBot": "OpenAI training",
     "OAI-SearchBot": "ChatGPT search",
@@ -34,22 +38,92 @@ class UnsafeURL(Exception):
     pass
 
 
-def _check_public(request) -> None:
-    """Block requests to private/internal addresses (used for the public free check)."""
-    host = request.url.host
+# Limits for fetching a customer's site (checklist item 5). An audit makes exactly MAX_FETCHES fetches:
+# the page, /robots.txt, /llms.txt and /sitemap.xml.
+MAX_FETCHES = 4
+MAX_REDIRECTS = 5
+MAX_BYTES = 3 * 1024 * 1024          # per response; anything longer is cut off (enough for any real page)
+FETCH_SECONDS = 20                   # wall-clock budget per fetch, including redirects and slow trickling bodies
+TIMEOUT = httpx.Timeout(10.0, connect=5.0)
+PUBLIC_PORTS = {"http": 80, "https": 443}
+NAT64 = ipaddress.ip_network("64:ff9b::/96")
+
+
+def _is_public_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    """True only for ordinary internet addresses. IPv6 forms that wrap an IPv4 address are unwrapped first."""
+    if isinstance(ip, ipaddress.IPv6Address):
+        embedded = ip.ipv4_mapped or ip.sixtofour or (ip.teredo[1] if ip.teredo else None)
+        if embedded is None and ip in NAT64:
+            embedded = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+        if embedded is not None:
+            return _is_public_ip(embedded)
+    return ip.is_global and not (ip.is_multicast or ip.is_reserved or ip.is_unspecified or ip.is_loopback)
+
+
+def resolve_public(host: str) -> str:
+    """Resolve `host` once and return an address to connect to. Refuses if ANY address is not public, so a name
+    that resolves to both a public and a private address can't be used to reach the private one."""
     try:
-        infos = socket.getaddrinfo(host, None)
-    except socket.gaierror as e:
+        infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except (socket.gaierror, UnicodeError) as e:
         raise UnsafeURL(f"Could not resolve {host}") from e
+    addresses = []
     for info in infos:
-        ip = ipaddress.ip_address(info[4][0])
-        if not ip.is_global:
+        ip = ipaddress.ip_address(info[4][0].split("%", 1)[0])
+        if not _is_public_ip(ip):
             raise UnsafeURL("That address is not a public website")
+        addresses.append(str(ip))
+    if not addresses:
+        raise UnsafeURL(f"Could not resolve {host}")
+    return addresses[0]
 
 
-def _get(client: httpx.Client, url: str):
+class PinnedPublicTransport(httpx.HTTPTransport):
+    """Checks the address of EVERY request (redirects included) and connects to exactly the address it checked.
+
+    Resolving once and connecting to that IP closes the DNS-rebinding gap (a name that answers "public" to the
+    check and "127.0.0.1" to the connection). The original host name still goes in the Host header and in TLS SNI,
+    so certificates are verified against the real name.
+    """
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        scheme, host = request.url.scheme, request.url.host
+        if scheme not in PUBLIC_PORTS or (request.url.port or PUBLIC_PORTS[scheme]) != PUBLIC_PORTS[scheme]:
+            raise UnsafeURL("Only ordinary http and https websites can be checked")
+        ip = resolve_public(host)
+        pinned = httpx.Request(request.method, request.url.copy_with(host=ip), headers=request.headers,
+                               stream=request.stream, extensions={**request.extensions, "sni_hostname": host})
+        return super().handle_request(pinned)
+
+
+def _client(public: bool) -> httpx.Client:
+    transport = PinnedPublicTransport() if public else httpx.HTTPTransport()
+    return httpx.Client(headers={"User-Agent": UA}, follow_redirects=False, timeout=TIMEOUT, transport=transport)
+
+
+def fetch(client: httpx.Client, url: str) -> httpx.Response | None:
+    """GET with at most MAX_REDIRECTS redirects (each checked by the transport), at most MAX_BYTES of body and
+    FETCH_SECONDS overall. Returns None if the site can't be fetched safely."""
+    deadline = time.monotonic() + FETCH_SECONDS
     try:
-        return client.get(url)
+        for _ in range(MAX_REDIRECTS + 1):
+            with client.stream("GET", url) as response:
+                if response.is_redirect and response.headers.get("location"):
+                    url = urljoin(str(response.url), response.headers["location"])
+                    continue
+                body = bytearray()
+                for chunk in response.iter_bytes():
+                    body += chunk
+                    if len(body) >= MAX_BYTES or time.monotonic() > deadline:
+                        break
+                # The body is already decompressed: drop the headers that describe the wire format.
+                headers = [(k, v) for k, v in response.headers.multi_items()
+                           if k.lower() not in {"content-encoding", "content-length", "transfer-encoding"}]
+                return httpx.Response(response.status_code, headers=headers, content=bytes(body[:MAX_BYTES]),
+                                      request=response.request)
+            if time.monotonic() > deadline:
+                return None
+        return None                                   # too many redirects
     except (httpx.HTTPError, UnsafeURL):
         return None
 
@@ -123,13 +197,11 @@ def audit(url: str, public: bool = False) -> dict:
         checks.append({"category": category, "name": name, "passed": bool(passed),
                        "weight": weight, "detail": detail, "fix": "" if passed else fix})
 
-    hooks = {"request": [_check_public]} if public else {}
-    with httpx.Client(headers={"User-Agent": UA}, follow_redirects=True, timeout=25.0,
-                      event_hooks=hooks) as client:
-        page = _get(client, url)
-        robots = _get(client, origin + "/robots.txt")
-        llms = _get(client, origin + "/llms.txt")
-        sitemap = _get(client, origin + "/sitemap.xml")
+    with _client(public) as client:                    # exactly MAX_FETCHES fetches
+        page = fetch(client, url)
+        robots = fetch(client, origin + "/robots.txt")
+        llms = fetch(client, origin + "/llms.txt")
+        sitemap = fetch(client, origin + "/sitemap.xml")
 
     if page is None or page.status_code >= 400:
         return {"url": url, "score": 0, "checks": [], "bots": {}, "page_text": "",

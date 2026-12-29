@@ -78,6 +78,32 @@ services:
       start_period: 60s
       retries: 3
 
+  # Background jobs (core/tasks.py): writes paid reports so no web request waits on Claude.
+  # Same database role and row-level security as the website; no ports, backend network only (Redis, Postgres)
+  # plus outbound internet for Claude and customers' websites.
+  worker:
+    <<: *app
+    entrypoint: ["celery", "-A", "topnotch", "worker", "--concurrency", "2", "--loglevel", "INFO", "--without-mingle", "--without-gossip"]
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgres://topnotch_app:${DB_APP_PASSWORD:?set DB_APP_PASSWORD in deploy/.env}@db:5432/topnotch
+      REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/.env}@redis:6379/0
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    networks: [backend, frontend]
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.75
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "celery", "-A", "topnotch", "inspect", "ping", "--timeout", "10"]
+      interval: 60s
+      timeout: 20s
+      start_period: 60s
+      retries: 3
+
   db:
     <<: *hardened
     image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93

@@ -1,0 +1,12 @@
+{% extends "_page.html" %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block title %}Please wait a moment{% endblock %}
+{% block content %}
+<section class="narrow" aria-labelledby="wait-title">
+  <p class="eyebrow">Too many attempts</p>
+  <h1 id="wait-title">Please wait a moment</h1>
+  <p>{{ message }}</p>
+  <p>You can try again in about {{ minutes }} minute{{ "" if minutes == 1 else "s" }}.</p>
+  <p><a class="link-arrow" href="/">Back to the home page</a></p>
+</section>
+{% endblock %}
