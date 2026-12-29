@@ -1,21 +1,7 @@
-<!doctype html>
-<html lang="en" data-palette="ink-gold">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Your AI-readiness report · {{ agency }}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/wall.css">
-<script src="/static/wall.js"></script>
-<script src="/static/app.js" defer></script>
-</head>
-<body class="wall-site">
-{% include "_staging_banner.html" %}
-<nav class="wall-nav" aria-label="Main"><div class="wrap bar"><a href="/" class="brand"><span class="brand-mark"></span>{{ agency }}</a>
-  <div class="links"><a href="/pricing">Pricing</a><a href="/contact" class="btn-accent btn-sm">Talk to us</a></div></div></nav>
-
-<main class="wall-section"><div class="wrap">
+{% extends "_page.html" %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block title %}Your AI-readiness report{% endblock %}
+{% block content %}
   <article class="paper stapled tilt-s report-sheet" data-pin="0">
     <span class="typed">CASE REPORT · FREE AI CHECK</span>
     <h1>{{ lead.name or d.url }}</h1>
@@ -116,7 +102,4 @@
     </div>
   </div>
   {% endif %}
-</div></main>
-
-<footer class="wall-footer"><div class="wrap bar"><a href="/" class="brand"><span class="brand-mark"></span>{{ agency }}</a><div>AI search optimisation</div></div></footer>
-</body></html>
+{% endblock %}

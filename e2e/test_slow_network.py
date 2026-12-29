@@ -11,8 +11,10 @@ from e2e.base import BROWSERS, BrowserTestCase
 # 690 KB here, where the test server sends files uncompressed, and about 190 KB as Caddy serves it (zstd/gzip).
 # It loads after the page's load event and is skipped on Save-Data and 2G connections, so the slow-3G test below
 # still measures the page without it. The video loads only when scrolled near, so it is not counted.
-BUDGET = {"/": 900_000, "/audit": 270_000, "/account/login/": 265_000, "/account/signup/": 265_000,
-          "/privacy": 190_000}   # measured (old design): 352,353 / 221,539 / 220,753 / 221,265 / 155,508
+# Raised on purpose for the redesign (Playfair Display + Manrope, site.css): sign-in measured about 273,000 bytes
+# uncompressed, of which about 90,000 is the Turnstile script; /privacy about 180,000. Old design: 221,539 / 155,508.
+BUDGET = {"/": 900_000, "/audit": 310_000, "/account/login/": 300_000, "/account/signup/": 300_000,
+          "/privacy": 210_000}
 SLOW_3G = {"offline": False, "latency": 400, "downloadThroughput": 400 * 1024 // 8,
            "uploadThroughput": 400 * 1024 // 8}
 SLOW_3G_SECONDS = 20

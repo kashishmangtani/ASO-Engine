@@ -1,10 +1,12 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-cur="{{ cur }}">
+<html lang="en" data-theme="dark"{% if cur %} data-cur="{{ cur }}"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {% if is_staging() %}<meta name="robots" content="noindex, nofollow">{% endif %}
-<title>{% block title %}{% endblock %}</title>
+{% block robots %}{% endblock %}
+<title>{% block title %}{% endblock %}{% block title_suffix %}{% endblock %}</title>
+{% block head_extra %}{% endblock %}
 <meta name="description" content="{% block description %}{% endblock %}">
 <meta property="og:title" content="{{ self.title() }}">
 <meta property="og:description" content="{{ self.description() }}">
@@ -14,6 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;display=swap" rel="stylesheet">
 <script src="{{ static('site/theme.js') }}"></script>
 <link rel="stylesheet" href="{{ static('site/site.css') }}">
+{% block page_assets %}{% endblock %}
 <script src="{{ static('site/site.js') }}" defer></script>
 {% include "_analytics.html" %}
 {% if needs_turnstile and turnstile_site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
@@ -61,11 +64,13 @@
   </div>
 </header>
 
+{% block site_messages %}
 {% set flash = get_messages(request) | list if request else [] %}
 {% if flash %}<div class="wrap site-messages" role="status">{% for m in flash %}<p class="site-message">{{ m }}</p>{% endfor %}</div>{% endif %}
+{% endblock %}
 
 <main id="main">
-{% block content %}{% endblock %}
+{% block main %}{% block content %}{% endblock %}{% endblock %}
 </main>
 
 <footer class="site-footer">
