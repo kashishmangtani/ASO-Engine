@@ -68,7 +68,7 @@
       const href = a.dataset[periodKey(priceState.per)];
       if (PERIODS.includes(priceState.per) && href) a.href = href;
     });
-    document.querySelectorAll("[data-cur]").forEach((el) => {
+    document.querySelectorAll("[data-cur]:not(html)").forEach((el) => {
       el.hidden = el.dataset.cur !== priceState.cur || (el.dataset.per !== undefined && el.dataset.per !== priceState.per);
     });
   }
