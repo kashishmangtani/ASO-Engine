@@ -21,6 +21,7 @@ os.environ.setdefault("EMAIL_HOST", "smtp.example.com")
 os.environ.setdefault("EMAIL_HOST_USER", "test-smtp-user")
 os.environ.setdefault("EMAIL_HOST_PASSWORD", "test-smtp-password")
 os.environ.setdefault("DEFAULT_FROM_EMAIL", "Test Agency <hello@example.com>")
+os.environ.setdefault("ALERT_EMAILS", "alerts@example.com")
 
 from .settings import *  # noqa: E402,F401,F403
 
@@ -28,3 +29,9 @@ from .settings import *  # noqa: E402,F401,F403
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 SILENCED_SYSTEM_CHECKS = ["django_ratelimit.E003", "django_ratelimit.W001"]
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # speed only; production uses Argon2
+
+# Test set-up code creates data for many organisations directly, so new connections start with
+# row-level security bypassed. Every request through the test client still runs under the policies
+# (RowLevelSecurityMiddleware), and accounts/tests/test_rls.py tests the policies themselves.
+# The database role must not be a superuser, or Postgres skips the policies (test_rls checks this).
+RLS_TEST_SYSTEM_DEFAULT = True

@@ -134,3 +134,28 @@ class AuditLog(models.Model):
 
     def __str__(self) -> str:
         return f"{self.created_at:%Y-%m-%d %H:%M} {self.action}"
+
+
+class AiSpend(models.Model):
+    """One paid AI call: reserved before the call at its highest possible cost, settled afterwards.
+
+    `core.ai_budget` refuses a call when today's total (settled plus reserved) would pass the
+    daily caps, so a bug or abuse can't run up an unlimited bill.
+    """
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    purpose = models.CharField(max_length=40)
+    organisation = models.ForeignKey("accounts.Organisation", null=True, blank=True, on_delete=models.SET_NULL,
+                                     related_name="ai_spend")
+    model = models.CharField(max_length=60)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    cost_microusd = models.BigIntegerField(help_text="US dollars x 1,000,000; the reservation until settled")
+    settled = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["organisation", "created_at"])]
+
+    def __str__(self) -> str:
+        return f"{self.created_at:%Y-%m-%d %H:%M} {self.purpose} {self.model} {self.cost_microusd / 1e6:.4f} USD"

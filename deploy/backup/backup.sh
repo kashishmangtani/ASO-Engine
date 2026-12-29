@@ -5,7 +5,14 @@ set -eu
 set -o pipefail
 
 BACKUP_PASSPHRASE="${BACKUP_PASSPHRASE:-}"
-fail() { echo "backup: $*" >&2; exit 1; }
+HEARTBEAT="${BACKUP_HEARTBEAT_URL:-}"
+
+# Optional heartbeat monitor (Healthchecks.io, Better Stack...): pinged when a backup succeeds and
+# at <url>/fail when it fails, so a missed or broken backup emails the owner. https only.
+case "$HEARTBEAT" in ""|https://*) ;; *) echo "backup: BACKUP_HEARTBEAT_URL must start with https://" >&2; exit 1;; esac
+ping() { [ -z "$HEARTBEAT" ] || curl -fsS -m 10 --retry 3 --proto '=https' -o /dev/null "${HEARTBEAT}$1" || true; }
+fail() { echo "backup: $*" >&2; exit 1; }   # the EXIT trap pings /fail
+trap 'status=$?; [ "$status" -eq 0 ] || ping /fail' EXIT
 [ "${#BACKUP_PASSPHRASE}" -ge 24 ] || fail "BACKUP_PASSPHRASE must be at least 24 characters"
 [ -n "${R2_BUCKET:-}" ] || fail "R2_BUCKET is not set"
 [ -n "${RCLONE_CONFIG_R2_ACCESS_KEY_ID:-}" ] || fail "R2_ACCESS_KEY_ID is not set"
@@ -15,7 +22,7 @@ case "${BACKUP_RETENTION_DAYS:-30}" in ''|*[!0-9]*) fail "BACKUP_RETENTION_DAYS 
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 name="topnotch-${stamp}.dump.enc"
 out="/tmp/${name}"
-trap 'rm -f "$out"' EXIT
+trap 'status=$?; rm -f "$out"; [ "$status" -eq 0 ] || ping /fail' EXIT
 
 pg_dump --format=custom --no-owner \
   | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE -out "$out"
@@ -29,3 +36,4 @@ remote_size=$(rclone size --json "r2:${R2_BUCKET}/postgres/${name}" | sed -n 's/
 
 rclone delete --min-age "${BACKUP_RETENTION_DAYS:-30}d" "r2:${R2_BUCKET}/postgres/"
 echo "backup: uploaded ${name} (${size} bytes)"
+ping ""

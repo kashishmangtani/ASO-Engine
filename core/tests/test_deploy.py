@@ -40,8 +40,27 @@ class ImageTests(SimpleTestCase):
         dockerfile = (DEPLOY / "Dockerfile").read_text()
         self.assertIn("USER appuser", dockerfile)
         entry = (DEPLOY / "entrypoint.sh").read_text()
-        self.assertIn("check --deploy --fail-level WARNING", entry)
+        self.assertIn("check --deploy --database default --fail-level WARNING", entry)
         self.assertIn("--no-server-header", entry)
+        self.assertNotIn("manage.py migrate", entry, "the website never migrates: it may not change tables")
+        self.assertIn("pip uninstall --yes pip", dockerfile)
+        self.assertIn("@sha256:", dockerfile.split("FROM ", 1)[1].split()[0], "base image pinned by digest")
+
+    def test_database_roles_and_hardened_containers(self):
+        compose = (DEPLOY / "docker-compose.yml").read_text()
+        web, migrate = service_block(compose, "web"), service_block(compose, "migrate")
+        self.assertIn("postgres://topnotch_app:", web)
+        self.assertNotIn("DB_OWNER_PASSWORD", web)
+        self.assertIn("postgres://topnotch_owner:", migrate)
+        self.assertIn("service_completed_successfully", web)
+        for name in ("web", "migrate", "redis", "caddy"):
+            block = service_block(compose, name)
+            self.assertIn("read_only: true", block + compose.split("x-app:")[1].split("services:")[0], name)
+        for image in ("postgres:", "redis:", "caddy:"):
+            line = next(l for l in compose.splitlines() if f"image: {image}" in l)
+            self.assertIn("@sha256:", line, image)
+        roles = (DEPLOY / "db" / "init-roles.sh").read_text()
+        self.assertIn("NOSUPERUSER NOBYPASSRLS", roles)
 
     def test_secrets_and_certs_stay_out_of_images_and_git(self):
         dockerignore = (ROOT / ".dockerignore").read_text().split()

@@ -20,6 +20,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django_ratelimit.core import is_ratelimited
 
+from accounts.rls import system_access_view
 from app.auditor import summarise as summarise_checks
 
 from . import pricing, razorpay, report
@@ -66,6 +67,7 @@ def _order_or_404(token: str) -> Order:
 
 # --------------------------------------------------------------------------- order form
 @require_http_methods(["GET", "POST"])
+@system_access_view("self-serve audit order: belongs to no organisation, reached by its token")
 def audit_order(request):
     if request.method == "GET":
         return render_with_currency(request, "audit/order.html", {
@@ -99,6 +101,7 @@ def audit_order(request):
 
 
 @require_GET
+@system_access_view("private token link: the token is the proof of access (rule 8)")
 def audit_pay(request, token: str):
     """Order summary with a plain link to Razorpay's hosted page (keeps CSP form-action 'self')."""
     if _limited(request, "audit-view", "60/m", method="GET"):
@@ -115,6 +118,7 @@ def audit_pay(request, token: str):
 
 # --------------------------------------------------------------------------- redirect back from Razorpay
 @require_GET
+@system_access_view("Razorpay redirect: signature-checked, then finds the order by link id and reference")
 def audit_callback(request):
     if _limited(request, "audit-callback", "30/m", method="GET"):
         return HttpResponse("Too many requests. Please try again later.", status=429, content_type="text/plain")
@@ -173,6 +177,7 @@ def _apply_payment_link_paid(payload: dict) -> tuple[str, Order | None]:
 
 @csrf_exempt    # authenticated by the HMAC signature instead of a CSRF token
 @require_POST
+@system_access_view("signed Razorpay webhook: updates any organisation's order or subscription (rule 19)")
 def razorpay_webhook(request):
     if _limited(request, "razorpay-webhook", "300/m"):
         return HttpResponse(status=429)
@@ -214,6 +219,7 @@ def razorpay_webhook(request):
 
 # --------------------------------------------------------------------------- the private report
 @require_GET
+@system_access_view("private token link: the token is the proof of access (rule 8)")
 def audit_report(request, token: str):
     if _limited(request, "audit-view", "60/m", method="GET"):
         return HttpResponse("Too many requests. Please try again later.", status=429, content_type="text/plain")

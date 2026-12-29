@@ -1,0 +1,5 @@
+# Shell scripts and container config run inside Linux containers: always Unix line endings, even when
+# checked out on Windows (a CRLF entrypoint fails with "no such file or directory").
+*.sh            text eol=lf
+deploy/Caddyfile text eol=lf
+deploy/sites/*  text eol=lf

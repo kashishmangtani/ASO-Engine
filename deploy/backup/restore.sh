@@ -17,5 +17,8 @@ file="/tmp/${name}"
 trap 'rm -f "$file"' EXIT
 rclone copyto "r2:${R2_BUCKET}/postgres/${name}" "$file"
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSPHRASE -in "$file" \
-  | pg_restore --clean --if-exists --no-owner --single-transaction --dbname "$PGDATABASE"
+  | pg_restore --clean --if-exists --no-owner --role="${DB_OWNER_ROLE:-topnotch_owner}" \
+      --single-transaction --dbname "$PGDATABASE"
+# --role: restored tables belong to topnotch_owner again, so the website role's grants and the
+# row-level security policies (both in the dump) apply exactly as before.
 echo "restore: ${name} restored into ${PGDATABASE}"

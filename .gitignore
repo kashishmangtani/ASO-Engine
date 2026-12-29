@@ -5,3 +5,5 @@ __pycache__/
 data/
 staticfiles/
 deploy/certs/
+deploy/staging.env
+deploy/sites/*.caddy

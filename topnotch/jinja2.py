@@ -20,7 +20,9 @@ def _fromjson(value):
 
 
 def environment(**options) -> Environment:
-    env = Environment(**options)
+    # Autoescape is always on (rule 5), whatever the backend passes: every value is HTML-escaped unless marked safe.
+    options.pop("autoescape", None)
+    env = Environment(autoescape=True, **options)
     env.globals.update(
         static=static,
         get_messages=get_messages,

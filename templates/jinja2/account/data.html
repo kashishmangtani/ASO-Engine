@@ -1,0 +1,24 @@
+{% extends "account/_manage.html" %}
+{% block title %}Your data{% endblock %}
+{% block card_label %}YOUR DATA{% endblock %}
+{% block heading %}Your data{% endblock %}
+{% block card %}
+<h2 class="h3">Download your data</h2>
+<p>A file with everything we hold about you and your company: your account, company details, orders, plans and payments, and your sign-in history.</p>
+<form method="post" action="{{ url('account_data_export') }}">{{ csrf_input }}<button class="btn-line">Download my data</button></form>
+<p class="small">We'll ask for your password or a code first.</p>
+
+<h2 class="h3">Close your account</h2>
+{% if blocker %}
+<p>{{ blocker }}</p>
+{% else %}
+<p>This deletes your name, email address, sign-in details, two-factor settings and your company's setup details. You can't undo it.</p>
+<p class="small">We keep records of payments and orders, without your personal details, because tax law requires it.</p>
+<form method="post" action="{{ url('account_delete') }}">{{ csrf_input }}
+  <label for="confirm">Type {{ confirmation }} to confirm</label>
+  <input id="confirm" name="confirm" type="text" maxlength="20" autocomplete="off" required>
+  <button class="btn-line">Close my account</button>
+</form>
+<p class="small">We'll ask for your password or a code first.</p>
+{% endif %}
+{% endblock %}

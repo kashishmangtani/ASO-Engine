@@ -267,7 +267,27 @@ html { scroll-behavior: smooth; overflow-x: clip; }
 .bd-row { display: grid; grid-template-columns: 9.5rem 1fr 9rem; gap: var(--space-4); align-items: center; }
 .bd-name { font-weight: 600; font-size: var(--text-sm); }
 .bd-bar { display: flex; gap: 2px; height: 22px; }
-.seg { display: block; min-width: 6px; border-radius: 2px; }
+.seg { display: block; min-width: 6px; border-radius: 2px; flex-grow: 1; }
+/* A check's share of the bar is its weight (1-20); set by attribute so no inline style is needed (CSP). */
+.seg[data-w="2"] { flex-grow: 2; }
+.seg[data-w="3"] { flex-grow: 3; }
+.seg[data-w="4"] { flex-grow: 4; }
+.seg[data-w="5"] { flex-grow: 5; }
+.seg[data-w="6"] { flex-grow: 6; }
+.seg[data-w="7"] { flex-grow: 7; }
+.seg[data-w="8"] { flex-grow: 8; }
+.seg[data-w="9"] { flex-grow: 9; }
+.seg[data-w="10"] { flex-grow: 10; }
+.seg[data-w="11"] { flex-grow: 11; }
+.seg[data-w="12"] { flex-grow: 12; }
+.seg[data-w="13"] { flex-grow: 13; }
+.seg[data-w="14"] { flex-grow: 14; }
+.seg[data-w="15"] { flex-grow: 15; }
+.seg[data-w="16"] { flex-grow: 16; }
+.seg[data-w="17"] { flex-grow: 17; }
+.seg[data-w="18"] { flex-grow: 18; }
+.seg[data-w="19"] { flex-grow: 19; }
+.seg[data-w="20"] { flex-grow: 20; }
 .seg--pass { background: var(--poster-found); }
 .seg--fail { background: repeating-linear-gradient(135deg, var(--poster-alarm) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1.5px var(--poster-alarm); }
 .bd-val { font-size: var(--text-sm); text-align: right; white-space: nowrap; }
