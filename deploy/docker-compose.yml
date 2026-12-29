@@ -178,7 +178,7 @@ services:
 
   redis:
     <<: *hardened
-    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    image: redis:8.12-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     # Cache only (rate limits, alert throttling): no persistence, bounded memory, password required.
     # Runs as the image's redis user from the start, so it needs no capabilities at all.
     user: "999:1000"
