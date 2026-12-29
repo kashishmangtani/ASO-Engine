@@ -24,12 +24,15 @@ PERIODS = (
 )
 PERIOD_MONTHS = {p["key"]: p["months"] for p in PERIODS}
 
-# What we deliver each month on each plan (owner-approved starting amounts, 2026-12-19; to be revised
-# from measured AI costs). The service engine enforces these numbers as limits.
+# What we deliver on each plan (owner-approved amounts; to be revised from measured AI costs). The service
+# engine enforces these numbers as limits. Listings are set up in the first month.
 PLAN_CONTENTS = {
-    "starter": {"questions_per_week": 10, "factchecks_per_month": 1, "articles_per_month": 1},
-    "pro": {"questions_per_week": 30, "factchecks_per_month": 2, "articles_per_month": 2},
-    "enterprise": {"questions_per_week": 100, "factchecks_per_month": 4, "articles_per_month": 5},
+    "starter": {"keywords_per_week": 25, "questions_per_week": 10, "pages_per_month": 3,
+                "articles_per_month": 1, "factchecks_per_month": 1, "listings": 10},
+    "pro": {"keywords_per_week": 75, "questions_per_week": 30, "pages_per_month": 8,
+            "articles_per_month": 2, "factchecks_per_month": 2, "listings": 20},
+    "enterprise": {"keywords_per_week": 250, "questions_per_week": 100, "pages_per_month": 20,
+                   "articles_per_month": 5, "factchecks_per_month": 4, "listings": 40},
 }
 
 # Per-month price for each billing period.
@@ -92,20 +95,27 @@ def savings_percent(per_month: int, monthly: int) -> int:
     return (monthly - per_month) * 100 // monthly
 
 
-def _times_a_month(n: int, thing: str) -> str:
-    return f"{thing}, every month" if n == 1 else f"{thing}, {n} times a month"
+def _plural(n: int, thing: str) -> str:
+    return f"{n} {thing}{'s' if n != 1 else ''}"
 
 
 def plan_includes(key: str) -> list[str]:
-    """What the plan card lists, written from PLAN_CONTENTS so the page and the limits never differ."""
+    """What the plan card lists, written from PLAN_CONTENTS so the page and the limits never differ.
+
+    Every line says what we do for the client, not only what we check.
+    """
     c = PLAN_CONTENTS[key]
-    articles = c["articles_per_month"]
     items = [
-        f"{c['questions_per_week']} customer questions tracked every week in ChatGPT, Claude, Perplexity and Gemini",
-        "We fix your website for AI: schema, FAQs, llms.txt and crawler access",
-        f"{articles} AI-optimised article{'s' if articles != 1 else ''} written for you each month",
-        _times_a_month(c["factchecks_per_month"], "Fact-check of what AI says about you"),
-        "Competitor comparison, action plan and report every month",
+        "Keyword list researched for you",
+        f"{c['keywords_per_week']} Google keywords tracked every week",
+        f"{c['questions_per_week']} AI questions tracked every week in ChatGPT, Gemini, Claude and Perplexity",
+        f"{_plural(c['pages_per_month'], 'page')} rewritten and optimised for you a month",
+        f"{_plural(c['articles_per_month'], 'article')} written and published for you a month",
+        f"{_plural(c['factchecks_per_month'], 'AI fact-check')} a month, wrong answers fixed at the source",
+        "Technical SEO problems found and fixed every month",
+        f"{c['listings']} business listings set up and corrected for you",
+        "Google Business Profile set up and kept up to date",
+        "Monthly report: what we did, where you rank, what's next",
     ]
     if key == "enterprise":
         items.append("Several locations, brands or products")
