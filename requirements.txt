@@ -1,5 +1,5 @@
 # Pinned versions: update deliberately and re-run `pip-audit -r requirements.txt` (rule 15).
-uvicorn==0.54.0          # serves Django in production (deploy/entrypoint.sh: topnotch.asgi)
+uvicorn==0.58.0          # serves Django in production (deploy/entrypoint.sh: topnotch.asgi)
 jinja2==3.1.6            # Django templates (templates/jinja2/)
 anthropic==2.12.0
 httpx2==2.13.1
