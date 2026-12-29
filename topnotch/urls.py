@@ -4,6 +4,7 @@ urlpatterns = [
     path("", include("billing.urls")),
     path("", include("accounts.urls")),
     path("", include("core.urls")),
+    path("", include("core.urls_staff")),
 ]
 
 handler404 = "core.views.not_found"
