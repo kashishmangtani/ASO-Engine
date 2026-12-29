@@ -45,6 +45,11 @@ Only the owner can do steps 1 to 3: they need your identity, card or KYC.
    access key ID, secret access key and your account ID.
 
 ### 1b. Razorpay and Anthropic: payments and the paid report
+**Going live before Razorpay approves you:** set `PAYMENTS_ENABLED=false` in `deploy/.env`. The site then starts
+without the Razorpay values; plan and audit buttons open the contact form with the plan chosen, checkout pages send
+visitors there, and the self-serve paid audit is hidden. When the live keys arrive, add them, set
+`PAYMENTS_ENABLED=true` and run `docker compose up -d`, then `sync_razorpay_plans` (step 4b).
+
 1. Complete Razorpay KYC. It asks for the Terms, Privacy, Refund/Cancellation and Contact pages: they are at
    `/terms`, `/privacy`, `/refunds` and `/contact`, still marked "Draft – owner to review". Fill in the
    [square-bracket] details and remove the draft banner first.
