@@ -295,6 +295,73 @@ image, database role and row-level security as the website, publishes no port, a
 - Temporary Claude failures retry by themselves (about 1, 2, 4, 8, 16 minutes apart); after 6 attempts the owner gets an
   ERROR alert and the buyer sees "Try again".
 
+## Vercel (free bridge, approved 2026-12-30)
+Until the server above exists, the site can run on **Vercel's free (Hobby) plan** with **Neon** (free Postgres) and
+**Upstash** (free Redis). Vercel's Hobby plan is for non-commercial use only; this is a short bridge, then move to Vercel
+Pro or the server. Payments stay off (`PAYMENTS_ENABLED=false`).
+
+```
+Visitor ──HTTPS──▶ Vercel ──▶ api/index.py (Django, one Python function) ──▶ Neon Postgres (row-level security)
+                     │ /static/ from the build                              └─▶ Upstash Redis (rate limits)
+```
+
+**Files:** `vercel.json` (routes, security headers on static files, only `main` deploys), `api/index.py` (entry; the
+client IP comes from Vercel's `x-real-ip`), `deploy/vercel/build.sh` (runs on every production deploy: deploy checks
+including the row-level-security role check, migrations as `topnotch_owner`, table grants for `topnotch_app`, static
+files), `.vercelignore`. A failed check stops the deploy and the previous version stays live.
+
+**How deploys work here:** merging into `main` deploys (the dev → main release PR is the owner's approval). The GitHub
+`deploy` workflow still runs and stops at "Production server not configured yet"; that is expected until the server exists.
+
+### One-time setup (owner; Claude never handles keys)
+1. **Neon** (neon.tech, free): create a project (region: Singapore or Mumbai if offered). In its SQL Editor, as the
+   default `neondb_owner`, create the two roles row-level security needs. Use two different long random passwords,
+   letters and digits only (32+ characters, from a password manager):
+   ```sql
+   CREATE ROLE topnotch_owner LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD 'owner-password-here';
+   CREATE ROLE topnotch_app   LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD 'app-password-here';
+   GRANT CONNECT, TEMPORARY ON DATABASE neondb TO topnotch_owner, topnotch_app;
+   GRANT USAGE, CREATE ON SCHEMA public TO topnotch_owner;
+   GRANT USAGE ON SCHEMA public TO topnotch_app;
+   ```
+   Then build two **direct** connection strings (not the `-pooler` host; the build refuses those), each ending
+   `?sslmode=require`: one for `topnotch_owner`, one for `topnotch_app`.
+2. **Upstash** (upstash.com, free): create a Redis database and copy its `rediss://` URL.
+3. **Vercel** (vercel.com, Hobby): sign in with GitHub, **Add New → Project**, import `kashishmangtani/ASO-Engine`.
+   Leave the framework as "Other". Before the first deploy, add these under **Settings → Environment Variables**,
+   ticking **Production only**:
+
+   | Name | Value |
+   |---|---|
+   | `ALLOWED_HOSTS` | `topnotchlisting.com,www.topnotchlisting.com,<project>.vercel.app` |
+   | `DJANGO_SECRET_KEY` | 50+ random characters |
+   | `DATABASE_URL` | the `topnotch_app` direct connection string |
+   | `MIGRATION_DATABASE_URL` | the `topnotch_owner` direct connection string (used only during the build) |
+   | `REDIS_URL` | the Upstash `rediss://` URL |
+   | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | from Cloudflare Turnstile (add both domains to the widget) |
+   | `PAYMENTS_ENABLED` | `false` |
+   | `ANTHROPIC_API_KEY` | required at start-up |
+   | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | your email provider's SMTP details |
+   | `ALERT_EMAILS` | where error and security alerts go |
+   | `AGENCY_NAME`, `AGENCY_EMAIL` | `TopNotchListing` and your business email |
+
+   Optional: `SENTRY_DSN`, `CAL_BOOKING_URL`, `CAL_WEBHOOK_SECRET`, `CLOUDFLARE_WEB_ANALYTICS_TOKEN`.
+   Set **Settings → Git → Production Branch** to `main`, then **Deployments → Redeploy**.
+4. **Domain:** in Vercel **Settings → Domains**, add `topnotchlisting.com` and `www.topnotchlisting.com`. Vercel shows
+   the DNS records to add at GoDaddy (**My Products → DNS**): usually an `A` record for `@` and a `CNAME` for `www`.
+   Remove GoDaddy's parking/forwarding records. Vercel issues the HTTPS certificate itself.
+5. **Check:** `python scripts/post_deploy_check.py https://topnotchlisting.com` (rule 17), then create your staff
+   account at `/account/signup/`, make it staff once in the Neon SQL editor
+   (`UPDATE accounts_user SET is_staff = true WHERE email = 'you@example.com';`), and turn on two-factor before `/staff/`.
+
+### What doesn't run on the free bridge
+- **No always-on worker:** background jobs run inside the request (`ON_VERCEL`, `topnotch/settings.py`). Paid reports
+  need payments, which are off. `/readyz` doesn't check for a worker here.
+- **Scheduled jobs don't run:** the nightly data clean-up (retention periods are 90+ days, so a short bridge loses
+  nothing) and the 5-minute health watch alerts. Errors still email `ALERT_EMAILS` and go to Sentry if set.
+- **Backups:** Neon's own restore history only (free plan: a short window). The encrypted off-site backups and the
+  restore drill come back with the server.
+
 ## Not included yet
 - Payments (Razorpay): its own PR, after prices are confirmed.
 - A pre-launch penetration test, load test and a timed restore drill (go-live step C).
