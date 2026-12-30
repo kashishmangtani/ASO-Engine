@@ -19,6 +19,7 @@ NOT_IN_EXAMPLE = {
     "TEST_DATABASE_URL": "tests only",
     "ANTHROPIC_AUTH_TOKEN": "Anthropic SDK sign-in for local development; production uses ANTHROPIC_API_KEY",
     "RELEASE": "set inside the image from the commit it was built from (deploy/Dockerfile)",
+    "VERCEL": "set to 1 by Vercel itself on its servers (docs/18-deployment.md, \"Vercel\"); never set by hand",
 }
 
 # Staging runs the same production settings, so it needs every value production refuses to start without.

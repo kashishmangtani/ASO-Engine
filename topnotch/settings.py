@@ -346,8 +346,12 @@ AI_MODEL_PRICES = {
 }
 # Background jobs (Celery, topnotch/celery.py). The queue is Redis. Without REDIS_URL (local development only)
 # jobs run immediately in the web process, so the site still works on a laptop.
+# Vercel (VERCEL=1, set by Vercel itself) has no always-on worker, so there too jobs run inside the request,
+# and the scheduled jobs below do not run (docs/18-deployment.md, "Vercel").
+ON_VERCEL = os.getenv("VERCEL", "") == "1"
 CELERY_BROKER_URL = REDIS_URL
-CELERY_TASK_ALWAYS_EAGER = not REDIS_URL
+CELERY_TASK_ALWAYS_EAGER = not REDIS_URL or ON_VERCEL
+JOBS_NEED_WORKER = bool(REDIS_URL) and not ON_VERCEL     # /readyz checks the worker's heartbeat only then
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_TASK_ACKS_LATE = True                 # a job a crashed worker was running is picked up again
 CELERY_TASK_REJECT_ON_WORKER_LOST = True
