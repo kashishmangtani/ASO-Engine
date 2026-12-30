@@ -1,0 +1,14 @@
+# Not needed to run the site on Vercel (vercel.json). Keeps the function small.
+.github/
+docs/
+e2e/
+design/
+frontend/
+evals/results/
+exports/
+reports/
+research_notes/
+node_modules/
+data/
+staticfiles/
+**/__pycache__/
