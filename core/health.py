@@ -37,7 +37,8 @@ def problems() -> list[str]:
         if cache.get("readyz") != "1":
             found.append("cache")
         beat = cache.get(HEARTBEAT_KEY)
-        if beat is None or time.time() - float(beat) > WORKER_STALE_SECONDS:
+        # Jobs that run inside the request (Vercel, local development) need no worker.
+        if settings.JOBS_NEED_WORKER and (beat is None or time.time() - float(beat) > WORKER_STALE_SECONDS):
             found.append("worker")
     except Exception:  # noqa: BLE001
         found.append("cache")
