@@ -27,6 +27,12 @@ class ReadyzTests(TestCase):
         cache.delete(health.HEARTBEAT_KEY)
         self.assert_unavailable("worker")
 
+    @override_settings(JOBS_NEED_WORKER=False)
+    def test_no_worker_needed_when_jobs_run_in_the_request(self):     # Vercel: no worker exists
+        cache.delete(health.HEARTBEAT_KEY)
+        r = self.get()
+        self.assertEqual((r.status_code, r.content), (200, b"ok"))
+
     def test_pending_migrations_are_not_ready(self):
         with mock.patch("core.health.MigrationExecutor") as executor:
             executor.return_value.migration_plan.return_value = [("app", "0099")]
