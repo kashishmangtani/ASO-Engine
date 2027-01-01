@@ -306,9 +306,11 @@ Visitor ──HTTPS──▶ Vercel ──▶ api/index.py (Django, one Python f
 ```
 
 **Files:** `vercel.json` (routes, security headers on static files, only `main` deploys), `api/index.py` (entry; the
-client IP comes from Vercel's `x-real-ip`), `deploy/vercel/build.sh` (runs on every production deploy: deploy checks
+client IP comes from Vercel's `x-real-ip`), `vercel_build.sh` (runs on every production deploy: deploy checks
 including the row-level-security role check, migrations as `topnotch_owner`, table grants for `topnotch_app`, static
-files), `.vercelignore`. A failed check stops the deploy and the previous version stays live.
+files; it must stay at the top of the repository, because Vercel runs it from its own folder and publishes its output
+under that folder's path), `.python-version` (the Python version for the build and the function), `.vercelignore`. CI
+runs the whole build against a real Postgres (`scripts/vercel_build_check.sh`). A failed check stops the deploy and the previous version stays live.
 
 **How deploys work here:** merging into `main` deploys (the dev → main release PR is the owner's approval). The GitHub
 `deploy` workflow still runs and stops at "Production server not configured yet"; that is expected until the server exists.
@@ -346,7 +348,8 @@ files), `.vercelignore`. A failed check stops the deploy and the previous versio
    | `AGENCY_NAME`, `AGENCY_EMAIL` | `TopNotchListing` and your business email |
 
    Optional: `SENTRY_DSN`, `CAL_BOOKING_URL`, `CAL_WEBHOOK_SECRET`, `CLOUDFLARE_WEB_ANALYTICS_TOKEN`.
-   Set **Settings → Git → Production Branch** to `main`, then **Deployments → Redeploy**.
+   Set the production branch to `main` (**Settings → Environments → Production**) and the function region to
+   **Singapore (sin1)**, next to the database (**Settings → Functions**), then **Deployments → Redeploy**.
 4. **Domain:** in Vercel **Settings → Domains**, add `topnotchlisting.com` and `www.topnotchlisting.com`. Vercel shows
    the DNS records to add at GoDaddy (**My Products → DNS**): usually an `A` record for `@` and a `CNAME` for `www`.
    Remove GoDaddy's parking/forwarding records. Vercel issues the HTTPS certificate itself.
