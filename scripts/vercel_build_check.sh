@@ -18,7 +18,7 @@ export DATABASE_URL="postgresql://topnotch_app:ci_app@localhost:5432/vercel_ci"
 export MIGRATION_DATABASE_URL="postgresql://topnotch_owner:ci_owner@localhost:5432/vercel_ci"
 export REDIS_URL="redis://localhost:6379/0" ALLOWED_HOSTS="site.test" PAYMENTS_ENABLED=false
 DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')"; export DJANGO_SECRET_KEY
-export TURNSTILE_SITE_KEY=ci TURNSTILE_SECRET_KEY=ci ANTHROPIC_API_KEY=ci
+export TURNSTILE_SITE_KEY=ci TURNSTILE_SECRET_KEY=ci
 export EMAIL_HOST=smtp.site.test EMAIL_HOST_USER=ci EMAIL_HOST_PASSWORD=ci
 export DEFAULT_FROM_EMAIL=ci@site.test ALERT_EMAILS=ci@site.test
 

@@ -63,21 +63,29 @@ class PaymentsOnByDefaultTests(TestCase):
         self.assertIn('href="/audit"', html)
 
 
-class ProductionStartsWithoutRazorpayWhenOffTests(SimpleTestCase):
+class ProductionStartsWithoutPaidServicesWhenOffTests(SimpleTestCase):
     def _start(self, **extra):
-        env = {k: v for k, v in os.environ.items() if not k.startswith("RAZORPAY_")}
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("RAZORPAY_", "ANTHROPIC_"))}
         env.update(APP_ENV="production", DJANGO_SETTINGS_MODULE="topnotch.settings",
                    DJANGO_SECRET_KEY="k" * 60, ALLOWED_HOSTS="example.com", DATABASE_URL="postgres://u:p@h/d",
                    REDIS_URL="redis://h/0", TURNSTILE_SITE_KEY="s", TURNSTILE_SECRET_KEY="s",
-                   ANTHROPIC_API_KEY="k", EMAIL_HOST="smtp.example.com", EMAIL_HOST_USER="u",
+                   EMAIL_HOST="smtp.example.com", EMAIL_HOST_USER="u",
                    EMAIL_HOST_PASSWORD="p", DEFAULT_FROM_EMAIL="a@example.com", ALERT_EMAILS="a@example.com",
                    **extra)
         return subprocess.run([sys.executable, "-c", "import django; django.setup()"],
                               env=env, capture_output=True, text=True, cwd=settings.BASE_DIR)
 
-    def test_razorpay_keys_required_only_while_payments_are_on(self):
+    def test_razorpay_and_anthropic_keys_required_only_while_payments_are_on(self):
         on = self._start()
         self.assertNotEqual(on.returncode, 0)
         self.assertIn("RAZORPAY_KEY_ID", on.stderr)
+        self.assertIn("ANTHROPIC_API_KEY", on.stderr)
         off = self._start(PAYMENTS_ENABLED="false")
         self.assertEqual(off.returncode, 0, off.stderr)
+
+    def test_anthropic_key_is_required_once_payments_are_on(self):
+        razorpay = {"RAZORPAY_KEY_ID": "k", "RAZORPAY_KEY_SECRET": "k", "RAZORPAY_WEBHOOK_SECRET": "k"}
+        without = self._start(**razorpay)
+        self.assertNotEqual(without.returncode, 0)
+        self.assertIn("ANTHROPIC_API_KEY", without.stderr)
+        self.assertEqual(self._start(ANTHROPIC_API_KEY="k", **razorpay).returncode, 0)

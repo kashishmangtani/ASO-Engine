@@ -46,8 +46,8 @@ Only the owner can do steps 1 to 3: they need your identity, card or KYC.
 
 ### 1b. Razorpay and Anthropic: payments and the paid report
 **Going live before Razorpay approves you:** set `PAYMENTS_ENABLED=false` in `deploy/.env`. The site then starts
-without the Razorpay values; plan and audit buttons open the contact form with the plan chosen, checkout pages send
-visitors there, and the self-serve paid audit is hidden. When the live keys arrive, add them, set
+without the Razorpay values or `ANTHROPIC_API_KEY` (it only writes the paid report); plan and audit buttons open the contact form with the plan chosen, checkout pages send
+visitors there, and the self-serve paid audit is hidden. When the live keys arrive, add them and `ANTHROPIC_API_KEY`, set
 `PAYMENTS_ENABLED=true` and run `docker compose up -d`, then `sync_razorpay_plans` (step 4b).
 
 1. Complete Razorpay KYC. It asks for the Terms, Privacy, Refund/Cancellation and Contact pages: they are at
@@ -342,7 +342,7 @@ runs the whole build against a real Postgres (`scripts/vercel_build_check.sh`). 
    | `REDIS_URL` | the Upstash `rediss://` URL |
    | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | from Cloudflare Turnstile (add both domains to the widget) |
    | `PAYMENTS_ENABLED` | `false` |
-   | `ANTHROPIC_API_KEY` | required at start-up |
+   | `ANTHROPIC_API_KEY` | leave out while `PAYMENTS_ENABLED=false`; required once payments are on |
    | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | your email provider's SMTP details |
    | `ALERT_EMAILS` | where error and security alerts go |
    | `AGENCY_NAME`, `AGENCY_EMAIL` | `TopNotchListing` and your business email |
