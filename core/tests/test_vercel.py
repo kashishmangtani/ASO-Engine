@@ -1,6 +1,7 @@
 """Guards for the Vercel hosting files (docs/18-deployment.md, "Vercel"; rules 1, 4, 9, 10, 17, 18)."""
 import json
 import os
+import re
 import subprocess
 import unittest
 from pathlib import Path
@@ -8,7 +9,7 @@ from pathlib import Path
 from django.test import SimpleTestCase
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = ROOT / "deploy" / "vercel" / "build.sh"
+BUILD = ROOT / "vercel_build.sh"
 
 
 class VercelEntryTests(SimpleTestCase):
@@ -48,6 +49,19 @@ class VercelConfigTests(SimpleTestCase):
         for header in ("Strict-Transport-Security", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy"):
             self.assertIn(header, static["headers"])
         self.assertIn("preload", static["headers"]["Strict-Transport-Security"])
+
+    def test_the_build_script_is_at_the_top_so_styles_are_published_at_static(self):
+        # Vercel runs a build script from its own folder and publishes the output under that folder's path.
+        cfg = json.loads((ROOT / "vercel.json").read_text())
+        build = next(b for b in cfg["builds"] if b["use"] == "@vercel/static-build")
+        self.assertEqual(build["src"], "vercel_build.sh")
+        self.assertTrue((ROOT / build["src"]).is_file())
+        self.assertEqual(build["config"]["distDir"], "vercel_static")
+
+    def test_vercel_uses_the_python_version_ci_tests(self):
+        pinned = (ROOT / ".python-version").read_text().strip()
+        ci = (ROOT / ".github" / "workflows" / "security.yml").read_text()
+        self.assertEqual(set(re.findall(r'python-version: "([\d.]+)"', ci)), {pinned})
 
     def test_only_main_deploys(self):     # previews would share the production database
         cfg = json.loads((ROOT / "vercel.json").read_text())

@@ -35,6 +35,10 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:      # only scripts/vercel_build_check.sh uses it
+        image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -69,6 +73,12 @@ jobs:
           DJANGO_SETTINGS_MODULE: topnotch.settings_test
           TEST_DATABASE_URL: postgres://topnotch_test:topnotch_test@localhost:5432/topnotch_rls
         run: python manage.py makemigrations --check --dry-run
+      - name: Vercel build, run the way Vercel runs it (checks, migrations, grants, static files)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          pip install uv==0.9.25
+          bash scripts/vercel_build_check.sh
       - name: Vulnerable package audit
         run: |
           pip-audit -r requirements.txt

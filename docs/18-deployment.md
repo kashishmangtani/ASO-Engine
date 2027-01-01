@@ -46,8 +46,8 @@ Only the owner can do steps 1 to 3: they need your identity, card or KYC.
 
 ### 1b. Razorpay and Anthropic: payments and the paid report
 **Going live before Razorpay approves you:** set `PAYMENTS_ENABLED=false` in `deploy/.env`. The site then starts
-without the Razorpay values; plan and audit buttons open the contact form with the plan chosen, checkout pages send
-visitors there, and the self-serve paid audit is hidden. When the live keys arrive, add them, set
+without the Razorpay values or `ANTHROPIC_API_KEY` (it only writes the paid report); plan and audit buttons open the contact form with the plan chosen, checkout pages send
+visitors there, and the self-serve paid audit is hidden. When the live keys arrive, add them and `ANTHROPIC_API_KEY`, set
 `PAYMENTS_ENABLED=true` and run `docker compose up -d`, then `sync_razorpay_plans` (step 4b).
 
 1. Complete Razorpay KYC. It asks for the Terms, Privacy, Refund/Cancellation and Contact pages: they are at
@@ -306,9 +306,11 @@ Visitor ──HTTPS──▶ Vercel ──▶ api/index.py (Django, one Python f
 ```
 
 **Files:** `vercel.json` (routes, security headers on static files, only `main` deploys), `api/index.py` (entry; the
-client IP comes from Vercel's `x-real-ip`), `deploy/vercel/build.sh` (runs on every production deploy: deploy checks
+client IP comes from Vercel's `x-real-ip`), `vercel_build.sh` (runs on every production deploy: deploy checks
 including the row-level-security role check, migrations as `topnotch_owner`, table grants for `topnotch_app`, static
-files), `.vercelignore`. A failed check stops the deploy and the previous version stays live.
+files; it must stay at the top of the repository, because Vercel runs it from its own folder and publishes its output
+under that folder's path), `.python-version` (the Python version for the build and the function), `.vercelignore`. CI
+runs the whole build against a real Postgres (`scripts/vercel_build_check.sh`). A failed check stops the deploy and the previous version stays live.
 
 **How deploys work here:** merging into `main` deploys (the dev → main release PR is the owner's approval). The GitHub
 `deploy` workflow still runs and stops at "Production server not configured yet"; that is expected until the server exists.
@@ -340,13 +342,14 @@ files), `.vercelignore`. A failed check stops the deploy and the previous versio
    | `REDIS_URL` | the Upstash `rediss://` URL |
    | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | from Cloudflare Turnstile (add both domains to the widget) |
    | `PAYMENTS_ENABLED` | `false` |
-   | `ANTHROPIC_API_KEY` | required at start-up |
+   | `ANTHROPIC_API_KEY` | leave out while `PAYMENTS_ENABLED=false`; required once payments are on |
    | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | your email provider's SMTP details |
    | `ALERT_EMAILS` | where error and security alerts go |
    | `AGENCY_NAME`, `AGENCY_EMAIL` | `TopNotchListing` and your business email |
 
    Optional: `SENTRY_DSN`, `CAL_BOOKING_URL`, `CAL_WEBHOOK_SECRET`, `CLOUDFLARE_WEB_ANALYTICS_TOKEN`.
-   Set **Settings → Git → Production Branch** to `main`, then **Deployments → Redeploy**.
+   Set the production branch to `main` (**Settings → Environments → Production**) and the function region to
+   **Singapore (sin1)**, next to the database (**Settings → Functions**), then **Deployments → Redeploy**.
 4. **Domain:** in Vercel **Settings → Domains**, add `topnotchlisting.com` and `www.topnotchlisting.com`. Vercel shows
    the DNS records to add at GoDaddy (**My Products → DNS**): usually an `A` record for `@` and a `CNAME` for `www`.
    Remove GoDaddy's parking/forwarding records. Vercel issues the HTTPS certificate itself.

@@ -428,12 +428,13 @@ if IS_PRODUCTION:
         "DATABASE_URL (postgres://...)": bool(DATABASE_URL),
         "REDIS_URL (shared rate limits and background jobs)": bool(REDIS_URL),
         "TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY (CAPTCHA on public forms)": bool(TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY),
-        # Razorpay keys are needed only while online payment is on (PAYMENTS_ENABLED).
+        # Razorpay and Anthropic are needed only while online payment is on (PAYMENTS_ENABLED).
         "RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET (paid audit checkout), or PAYMENTS_ENABLED=false":
             not PAYMENTS_ENABLED or bool(RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET),
         "RAZORPAY_WEBHOOK_SECRET (verifies payment webhooks), or PAYMENTS_ENABLED=false":
             not PAYMENTS_ENABLED or bool(RAZORPAY_WEBHOOK_SECRET),
-        "ANTHROPIC_API_KEY (paid audit fix plan)": bool(ANTHROPIC_API_KEY),
+        "ANTHROPIC_API_KEY (paid audit fix plan), or PAYMENTS_ENABLED=false":
+            not PAYMENTS_ENABLED or bool(ANTHROPIC_API_KEY),
         "EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD and DEFAULT_FROM_EMAIL (account emails)":
             bool(EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD and os.getenv("DEFAULT_FROM_EMAIL", "").strip()),
         "ALERT_EMAILS (where error and security alerts go)": bool(ADMINS),
